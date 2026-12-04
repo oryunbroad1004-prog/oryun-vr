@@ -1,0 +1,1791 @@
+<meta charset="utf-8">
+<title>오륜교회 비전센터</title>
+<style>
+  /* 한 가지 모습으로 고정한 3D 화면 (밝은 카드 + 남색 버튼) */
+  :root{
+    --navy:#17345c; --ink:#1c2230; --paper:#f8f5ef; --line:#e4ddd0; --gold:#b88a3e; --muted:#6c6a66;
+    color-scheme:light;
+  }
+  #app{position:fixed;inset:0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0d1118;color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none}
+  #app canvas{display:block;touch-action:none;cursor:grab;position:absolute;inset:0;z-index:1}
+  #css3d{position:absolute;inset:0;z-index:0;pointer-events:none;background:#000}
+  body.ledtouch #app canvas{pointer-events:none}
+  body.ledtouch #css3d{pointer-events:auto}
+  body.ledtouch #css3d iframe{pointer-events:auto}
+  #app canvas:active{cursor:grabbing}
+  button{font:inherit;color:inherit;cursor:pointer}
+
+  .chip{position:fixed;z-index:5;display:flex;align-items:center;gap:8px;
+    background:rgba(248,245,239,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(0,0,0,.06);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+  #place{top:calc(12px + env(safe-area-inset-top));left:12px;padding:8px 14px 8px 10px;font-size:14px;font-weight:600}
+  #place .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
+  #tools{top:calc(12px + env(safe-area-inset-top));right:12px;padding:4px}
+  #tools button{border:0;background:transparent;padding:7px 12px;border-radius:999px;font-size:14px;font-weight:600}
+  #tools button:hover{background:rgba(23,52,92,.08)}
+
+  #actions{position:fixed;z-index:5;left:50%;transform:translateX(-50%);
+    bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:10px}
+  .act{border:0;border-radius:999px;padding:12px 20px;font-size:15px;font-weight:700;
+    background:var(--navy);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.28);display:none}
+  .act.show{display:block}
+  .act.light{background:var(--paper);color:var(--navy)}
+
+  #toast{position:fixed;z-index:7;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-8px);
+    background:rgba(20,26,38,.88);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;
+    opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;max-width:86vw;text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  #fade{position:fixed;inset:0;z-index:8;background:#0d1118;opacity:0;pointer-events:none;transition:opacity .35s}
+  #fade.on{opacity:1}
+
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    background:rgba(10,14,22,.55);padding:20px}
+  .overlay.hidden{display:none}
+  .card{background:var(--paper);border-radius:18px;max-width:440px;width:100%;padding:26px 24px 22px;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);max-height:calc(100vh - 40px);overflow:auto}
+  .card h1{font-size:24px;margin:0 0 4px;color:var(--navy);letter-spacing:-.02em}
+  .card h2{font-size:18px;margin:0 0 14px;color:var(--navy)}
+  .card .sub{color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.08em;margin-bottom:14px}
+  .card p{margin:0 0 14px;line-height:1.6;font-size:15px}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px;margin:6px 0 18px;line-height:1.4}
+  .keys b{background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px;white-space:nowrap;justify-self:start}
+  .primary{width:100%;border:0;border-radius:12px;background:var(--navy);color:#fff;font-size:16px;font-weight:700;padding:14px}
+  .note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+  .only-touch{display:none}
+  body.touch .only-touch{display:contents}
+  body.touch .only-mouse{display:none}
+
+  #elev .card{max-width:400px}
+  .floors{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .floor{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:#fff;
+    border-radius:12px;padding:9px 12px}
+  .floor .n{width:42px;height:34px;border-radius:9px;background:#eef1f6;color:var(--navy);font-weight:800;
+    display:flex;align-items:center;justify-content:center;flex:none}
+  .floor .t{font-size:14px;line-height:1.35}
+  .floor .t small{display:block;color:var(--muted);font-size:12px}
+  .floor.on .n{background:var(--navy);color:#fff}
+  .floor.soon{opacity:.55}
+  .floor.here{outline:2px solid var(--gold)}
+  .row2{display:flex;gap:8px}
+  .ghost{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:700;color:var(--navy)}
+
+  #prayer{position:fixed;z-index:6;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    width:min(420px,calc(100vw - 32px));background:rgba(248,245,239,.94);border-radius:16px;padding:16px 18px;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;display:none}
+  #prayer.show{display:block;animation:rise .6s ease}
+  #prayer .h{font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em;margin-bottom:6px}
+  #prayer .v{font-size:16px;line-height:1.6;color:var(--navy);font-weight:600}
+  #prayer .r{font-size:12px;color:var(--muted);margin-top:4px}
+  @keyframes rise{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+  #joy{position:fixed;z-index:4;width:120px;height:120px;border-radius:50%;margin:-60px 0 0 -60px;
+    background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);display:none;pointer-events:none}
+  #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
+    background:rgba(255,255,255,.85)}
+  #hint{position:fixed;z-index:4;left:16px;bottom:calc(24px + env(safe-area-inset-bottom));color:rgba(255,255,255,.85);
+    font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
+  #loading{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0d1118;color:#cfd6e2;font-size:15px}
+  #music{top:calc(58px + env(safe-area-inset-top));left:12px;padding:5px 6px 5px 12px;font-size:13px;font-weight:600;max-width:calc(100vw - 24px)}
+  #music[hidden]{display:none}
+  #music .note{color:var(--gold);font-size:15px}
+  #music #musicTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #music button{border:0;background:rgba(23,52,92,.08);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--navy);flex:none}
+  .act.live{background:#c62828;color:#fff;animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 6px 20px rgba(0,0,0,.28),0 0 0 0 rgba(198,40,40,.55)}50%{box-shadow:0 6px 20px rgba(0,0,0,.28),0 0 0 10px rgba(198,40,40,0)}}
+  .urlbox{width:100%;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);margin:0 0 10px;user-select:all;-webkit-user-select:all}
+  #linkCard .sub.live{color:#c62828}
+  #linkHint{font-size:13px;color:#c62828;margin:-2px 0 10px;line-height:1.5}
+  #linkHint[hidden]{display:none}
+  #dress{position:fixed;z-index:9;top:calc(64px + env(safe-area-inset-top));right:max(12px, env(safe-area-inset-right));
+    bottom:calc(16px + env(safe-area-inset-bottom));width:min(340px, calc(100vw - 24px));overflow:auto;
+    background:var(--paper);border-radius:18px;padding:18px 18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.35);
+    display:flex;flex-direction:column;gap:14px;user-select:auto;-webkit-user-select:auto}
+  #dress[hidden]{display:none}
+  #dress .dh{display:flex;align-items:center;justify-content:space-between}
+  #dress h2{margin:0;font-size:18px;color:var(--navy)}
+  #dress .act{padding:9px 18px;font-size:14px}
+  .nick{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--ink)}
+  .nick small{font-weight:400;color:var(--muted);font-size:12px}
+  .nick input{font:inherit;font-weight:500;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+  .nick input:focus-visible,.opt:focus-visible,.sw:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  #dressGroups{display:flex;flex-direction:column;gap:16px}
+  #dress .ghost{flex:none}
+  .grp .lab{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0}
+  .sw.on{box-shadow:0 0 0 2px var(--navy)}
+  .opt{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--ink)}
+  .opt.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  @media (max-width:600px){
+    #dress{top:auto;left:0;right:0;bottom:0;width:auto;max-height:52vh;border-radius:18px 18px 0 0;
+      padding-left:max(16px, env(safe-area-inset-left));padding-right:max(16px, env(safe-area-inset-right));
+      padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  }
+  @media (max-width:520px){
+    #place{font-size:13px;top:calc(58px + env(safe-area-inset-top))}
+    #music{top:calc(100px + env(safe-area-inset-top))}
+    #toast{top:calc(142px + env(safe-area-inset-top))}
+    #tools button{padding:7px 9px;font-size:13px}
+    .act{padding:11px 16px;font-size:14px}
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<div id="app"></div>
+<div id="loading">공간을 준비하고 있어요…</div>
+
+<div id="place" class="chip"><span class="dot"></span><span id="placeText">오륜교회 앞 · 강동대로</span></div>
+<div id="music" class="chip" hidden>
+  <span class="note" aria-hidden="true">♪</span><span id="musicTitle">찬송가</span>
+  <button id="btnMute">소리 끄기</button>
+</div>
+<div id="tools" class="chip">
+  <button id="btnDress">꾸미기</button>
+  <button id="btnView">1인칭으로</button>
+  <button id="btnFloors">층 이동</button>
+  <button id="btnHelp" aria-label="도움말">?</button>
+</div>
+<div id="actions">
+  <button id="btnElev" class="act light">엘리베이터 타기</button>
+  <button id="btnSermon" class="act light">설교 영상 보기</button>
+  <button id="btnLed" class="act light">전광판 만지기</button>
+  <button id="btnSit" class="act">앉기</button>
+</div>
+<div id="hint"></div>
+<div id="toast"></div>
+<div id="fade"></div>
+<div id="joy"><i></i></div>
+
+<div id="prayer">
+  <div class="h">기도의 자리</div>
+  <div class="v">너희는 가만히 있어<br>내가 하나님 됨을 알지어다</div>
+  <div class="r">시편 46:10</div>
+</div>
+
+<div id="intro" class="overlay">
+  <div class="card">
+    <div class="sub">ORYUN CHURCH · VISION CENTER</div>
+    <h1>오륜교회 비전센터</h1>
+    <p>강동대로에서 출발해 1층 그레이스홀과 2~4층 비전홀을 천천히 둘러보세요. 자리에 앉아 잠시 기도할 수도 있어요.</p>
+    <div class="keys">
+      <span class="only-mouse"><b>W A S D · 방향키</b><span>캐릭터 움직이기 (← → 는 카메라 돌리기)</span></span>
+      <span class="only-mouse"><b>마우스 끌기</b><span>카메라 돌리기</span></span>
+      <span class="only-mouse"><b>Shift · Space</b><span>뛰기 · 점프</span></span>
+      <span class="only-touch"><b>왼쪽 화면</b><span>손가락으로 밀어서 움직이기</span></span>
+      <span class="only-touch"><b>오른쪽 화면</b><span>끌어서 카메라 돌리기</span></span>
+      <b>바닥 누르기</b><span>그 자리로 걸어가기 (의자를 누르면 가서 앉아요)</span>
+      <b>층 이동</b><span>원하는 층으로 바로 가기</span>
+    </div>
+    <button id="btnEnter" class="primary">들어가기</button>
+    <div class="note">시범 버전이에요. 실제 건물을 참고해 만들었지만 크기와 모양은 실제와 조금 다를 수 있어요.</div>
+  </div>
+</div>
+
+<div id="dress" hidden>
+  <div class="dh"><h2>캐릭터 꾸미기</h2><button id="dressDone" class="act show">완료</button></div>
+  <label class="nick" for="nick">별명 <small>머리 위 이름표에 보여요. 실명 대신 별명을 써 주세요.</small>
+    <input id="nick" maxlength="10" placeholder="예: 새벽기도" autocomplete="off"></label>
+  <div id="dressGroups"></div>
+  <button id="dressRandom" class="ghost">아무거나 골라 주기</button>
+</div>
+
+<div id="help" class="overlay hidden">
+  <div class="card">
+    <h2>이렇게 움직여요</h2>
+    <div class="keys">
+      <span class="only-mouse"><b>W A S D · 방향키</b><span>캐릭터 움직이기 (← → 는 카메라 돌리기)</span></span>
+      <span class="only-mouse"><b>마우스 끌기</b><span>카메라 돌리기</span></span>
+      <span class="only-mouse"><b>Shift</b><span>뛰기</span></span>
+      <span class="only-mouse"><b>Space</b><span>점프</span></span>
+      <span class="only-mouse"><b>E</b><span>앉기 · 일어나기</span></span>
+      <span class="only-mouse"><b>V</b><span>캐릭터 시점 ↔ 1인칭 시점</span></span>
+      <span class="only-touch"><b>왼쪽 화면</b><span>손가락으로 밀어서 움직이기</span></span>
+      <span class="only-touch"><b>오른쪽 화면</b><span>끌어서 카메라 돌리기</span></span>
+      <b>바닥 누르기</b><span>그 자리로 걸어가기 (의자를 누르면 가서 앉아요)</span>
+      <b>앉기</b><span>좌석 가까이 가면 버튼이 나와요</span>
+      <b>음악 · 설교</b><span>1층에서는 찬송가가 흐르고, 비전홀에서는 ‘설교 영상 보기’로 오륜 TV를 열 수 있어요</span>
+      <b>엘리베이터</b><span>로비 왼쪽 끝 엘리베이터 앞에서 탈 수 있어요</span>
+    </div>
+    <button class="primary" data-close="help">계속 둘러보기</button>
+  </div>
+</div>
+
+<div id="linkCard" class="overlay hidden">
+  <div class="card">
+    <div class="sub" id="linkSub">ORYUN TV</div>
+    <h2 id="linkTitle">설교 영상 보기</h2>
+    <p id="linkMsg">오륜 TV에서 주일 설교 영상을 볼 수 있어요.</p>
+    <input id="linkUrl" class="urlbox" readonly aria-label="영상 주소">
+    <p id="linkHint" hidden></p>
+    <div class="row2">
+      <button class="ghost" id="btnOpenLink">새 창으로 열기</button>
+      <button class="ghost" id="btnCopyLink">주소 복사</button>
+    </div>
+    <button class="primary" data-close="linkCard" style="margin-top:10px">닫기</button>
+  </div>
+</div>
+
+<div id="elev" class="overlay hidden">
+  <div class="card">
+    <h2 id="elevTitle">어느 층으로 갈까요?</h2>
+    <div id="floorList" class="floors"></div>
+    <div class="row2">
+      <button class="ghost" id="btnOutside">건물 밖으로</button>
+      <button class="ghost" data-close="elev">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+
+/* =========================================================
+   기본 값
+   ========================================================= */
+const LEVEL_Y = { 1: 0, 2: 7, 3: 12, 4: 17 };
+const EYE = 1.6, SIT_EYE = 1.15, RAD = 0.3;
+const STAGE = { x: 0, z: -46 };          // 비전홀 강단 중심 (좌석 부채꼴의 중심)
+const RIN3 = 28, RIN4 = 34;              // 3층·4층 발코니 안쪽 반지름
+const BLD = { x0: -38.3, x1: 38.3, z0: -50.3, z1: 10.3, h: 54 };
+
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (isTouch) document.body.classList.add('touch');
+
+// 전광판 영상: claude.ai 링크 안에서는 바깥 영상이 막혀 있어서, 다른 주소에 올렸을 때만 켬
+const EMBED = (/^https?:$/.test(location.protocol) && !/claude/i.test(location.hostname)) || /embed/.test(location.hash);
+const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance', alpha: EMBED });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const SKY = 0xb7d3ec;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 160, 480);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 800);
+camera.rotation.order = 'YXZ';
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8c8678, 2.1));
+const sun = new THREE.DirectionalLight(0xfff6e8, 1.7);
+sun.position.set(40, 90, 70);
+scene.add(sun);
+
+/* =========================================================
+   도우미
+   ========================================================= */
+const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+let seed = 11;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+function tiled(base, rx, ry, ox = 0, oy = 0) {
+  const t = base.clone(); t.repeat.set(rx, ry); t.offset.set(ox, oy); t.needsUpdate = true; return t;
+}
+const L = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
+const B = (color, o = {}) => new THREE.MeshBasicMaterial({ color, ...o });
+const glowL = (color, k = 0.35) => new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: k });
+
+const UNIT = new THREE.BoxGeometry(1, 1, 1);
+const occl = [];   // 3인칭 카메라가 뚫고 지나가면 안 되는 면들
+function box(x0, x1, y0, y1, z0, z1, mat) {
+  const m = new THREE.Mesh(UNIT, mat);
+  m.scale.set(x1 - x0, y1 - y0, z1 - z0);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  scene.add(m); occl.push(m); return m;
+}
+// 방향: 'pz' +z를 바라봄, 'nz' -z, 'px' +x, 'nx' -x, 'up' 위, 'down' 아래
+const FACE = { pz: [0, 0, 0], nz: [0, Math.PI, 0], px: [0, Math.PI / 2, 0], nx: [0, -Math.PI / 2, 0], up: [-Math.PI / 2, 0, 0], down: [Math.PI / 2, 0, 0] };
+function plane(w, h, mat, x, y, z, face = 'pz') {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.position.set(x, y, z); m.rotation.set(...FACE[face]);
+  scene.add(m); occl.push(m); return m;
+}
+// 벽처럼 무늬를 이어 붙이는 평면 (tileW×tileH 미터 단위로 반복)
+function texPlane(base, tileW, tileH, x0, x1, y0, y1, fixed, face, opt = {}) {
+  const w = x1 - x0, h = y1 - y0;
+  const map = tiled(base, w / tileW, h / tileH, x0 / tileW, y0 / tileH);
+  const mat = opt.basic ? B(opt.color ?? 0xffffff, { map }) : L(opt.color ?? 0xffffff, { map, ...(opt.emissive ? { emissive: opt.color ?? 0xffffff, emissiveMap: map, emissiveIntensity: opt.emissive } : {}) });
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  if (face === 'pz' || face === 'nz') return plane(w, h, mat, cx, cy, fixed, face);
+  if (face === 'px' || face === 'nx') return plane(w, h, mat, fixed, cy, cx, face); // x0..x1 를 z 범위로 사용
+  if (face === 'up' || face === 'down') return plane(w, h, mat, cx, fixed, -cy, face); // y0..y1 을 -z 범위로
+}
+function floorRect(base, tile, x0, x1, z0, z1, y, opt = {}) {
+  const w = x1 - x0, d = z1 - z0;
+  const map = tiled(base, w / tile, d / tile);
+  return plane(w, d, opt.basic ? B(opt.color ?? 0xffffff, { map }) : L(opt.color ?? 0xffffff, { map }), (x0 + x1) / 2, y, (z0 + z1) / 2, opt.face || 'up');
+}
+
+function signTex(lines, o = {}) {
+  const w = o.w || 1024, h = o.h || 256;
+  return canvasTex(w, h, (g) => {
+    g.fillStyle = o.bg || '#17345c'; g.fillRect(0, 0, w, h);
+    if (o.border) { g.strokeStyle = o.border; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20); }
+    g.fillStyle = o.fg || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const arr = Array.isArray(lines) ? lines : [lines];
+    const sizes = o.sizes || arr.map((_, i) => i === 0 ? (o.size || h * 0.5) : h * 0.2);
+    let total = sizes.reduce((a, b) => a + b * 1.15, 0), y = h / 2 - total / 2;
+    arr.forEach((t, i) => {
+      g.font = `${i === 0 ? (o.weight || 800) : 500} ${sizes[i]}px ${o.font || FONT}`;
+      y += sizes[i] * 1.15 / 2; g.fillText(t, w / 2, y); y += sizes[i] * 1.15 / 2;
+    });
+  });
+}
+function sign(lines, w, h, x, y, z, face, o = {}) {
+  const t = signTex(lines, { w: Math.min(4096, Math.round(512 * w / h)), h: 512, ...o });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return plane(w, h, B(0xffffff, { map: t }), x, y, z, face);
+}
+
+/* =========================================================
+   무늬(텍스처)
+   ========================================================= */
+const T = {};
+// 파란 유리 커튼월: 한 칸 = 폭 4m × 높이 5m
+T.glass = canvasTex(256, 320, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w * 0.6, h);
+  gr.addColorStop(0, '#5f93c6'); gr.addColorStop(.55, '#2f6299'); gr.addColorStop(1, '#244d7c');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(0, h * .1); g.lineTo(w * .45, 0); g.lineTo(w * .7, 0); g.lineTo(0, h * .45); g.fill();
+  g.fillStyle = '#1b3658'; g.fillRect(0, h * .80, w, h * .2);
+  g.fillStyle = '#c9d3dc'; g.fillRect(0, h * .80, w, 4); g.fillRect(0, h - 4, w, 4);
+  g.fillRect(0, 0, 6, h); g.fillRect(w / 2 - 2, 0, 4, h * .8);
+});
+// 베이지 석재: 한 칸 = 3m
+T.stone = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#d8cfbf'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${120 + rnd() * 60},${110 + rnd() * 50},90,${rnd() * .08})`; g.fillRect(rnd() * w, rnd() * h, 3, 3); }
+  g.strokeStyle = '#b7ad9b'; g.lineWidth = 2;
+  for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); }
+});
+// 로비 대리석 바닥: 한 칸 = 4m
+T.marble = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#eeece6'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) {
+    g.strokeStyle = `rgba(150,150,150,${.05 + rnd() * .08})`; g.lineWidth = 1 + rnd() * 2;
+    g.beginPath(); let x = rnd() * w, y = rnd() * h; g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { x += (rnd() - .5) * 120; y += (rnd() - .3) * 80; g.lineTo(x, y); } g.stroke();
+  }
+  g.fillStyle = '#b9b8b3'; g.fillRect(0, 0, w, 14); g.fillRect(0, 0, 14, h);
+  g.fillStyle = '#dedcd6'; g.fillRect(0, 14, w, 2); g.fillRect(14, 0, 2, h);
+});
+// 나무 패널: 한 칸 = 1.2m × 2.4m
+T.wood = canvasTex(256, 512, (g, w, h) => {
+  g.fillStyle = '#a46d40'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 2) { g.fillStyle = `rgba(${70 + rnd() * 40},${40 + rnd() * 20},20,${.08 + rnd() * .12})`; g.fillRect(x, 0, 1 + rnd() * 2, h); }
+  g.fillStyle = 'rgba(40,20,10,.55)'; g.fillRect(0, 0, 3, h); g.fillRect(0, 0, w, 3);
+});
+// 카펫
+T.carpet = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 5000; i++) { const v = 200 + rnd() * 55; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+});
+// 아스팔트, 보도블록
+T.asphalt = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#55575b'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 4000; i++) { const v = 60 + rnd() * 50; g.fillStyle = `rgb(${v},${v},${v + 4})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+});
+T.paver = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#b9aea6'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
+    const v = 165 + rnd() * 30; g.fillStyle = `rgb(${v},${v - 8},${v - 14})`;
+    g.fillRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 28);
+  }
+});
+// 실내에서 본 유리창
+T.window = canvasTex(512, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#dcecf9'); gr.addColorStop(1, '#a9c9e4');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, h * .55, w, h * .05);
+  g.fillStyle = '#5d6672'; for (let x = 0; x <= w; x += 128) g.fillRect(x - 4, 0, 8, h);
+  g.fillRect(0, h * .78, w, 10); g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
+});
+// 크림색 벽 패널
+T.cream = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#ece5d8'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(160,140,110,.25)'; g.fillRect(0, 0, 3, h); g.fillRect(0, h - 3, w, 3);
+});
+// 엘리베이터 문
+T.steel = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, '#9aa1a8'); gr.addColorStop(.48, '#d4d8dc'); gr.addColorStop(.5, '#5b6168'); gr.addColorStop(.52, '#d4d8dc'); gr.addColorStop(1, '#9aa1a8');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+// 주변 건물 창문
+T.office = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#e6e2da'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#6f8196'; g.fillRect(14, 22, 100, 64);
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(14, 22, 100, 14);
+});
+// 비전홀 LED (전면)
+T.led = canvasTex(2048, 768, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, h);
+  gr.addColorStop(0, '#0c1c55'); gr.addColorStop(.5, '#2337a3'); gr.addColorStop(1, '#3a1f78');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6; i++) {
+    const r = g.createRadialGradient(rnd() * w, rnd() * h, 0, rnd() * w, rnd() * h, 500 + rnd() * 400);
+    r.addColorStop(0, 'rgba(120,150,255,.25)'); r.addColorStop(1, 'rgba(120,150,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  }
+  g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 2;
+  for (let x = -h; x < w; x += 46) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); }
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 104px ${FONT}`; g.fillText('여호와는 나의 목자시니', w / 2, h * .40);
+  g.fillText('내가 부족함이 없으리로다', w / 2, h * .58);
+  g.font = `500 44px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText('시편 23:1', w / 2, h * .76);
+  g.font = `700 34px ${FONT}`; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.6)';
+  g.fillText('HAPPY CHURCH · HEALTHY CHURCH', w - 60, h - 50);
+});
+// LED 위 표어 띠
+T.banner = canvasTex(2048, 128, (g, w, h) => {
+  g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#d9c9a3'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 64px "Batang","Nanum Myeongjo",serif`; g.fillText('하나님이 함께하시니, 강하고 담대하라', w / 2, h / 2 + 2);
+});
+// 루버 벽 뒤 따뜻한 빛 (아래가 밝음)
+T.warm = canvasTex(64, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, h, 0, 0);
+  gr.addColorStop(0, '#f6c47c'); gr.addColorStop(.45, '#b87b3e'); gr.addColorStop(1, '#3a2414');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+// 그레이스홀 무대 뒤 흰 커튼
+T.curtain = canvasTex(512, 256, (g, w, h) => {
+  for (let x = 0; x < w; x++) { const v = 232 + Math.sin(x / 9) * 14 + Math.sin(x / 3.1) * 4; g.fillStyle = `rgb(${v},${v},${v - 4})`; g.fillRect(x, 0, 1, h); }
+});
+// 그레이스홀 양옆 화면
+T.graceScreen = canvasTex(1024, 576, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f6efe1'); gr.addColorStop(1, '#e2d2b4');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#8a6a3a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `600 40px ${FONT}`; g.fillText('GRACE HALL', w / 2, h * .32);
+  g.font = `800 92px ${FONT}`; g.fillStyle = '#5b4426'; g.fillText('그레이스홀', w / 2, h * .5);
+  g.font = `500 34px ${FONT}`; g.fillStyle = '#7b6545'; g.fillText('평일에는 누구나 머물러 기도할 수 있어요', w / 2, h * .7);
+});
+// 세계지도 조형물
+T.worldmap = canvasTex(1024, 600, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#3b4d60'); gr.addColorStop(1, '#1f2c3a');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2;
+  for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  for (let y = 0; y < h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  const lands = [
+    [[.05, .26], [.12, .15], [.25, .13], [.32, .2], [.28, .32], [.22, .42], [.2, .5], [.16, .44], [.1, .37]],
+    [[.24, .54], [.3, .52], [.34, .6], [.31, .74], [.27, .88], [.25, .77], [.22, .62]],
+    [[.45, .2], [.52, .16], [.56, .22], [.52, .3], [.46, .3]],
+    [[.45, .36], [.55, .34], [.6, .44], [.57, .6], [.52, .74], [.49, .64], [.44, .48]],
+    [[.55, .16], [.7, .1], [.88, .14], [.93, .24], [.85, .34], [.78, .44], [.7, .48], [.64, .4], [.58, .32]],
+    [[.8, .64], [.88, .62], [.92, .7], [.86, .76], [.8, .72]],
+  ];
+  g.fillStyle = '#d7dde3'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 12; g.shadowOffsetX = 6; g.shadowOffsetY = 6;
+  for (const p of lands) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x * w, y * h + 40) : g.moveTo(x * w, y * h + 40)); g.closePath(); g.fill(); }
+  g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
+  g.fillStyle = '#eef2f5'; g.font = `700 46px Georgia,serif`; g.textAlign = 'center'; g.fillText('THE KINGDOM OF GOD', w / 2, 52);
+});
+
+/* =========================================================
+   이동 가능한 곳 / 막힌 곳
+   ========================================================= */
+const regions = { 1: [], 2: [], 3: [], 4: [] };
+const holes = { 1: [], 2: [], 3: [], 4: [] };
+const solids = { 1: [], 2: [], 3: [], 4: [] };
+const region = (lv, x0, x1, z0, z1, minR = 0) => regions[lv].push({ x0, x1, z0, z1, minR });
+const hole = (lv, x0, x1, z0, z1) => holes[lv].push({ x0, x1, z0, z1 });
+const solid = (lv, x0, x1, z0, z1) => solids[lv].push({ x0, x1, z0, z1 });
+
+function canStand(lv, x, z) {
+  let ok = false;
+  for (const r of regions[lv]) {
+    if (x >= r.x0 + RAD && x <= r.x1 - RAD && z >= r.z0 + RAD && z <= r.z1 - RAD) {
+      if (r.minR && Math.hypot(x - STAGE.x, z - STAGE.z) < r.minR + RAD + 0.2) continue;
+      ok = true; break;
+    }
+  }
+  if (!ok) return false;
+  for (const h of holes[lv]) if (x > h.x0 - RAD && x < h.x1 + RAD && z > h.z0 - RAD && z < h.z1 + RAD) return false;
+  for (const s of solids[lv]) {
+    const cx = Math.max(s.x0, Math.min(x, s.x1)), cz = Math.max(s.z0, Math.min(z, s.z1));
+    if ((x - cx) ** 2 + (z - cz) ** 2 < RAD * RAD) return false;
+  }
+  return true;
+}
+
+/* =========================================================
+   좌석
+   ========================================================= */
+const seatGeo = {
+  cushion: new THREE.BoxGeometry(0.5, 0.12, 0.46).translate(0, 0.45, 0),
+  back: new THREE.BoxGeometry(0.48, 0.5, 0.08).translate(0, 0.73, 0.24),
+  shell: new THREE.BoxGeometry(0.5, 0.56, 0.05).translate(0, 0.72, 0.3),
+  base: new THREE.BoxGeometry(0.46, 0.4, 0.3).translate(0, 0.2, 0.05),
+};
+const seats = { 1: [], 2: [], 3: [], 4: [] };
+function addSeats(lv, list, fabricColor, shellColor) {
+  const y = LEVEL_Y[lv];
+  const fabric = L(fabricColor), shell = L(shellColor), base = L(0x3a302c);
+  const parts = [[seatGeo.cushion, fabric], [seatGeo.back, fabric], [seatGeo.shell, shell], [seatGeo.base, base]];
+  const meshes = parts.map(([g, m]) => new THREE.InstancedMesh(g, m, list.length));
+  const o = new THREE.Object3D();
+  list.forEach((s, i) => {
+    o.position.set(s.x, y, s.z); o.rotation.set(0, s.yaw, 0); o.updateMatrix();
+    meshes.forEach(m => m.setMatrixAt(i, o.matrix));
+  });
+  meshes.forEach(m => { m.instanceMatrix.needsUpdate = true; scene.add(m); });
+  seats[lv].push(...list);
+}
+const faceStage = (x, z) => Math.atan2(-(STAGE.x - x), -(STAGE.z - z));
+function fanSeats(rFrom, rTo, maxAng, keep, skipRow) {
+  const out = [];
+  for (let r = rFrom; r <= rTo + 1e-6; r += 1.0) {
+    if (skipRow && skipRow(r)) continue;
+    const n = Math.floor(2 * maxAng * r / 0.56);
+    for (let i = 0; i < n; i++) {
+      const a = -maxAng + (i + 0.5) * (2 * maxAng / n);
+      const along = Math.abs(a) * r;
+      if (Math.abs(along - 0.36 * r) < 0.75) continue;   // 좌우 통로
+      if (Math.abs(along - 0.86 * r) < 0.75) continue;   // 바깥 통로
+      const x = STAGE.x + r * Math.sin(a), z = STAGE.z + r * Math.cos(a);
+      if (!keep(x, z)) continue;
+      out.push({ x, z, yaw: faceStage(x, z) });
+    }
+  }
+  return out;
+}
+
+/* =========================================================
+   1. 바깥: 강동대로와 주변
+   ========================================================= */
+function buildOutside() {
+  plane(1200, 1200, L(0x84827b), 0, -0.03, 0, 'up');
+  floorRect(T.paver, 2, -90, 90, BLD.z1, 18, 0.01);
+  floorRect(T.asphalt, 6, -90, 90, 18, 36, 0.005);
+  floorRect(T.paver, 2, -90, 90, 36, 44, 0.01);
+  floorRect(T.paver, 2, BLD.x1, 44, -62, BLD.z1, 0.01);
+  floorRect(T.asphalt, 6, 44, 62, -62, 18, 0.004);
+  const curb = L(0xc9c6bf);
+  box(-90, 90, 0, 0.15, 17.8, 18.05, curb); box(-90, 90, 0, 0.15, 35.95, 36.2, curb);
+  box(43.8, 44.05, 0, 0.15, -62, 17.8, curb);
+  const white = B(0xf2f2f2), yellow = B(0xe8b730);
+  for (let x = -88; x < 88; x += 7) { plane(3.2, 0.18, white, x, 0.02, 22.5, 'up'); plane(3.2, 0.18, white, x, 0.02, 31.5, 'up'); }
+  plane(180, 0.14, yellow, 0, 0.02, 26.85, 'up'); plane(180, 0.14, yellow, 0, 0.02, 27.15, 'up');
+  // 횡단보도
+  for (let i = 0; i < 9; i++) plane(0.6, 17, white, 52 + i * 1.2, 0.02, 27, 'up');
+
+  region(1, -90, 90, BLD.z1 + 0.3, 44);
+  region(1, BLD.x1 + 0.3, 62, -62, 20);
+
+  // 가로수 (은행나무)
+  const trunk = L(0x6b5640), leafA = L(0x6fa23f), leafB = L(0x5e9136);
+  const crown = new THREE.SphereGeometry(1, 12, 10), trunkG = new THREE.CylinderGeometry(0.16, 0.22, 4, 8);
+  const tree = (x, z, s = 1) => {
+    const t = new THREE.Mesh(trunkG, trunk); t.position.set(x, 2, z); scene.add(t);
+    const c1 = new THREE.Mesh(crown, leafA); c1.scale.set(1.9 * s, 2.8 * s, 1.9 * s); c1.position.set(x, 5.6 * s, z); scene.add(c1);
+    const c2 = new THREE.Mesh(crown, leafB); c2.scale.set(1.4 * s, 1.9 * s, 1.4 * s); c2.position.set(x + .5, 7.6 * s, z - .3); scene.add(c2);
+    solid(1, x - .3, x + .3, z - .3, z + .3);
+  };
+  for (let x = -84; x <= 84; x += 9.5) {
+    if (Math.abs(x) > 9 && !(x > 22 && x < 32)) tree(x, 16.2);
+    if (Math.abs(x + 4) > 14) tree(x + 4, 40.2, .9);
+  }
+  for (let z = -56; z < 4; z += 10) tree(42.5, z, .9);
+
+  // 가로등
+  const pole = L(0x4d5258), lampG = new THREE.BoxGeometry(1.2, 0.18, 0.4), poleG = new THREE.CylinderGeometry(0.09, 0.12, 8, 8);
+  for (let x = -80; x <= 80; x += 24) {
+    const p = new THREE.Mesh(poleG, pole); p.position.set(x + 2, 4, 17.4); scene.add(p);
+    const a = new THREE.Mesh(lampG, pole); a.position.set(x + 2, 8, 18.0); scene.add(a);
+    solid(1, x + 1.8, x + 2.2, 17.2, 17.6);
+  }
+
+  // 길 건너, 옆 건물들
+  const palette = [0xe7e0d2, 0xd5d7da, 0xcbc2b3, 0xf0ece4, 0xbfc6cc, 0xd9cfc0];
+  const bld = (x0, x1, z0, z1, h) => {
+    const col = palette[Math.floor(rnd() * palette.length)];
+    const mat = L(col, { map: tiled(T.office, (x1 - x0) / 3.2, h / 3.4) });
+    const matS = L(col, { map: tiled(T.office, (z1 - z0) / 3.2, h / 3.4) });
+    plane(x1 - x0, h, mat, (x0 + x1) / 2, h / 2, z0, 'nz');
+    plane(x1 - x0, h, mat, (x0 + x1) / 2, h / 2, z1, 'pz');
+    plane(z1 - z0, h, matS, x0, h / 2, (z0 + z1) / 2, 'nx');
+    plane(z1 - z0, h, matS, x1, h / 2, (z0 + z1) / 2, 'px');
+    plane(x1 - x0, z1 - z0, L(0x9a9790), (x0 + x1) / 2, h, (z0 + z1) / 2, 'up');
+  };
+  for (let x = -120; x < 120;) { const w = 12 + rnd() * 14; bld(x, x + w - 2, 47, 47 + 14 + rnd() * 10, 10 + rnd() * 34); x += w; }
+  bld(-80, -41, -48, 6, 24); bld(-80, -41, -90, -52, 40);
+  bld(64, 96, -60, -20, 30); bld(64, 90, -16, 8, 18); bld(-36, 36, -110, -58, 32);
+  bld(102, 130, -10, 8, 46);
+}
+
+/* =========================================================
+   2. 비전센터 외관
+   ========================================================= */
+function buildFacade() {
+  const { x0, x1, z0, z1, h } = BLD;
+  // 정면(강동대로 쪽): 파란 유리 + 오른쪽 석재 띠, 가운데 출입구
+  texPlane(T.glass, 4, 5, x0, -4.2, 0, h, z1, 'pz');
+  texPlane(T.glass, 4, 5, -4.2, 4.2, 4.4, h, z1, 'pz');
+  texPlane(T.glass, 4, 5, 4.2, 22, 0, h, z1, 'pz');
+  texPlane(T.stone, 3, 3, 22, x1, 0, h, z1, 'pz');
+  // 석재 띠와 유리 사이 기둥
+  box(21.6, 22.4, 0, h + 0.6, z1 - 0.2, z1 + 0.35, L(0xcfc6b5));
+  // 꼭대기 간판
+  box(-26, 6, h - 4.2, h + 0.3, z1, z1 + 0.25, L(0x223a59));
+  sign(['오륜교회'], 22, 3.6, -10, h - 2.0, z1 + 0.27, 'pz', { bg: '#223a59', fg: '#ffffff', size: 330 });
+  // 옥상
+  plane(x1 - x0, z1 - z0, L(0x8f8c86), 0, h, (z0 + z1) / 2, 'up');
+  box(x0, x1, h, h + 1.2, z1 - 0.4, z1, L(0xcfc6b5));
+  // 옆면·뒷면 석재
+  texPlane(T.stone, 3, 3, z0, z1, 0, h, x1, 'px');
+  texPlane(T.stone, 3, 3, z0, z1, 0, h, x0, 'nx');
+  texPlane(T.stone, 3, 3, x0, x1, 0, h, z0, 'nz');
+  // 옆면 위쪽 유리 띠 (로드뷰의 계단식 유리면)
+  texPlane(T.glass, 4, 5, -6, z1, 30, h, x1 + 0.02, 'px');
+  // 세계지도 조형물 + THE KINGDOM OF GOD
+  box(x1, x1 + 0.35, 13, 27, -33, -9, L(0x6f7378));
+  plane(23, 13, L(0xffffff, { map: T.worldmap }), x1 + 0.37, 20, -21, 'px');
+
+  // 출입구: 문틀, 유리 캐노피, 화단
+  const frame = L(0x4a4f57);
+  box(-4.4, -4.2, 0, 4.4, z1 - 0.35, z1 + 0.05, frame); box(4.2, 4.4, 0, 4.4, z1 - 0.35, z1 + 0.05, frame);
+  box(-4.4, 4.4, 4.2, 4.4, z1 - 0.35, z1 + 0.05, frame);
+  box(-6.5, 6.5, 4.6, 4.75, z1, z1 + 4, B(0xcfe3f2, { transparent: true, opacity: .45 }));
+  box(-6.5, 6.5, 4.75, 4.9, z1 + 3.9, z1 + 4.0, frame);
+  [-6.2, 6.2].forEach(x => { box(x - .08, x + .08, 0, 4.6, z1 + 3.8, z1 + 3.95, frame); solid(1, x - .1, x + .1, z1 + 3.8, z1 + 3.95); });
+  const hedge = L(0x4f7d35), planter = L(0xb9b1a3);
+  [[-30, -8.5], [8.5, 20]].forEach(([a, b]) => {
+    box(a, b, 0, .55, z1 + .4, z1 + 1.5, planter); box(a + .1, b - .1, .55, 1.1, z1 + .5, z1 + 1.4, hedge);
+    solid(1, a, b, z1 + .4, z1 + 1.5);
+  });
+  // 파란 오륜교회 표지
+  box(24, 30, 0, 0.6, 12.6, 13.0, L(0x8b8f96));
+  sign(['오륜교회', 'ORYUN COMMUNITY CHURCH'], 6, 1.5, 27, 1.35, 13.01, 'pz', { bg: '#1f56a8', sizes: [230, 70] });
+  sign(['오륜교회', 'ORYUN COMMUNITY CHURCH'], 6, 1.5, 27, 1.35, 12.59, 'nz', { bg: '#1f56a8', sizes: [230, 70] });
+  solid(1, 24, 30, 12.6, 13.0);
+
+  // 옆길 쪽 파란 차양 입구
+  const blue = L(0x2f63a8), pillar = L(0xd6cdbd);
+  box(x1, x1 + 3.3, 3.4, 3.85, -30, -12, blue);
+  [-29.5, -21, -12.5].forEach(z => { box(x1 + 2.85, x1 + 3.25, 0, 3.4, z - .2, z + .2, pillar); solid(1, x1 + 2.85, x1 + 3.25, z - .2, z + .2); });
+  box(x1 + .5, x1 + 2, 0, .5, -28, -14, planter); box(x1 + .6, x1 + 1.9, .5, 1.0, -27.8, -14.2, hedge);
+  solid(1, x1 + .5, x1 + 2, -28, -14);
+  plane(4, 2.8, L(0x3d434b), x1 + 0.03, 1.4, -24, 'px');
+}
+
+/* =========================================================
+   3. 1층: 로비
+   ========================================================= */
+function buildLobby() {
+  const y = 0, top = 6.6;
+  floorRect(T.marble, 4, -36, 36, -6, 10, y + 0.02);
+  plane(72, 16, glowL(0xf3efe7, .5), 0, top, 2, 'down');
+  const panel = B(0xfffaf0);
+  for (let x = -30; x <= 30; x += 10) for (const z of [-2, 6]) plane(5, 1.2, panel, x, top - 0.02, z, 'down');
+  // 남쪽 (창)
+  texPlane(T.window, 8, 4, -36, -4.2, y, top, 9.95, 'nz', { basic: true });
+  texPlane(T.window, 8, 4, 4.2, 36, y, top, 9.95, 'nz', { basic: true });
+  texPlane(T.window, 8, 4, -4.2, 4.2, 4.4, top, 9.95, 'nz', { basic: true });
+  // 서쪽(엘리베이터)·동쪽 벽
+  texPlane(T.cream, 1.5, 1.5, -6, 10, y, top, -36, 'px');
+  texPlane(T.cream, 1.5, 1.5, -6, 10, y, top, 36, 'nx');
+  // 북쪽 벽 (그레이스홀 입구)
+  const wallM = L(0xefe9df);
+  box(-36, -3, 0, top, -6.15, -5.85, wallM); box(3, 36, 0, top, -6.15, -5.85, wallM);
+  box(-3, 3, 3.4, top, -6.15, -5.85, wallM);
+  const woodM = L(0x8a5a35);
+  box(-3.3, -3, 0, 3.6, -6.2, -5.8, woodM); box(3, 3.3, 0, 3.6, -6.2, -5.8, woodM); box(-3.3, 3.3, 3.4, 3.7, -6.2, -5.8, woodM);
+  sign(['그레이스홀', 'GRACE HALL'], 5, 1.1, 0, 4.6, -5.83, 'pz', { bg: '#2a2018', fg: '#e7d3a6', sizes: [200, 80] });
+  // 사무국 문
+  plane(2.2, 2.8, L(0x7b5233), -24, 1.4, -5.83, 'pz');
+  sign('사무국', 2.6, 0.6, -24, 3.3, -5.83, 'pz', { bg: '#efe9df', fg: '#3b3226', size: 300 });
+  // 동쪽: 오륜서점, 토비아스커피
+  plane(6, 3.2, B(0xd3e2ea), 35.97, 1.6, -2, 'nx');
+  sign('오륜서점', 5, 0.8, 35.96, 3.8, -2, 'nx', { bg: '#2c4a3a', size: 300 });
+  plane(6, 3.2, B(0xe9dccb), 35.97, 1.6, 6, 'nx');
+  sign('토비아스커피', 5, 0.8, 35.96, 3.8, 6, 'nx', { bg: '#4a3324', size: 260 });
+  // 기둥
+  const colG = new THREE.CylinderGeometry(0.55, 0.55, top, 20), colM = L(0xf4f1ea);
+  for (const x of [-24, -12, 12, 24]) { const c = new THREE.Mesh(colG, colM); c.position.set(x, top / 2, 1.5); scene.add(c); solid(1, x - .55, x + .55, .95, 2.05); }
+  // 안내데스크
+  box(15, 23, 0, 1.05, -3.6, -2.4, woodM); box(14.9, 23.1, 1.05, 1.12, -3.7, -2.3, L(0xf8f6f1));
+  sign('안내', 1.6, 0.5, 19, 1.9, -2.38, 'pz', { bg: '#17345c', size: 300 });
+  solid(1, 15, 23, -3.6, -2.4);
+
+  region(1, -36, 36, -6, 10);
+  region(1, -4.2, 4.2, 9, 12);       // 정문
+  region(1, -3, 3, -7.5, -4.5);      // 그레이스홀 문
+}
+
+/* =========================================================
+   4. 1층: 그레이스홀 (평일 기도 공간)
+   ========================================================= */
+function buildGraceHall() {
+  const top = 6.4, X = 14, Z0 = -44, Z1 = -6;
+  floorRect(T.carpet, 1, -X, X, Z0, Z1, 0.02, { color: 0x6b6461 });
+  floorRect(T.carpet, 1, -1.1, 1.1, -38.4, -6.2, 0.025, { color: 0x45403e });
+  plane(2 * X, Z1 - Z0, glowL(0xf1ebdf, .55), 0, top, (Z0 + Z1) / 2, 'down');
+  plane(5, 30, B(0xfff4dc), 0, top - 0.03, -25, 'down');
+  texPlane(T.cream, 2, 3, Z0, Z1, 0, top, -X, 'px');
+  texPlane(T.cream, 2, 3, Z0, Z1, 0, top, X, 'nx');
+  texPlane(T.cream, 2, 3, -X, X, 0, top, Z0, 'pz');
+  const pil = L(0xb48b5a);
+  for (let z = -40; z <= -10; z += 6) { box(-X, -X + .25, 0, top, z - .3, z + .3, pil); box(X - .25, X, 0, top, z - .3, z + .3, pil); }
+  // 샹들리에 (금색 원형)
+  const ring = new THREE.TorusGeometry(0.95, 0.07, 8, 32), disc = new THREE.CircleGeometry(0.82, 24);
+  const gold = B(0xe2bf72), lightM = B(0xfff2cf);
+  for (const x of [-7.5, 7.5]) for (let z = -37; z <= -10; z += 6.8) {
+    const r = new THREE.Mesh(ring, gold); r.rotation.x = Math.PI / 2; r.position.set(x, top - .6, z); scene.add(r);
+    const d = new THREE.Mesh(disc, lightM); d.rotation.x = Math.PI / 2; d.position.set(x, top - .62, z); scene.add(d);
+    box(x - .02, x + .02, top - .6, top, z - .02, z + .02, gold);
+  }
+  // 무대
+  const woodM = L(0x9a6a40);
+  box(-10, 10, 0, 0.8, Z0, -39, woodM);
+  box(-8, 8, 0, 0.4, -39, -38.4, woodM);
+  plane(12, 5.4, L(0xffffff, { map: T.curtain }), 0, 3.5, Z0 + 0.05, 'pz');
+  // 투명 설교대와 금색 십자가
+  box(-0.7, 0.7, 0.8, 2.0, -41.6, -40.9, B(0xdbeaf3, { transparent: true, opacity: .45 }));
+  box(-0.05, 0.05, 1.05, 1.85, -40.88, -40.86, gold); box(-0.28, 0.28, 1.55, 1.63, -40.88, -40.86, gold);
+  // 양옆 화면
+  for (const x of [-7.6, 7.6]) {
+    box(x - 2.3, x + 2.3, 2.3, 5.0, Z0 + .02, Z0 + .2, L(0x222222));
+    plane(4.4, 2.5, B(0xffffff, { map: T.graceScreen }), x, 3.65, Z0 + 0.22, 'pz');
+  }
+  // 420석: 21줄 × 20석
+  const list = [];
+  for (let r = 0; r < 21; r++) {
+    const z = -35.6 + r * 1.0;
+    for (let i = 0; i < 10; i++) { const off = 1.45 + i * 0.56; list.push({ x: -off, z, yaw: 0 }, { x: off, z, yaw: 0 }); }
+  }
+  addSeats(1, list, 0x9b2a34, 0x5e1d24);
+
+  region(1, -X, X, Z0, Z1);
+  hole(1, -10, 10, Z0, -38.4);
+}
+
+/* =========================================================
+   5. 2~4층 로비(엘리베이터 쪽 복도)
+   ========================================================= */
+function buildFoyers() {
+  const slab = L(0xeeeae2);
+  const bands = [[2, 7, 11.7], [3, 12, 16.7], [4, 17, 23.7]];
+  for (const [lv, y0, y1] of bands) {
+    box(-36, 36, y0 - 0.3, y0, 2, 10, slab);
+    floorRect(T.marble, 4, -36, 36, 2, 10, y0 + 0.01);
+    texPlane(T.window, 8, 4, -36, 36, y0, y1, 9.95, 'nz', { basic: true });
+    texPlane(T.cream, 1.5, 1.5, 2, 10, y0, y1, -36, 'px');
+    texPlane(T.cream, 1.5, 1.5, 2, 10, y0, y1, 36, 'nx');
+    for (const x of [-12, 12]) sign(['비전홀', 'VISION HALL'], 3.4, 0.9, x, y0 + 3.4, 2.22, 'pz', { bg: '#1f2530', fg: '#e8d7ae', sizes: [210, 80] });
+    region(lv, -36, 36, 2, 10);
+    region(lv, -14, -10, 1, 3); region(lv, 10, 14, 1, 3);
+  }
+  box(-36, 36, 23.7, 24, 2, 10, slab);
+  // 홀과 로비 사이 벽 (홀 쪽 짙은 나무색, 로비 쪽 크림색)
+  const dark = L(0x4b3322), cream = L(0xece5d8);
+  const wallBand = (y0, y1) => {
+    for (const [a, b] of [[-36, -14], [-10, 10], [14, 36]]) { box(a, b, y0, y1, 1.8, 2.0, dark); box(a, b, y0, y1, 2.0, 2.2, cream); }
+    for (const [a, b] of [[-14, -10], [10, 14]]) { box(a, b, y0 + 2.8, y1, 1.8, 2.0, dark); box(a, b, y0 + 2.8, y1, 2.0, 2.2, cream); }
+  };
+  wallBand(7, 12); wallBand(12, 17); wallBand(17, 24);
+  box(-36, 36, 24, 26, 1.8, 2.2, dark);
+
+  // 층마다 다른 시설
+  const woodM = L(0x8a5a35);
+  box(20, 28, 7, 8.1, 7.5, 8.6, woodM); box(19.9, 28.1, 8.1, 8.17, 7.4, 8.7, L(0xf8f6f1)); solid(2, 20, 28, 7.5, 8.6);
+  sign(['안내데스크', '새가족환영실'], 5, 1.3, 24, 10.2, 7.3, 'pz', { bg: '#17345c', sizes: [190, 110] });
+  const door = (lv, z, label) => {
+    const y = LEVEL_Y[lv];
+    plane(2.0, 2.7, woodM, 35.96, y + 1.35, z, 'nx');
+    sign(label, 2.8, 0.55, 35.95, y + 3.2, z, 'nx', { bg: '#efe9df', fg: '#3b3226', size: 260 });
+  };
+  door(2, 5, '수유실');
+  door(3, 4.5, '개인기도실'); door(3, 8, '에벤에셀홀');
+  door(4, 5, '자모실');
+}
+
+/* =========================================================
+   6. 2~4층: 비전홀 (대예배당)
+   ========================================================= */
+function buildVisionHall() {
+  const Y = 7, TOP = 26, X = 36, ZB = -48, ZF = 2;
+  // 바닥, 천장, 벽
+  floorRect(T.carpet, 1, -X, X, ZB, ZF, Y + 0.01, { color: 0x5a3f36 });
+  plane(2 * X, ZF - ZB, L(0x141416), 0, TOP, (ZB + ZF) / 2, 'down');
+  texPlane(T.wood, 1.2, 2.4, ZB, ZF, Y, TOP, -X, 'px', { color: 0xc08a5a });
+  texPlane(T.wood, 1.2, 2.4, ZB, ZF, Y, TOP, X, 'nx', { color: 0xc08a5a });
+  plane(2 * X, TOP - Y, L(0x1b1917), 0, (Y + TOP) / 2, ZB, 'pz');
+
+  // 강단
+  const stageM = L(0x2c2724), edge = L(0x6e4a2e);
+  box(-22, 22, Y, Y + 1.2, ZB, -39, stageM);
+  box(-22, 22, Y + 1.0, Y + 1.2, -39.05, -38.95, edge);
+  box(-18, 18, Y, Y + 0.9, -39, -38.4, stageM); box(-17, 17, Y, Y + 0.6, -38.4, -37.8, stageM); box(-16, 16, Y, Y + 0.3, -37.8, -37.2, stageM);
+  box(-20, 20, Y + 1.12, Y + 1.17, -38.98, -38.94, B(0x3d6bff));
+  const pulpitM = L(0x8a5a35);
+  box(-0.75, 0.75, Y + 1.2, Y + 2.45, -41.4, -40.7, pulpitM);
+  box(-0.85, 0.85, Y + 2.45, Y + 2.52, -41.5, -40.6, L(0x5d3b22));
+  const emb = new THREE.Mesh(new THREE.CircleGeometry(0.26, 32), B(0xd8b260)); emb.position.set(0, Y + 1.9, -40.69); scene.add(emb);
+  for (let x = -16; x <= 16; x += 4) if (Math.abs(x) > 2) box(x - .4, x + .4, Y + 1.2, Y + 1.55, -39.6, -39.1, L(0x111111));
+
+  // 전면 LED + 위쪽 표어 띠
+  box(-16.3, 16.3, Y + 1.3, Y + 13.9, ZB + .02, ZB + .25, L(0x0c0c0e));
+  const led = plane(32, 12.2, B(0xffffff, { map: T.led }), 0, Y + 7.6, ZB + 0.27, 'pz');
+  plane(32, 1.6, B(0xffffff, { map: T.banner }), 0, Y + 15.0, ZB + 0.2, 'pz');
+
+  // 양옆 나무 루버 벽 + 빛나는 십자가
+  louverWall(-22.5, -28.5, -16.5, Y, TOP - 1, ZB + 0.6);
+  louverWall(22.5, 16.5, 28.5, Y, TOP - 1, ZB + 0.6);
+
+  // 조명 트러스와 천장 조명
+  const truss = L(0x26272a), spotG = new THREE.CylinderGeometry(0.13, 0.17, 0.35, 10), spotM = B(0xfff1d2);
+  const spotCount = 6 * 21; const spots = new THREE.InstancedMesh(spotG, spotM, spotCount); let si = 0; const o = new THREE.Object3D();
+  for (const z of [-42, -34, -26, -18, -10, -2]) {
+    box(-31, 31, TOP - 1.7, TOP - 1.4, z - .15, z + .15, truss);
+    for (let x = -30; x <= 30; x += 3) { o.position.set(x, TOP - 1.9, z); o.updateMatrix(); spots.setMatrixAt(si++, o.matrix); }
+  }
+  spots.count = si; scene.add(spots);
+  const dotG = new THREE.CircleGeometry(0.12, 8), dots = new THREE.InstancedMesh(dotG, B(0xffe6b8), 400); let di = 0;
+  for (let x = -34; x <= 34; x += 4) for (let z = -46; z <= 0; z += 4) { o.position.set(x + (z % 8 ? 2 : 0), TOP - 0.02, z); o.rotation.set(Math.PI / 2, 0, 0); o.updateMatrix(); if (di < 400) dots.setMatrixAt(di++, o.matrix); }
+  dots.count = di; scene.add(dots);
+
+  // 2층 바닥 좌석
+  addSeats(2, fanSeats(9, 48, 1.08,
+    (x, z) => Math.abs(x) < 34.6 && z < 0.9 && (z > -36.6 || Math.abs(x) > 23),
+    r => r > 21.5 && r < 22.5), 0xa3262f, 0x7a4a2c);
+
+  // 3층·4층 발코니
+  balcony(3, RIN3); balcony(4, RIN4);
+  addSeats(3, fanSeats(RIN3 + 1.3, 48, 1.42, (x, z) => Math.abs(x) < 34.6 && z < 0.9 && z > -39.3 && Math.hypot(x - STAGE.x, z - STAGE.z) > RIN3 + 1.0), 0xa3262f, 0x7a4a2c);
+  addSeats(4, fanSeats(RIN4 + 1.3, 48, 1.35, (x, z) => Math.abs(x) < 34.6 && z < 0.9 && z > -39.3 && Math.hypot(x - STAGE.x, z - STAGE.z) > RIN4 + 1.0), 0xa3262f, 0x7a4a2c);
+
+  region(2, -X, X, ZB, ZF);
+  hole(2, -22.4, 22.4, ZB, -37.1);
+  return led;
+}
+
+function louverWall(cx, x0, x1, y0, y1, z) {
+  const armY = y0 + 12, vTop = y0 + 15.5, vBot = y0 + 5, half = 2.7, bar = 0.75;
+  plane(x1 - x0, y1 - y0, B(0xffffff, { map: T.warm }), (x0 + x1) / 2, (y0 + y1) / 2, z - 0.18, 'pz');
+  const crossM = B(0xfff1d6);
+  plane(bar, vTop - vBot, crossM, cx, (vTop + vBot) / 2, z - 0.16, 'pz');
+  plane(half * 2, bar, crossM, cx, armY, z - 0.16, 'pz');
+  // 세로 나무살 (십자가 자리만 비움)
+  const segs = [];
+  for (let x = x0 + 0.1; x < x1; x += 0.27) {
+    const cut = [];
+    if (Math.abs(x - cx) < bar / 2 + 0.07) cut.push([vBot, vTop]);
+    if (Math.abs(x - cx) < half + 0.07) cut.push([armY - bar / 2, armY + bar / 2]);
+    cut.sort((a, b) => a[0] - b[0]);
+    let s = y0;
+    for (const [a, b] of cut) { if (a > s) segs.push([x, s, a]); s = Math.max(s, b); }
+    if (s < y1) segs.push([x, s, y1]);
+  }
+  const m = new THREE.InstancedMesh(UNIT, L(0x9c6a3d), segs.length), o = new THREE.Object3D();
+  segs.forEach(([x, a, b], i) => { o.position.set(x, (a + b) / 2, z); o.scale.set(0.13, b - a, 0.14); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+  scene.add(m);
+  box(x0 - 0.2, x1 + 0.2, y0, y0 + 0.4, z - 0.3, z + 0.2, L(0x2a2420));
+}
+
+function balcony(lv, rin) {
+  const y = LEVEL_Y[lv], zEdge = -40, dz = zEdge - STAGE.z, xr = Math.sqrt(rin * rin - dz * dz);
+  // 모양 좌표 (x, -z)
+  const s = new THREE.Shape();
+  s.moveTo(-36, -zEdge); s.lineTo(-xr, -zEdge);
+  s.absarc(0, -STAGE.z, rin, Math.atan2(-zEdge + STAGE.z, -xr), Math.atan2(-zEdge + STAGE.z, xr), false);
+  s.lineTo(36, -zEdge); s.lineTo(36, -2); s.lineTo(-36, -2); s.closePath();
+  const slabG = new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false, curveSegments: 72 });
+  slabG.rotateX(-Math.PI / 2);
+  const slab = new THREE.Mesh(slabG, [glowL(0x2e2622, .25), L(0xa8744a)]); slab.position.y = y - 0.6; scene.add(slab); occl.push(slab);
+  // 발코니 아래 천장 조명
+  const dl = new THREE.InstancedMesh(new THREE.CircleGeometry(0.14, 10), B(0xffe6b8), 600), o = new THREE.Object3D(); let n = 0;
+  for (let x = -34; x <= 34; x += 3) for (let z = -38; z <= 1; z += 3) {
+    if (Math.hypot(x - STAGE.x, z - STAGE.z) < rin + 1.2 || n >= 600) continue;
+    o.position.set(x, y - 0.62, z); o.rotation.set(Math.PI / 2, 0, 0); o.updateMatrix(); dl.setMatrixAt(n++, o.matrix);
+  }
+  dl.count = n; scene.add(dl);
+  const fg = new THREE.ShapeGeometry(s, 72); fg.rotateX(-Math.PI / 2);
+  const carpet = tiled(T.carpet, 0.5, 0.5);
+  const fl = new THREE.Mesh(fg, L(0x5a3f36, { map: carpet })); fl.position.y = y + 0.01; scene.add(fl);
+  // 발코니 앞면 (나무) + 아래 조명 띠
+  const th = Math.acos(Math.min(1, 6 / rin));
+  const fas = new THREE.Mesh(new THREE.CylinderGeometry(rin, rin, 1.75, 96, 1, true, -th, 2 * th), L(0xa8744a, { side: THREE.DoubleSide }));
+  fas.position.set(STAGE.x, y + 0.3, STAGE.z); scene.add(fas); occl.push(fas);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(rin + 0.08, rin + 0.08, 0.08, 96, 1, true, -th, 2 * th), L(0x5d3b22, { side: THREE.DoubleSide }));
+  cap.position.set(STAGE.x, y + 1.2, STAGE.z); scene.add(cap);
+  const strip = new THREE.Mesh(new THREE.CylinderGeometry(rin - 0.05, rin - 0.05, 0.12, 96, 1, true, -th, 2 * th), B(0xffd9a0, { side: THREE.DoubleSide }));
+  strip.position.set(STAGE.x, y - 0.62, STAGE.z); scene.add(strip);
+  region(lv, -36, 36, zEdge, 2, rin);
+}
+
+/* =========================================================
+   7. 엘리베이터 (1~4층 같은 자리)
+   ========================================================= */
+const ELEV_SPOT = { x: -33.6, z: 6, yaw: -Math.PI / 2 };
+function buildElevators() {
+  const frame = L(0x5b6168);
+  for (const lv of [1, 2, 3, 4]) {
+    const y = LEVEL_Y[lv];
+    for (const z of [4.4, 7.6]) {
+      plane(2.5, 3.0, frame, -35.97, y + 1.5, z, 'px');
+      plane(2.0, 2.65, L(0xffffff, { map: T.steel }), -35.95, y + 1.33, z, 'px');
+      plane(0.5, 0.18, B(0xff9a3c), -35.95, y + 2.85, z, 'px');
+    }
+    sign([`${lv}F`, '엘리베이터'], 1.6, 1.0, -35.95, y + 3.6, 6, 'px', { bg: '#17345c', sizes: [230, 90] });
+  }
+}
+
+/* =========================================================
+   만들기
+   ========================================================= */
+buildOutside();
+buildFacade();
+buildLobby();
+buildGraceHall();
+buildFoyers();
+const ledMesh = buildVisionHall();
+buildElevators();
+
+/* 비전홀 전광판: 말씀 구절과 최근 주일 설교 제목이 10초마다 바뀜 */
+const ledCanvas = T.led.image, ledVerse = document.createElement('canvas');
+ledVerse.width = ledCanvas.width; ledVerse.height = ledCanvas.height; ledVerse.getContext('2d').drawImage(ledCanvas, 0, 0);
+const SERMONS = ['하나님이 당신의 기도를 거절한다면?', 'CULTIVATE 1: 마음 밭을 기경하라', '하나님을 인생의 주어로 삼아라', '엘 칸나: 나를 향한 하나님의 질투'];
+let ledSlide = -1;
+function wrapText(g, text, maxW) {
+  const lines = []; let cur = '';
+  for (const wd of text.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+function drawLedSlide(i) {
+  const g = ledCanvas.getContext('2d'), w = ledCanvas.width, h = ledCanvas.height;
+  if (i === 0) g.drawImage(ledVerse, 0, 0);
+  else {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0f1a3e'); gr.addColorStop(1, '#2a2063');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const r = g.createRadialGradient(w * .5, h * .45, 0, w * .5, h * .45, w * .5);
+    r.addColorStop(0, 'rgba(140,160,255,.22)'); r.addColorStop(1, 'rgba(140,160,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#d9c08a'; g.font = `700 42px ${FONT}`; g.fillText(`오륜교회 주일 설교 · ${i} / ${SERMONS.length}`, w / 2, h * .18);
+    g.fillStyle = '#ffffff'; g.font = `800 112px ${FONT}`;
+    const lines = wrapText(g, SERMONS[i - 1], w * 0.84), lh = 132, y0 = h * .48 - (lines.length - 1) * lh / 2;
+    lines.forEach((ln, k) => g.fillText(ln, w / 2, y0 + k * lh));
+    g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `500 36px ${FONT}`;
+    g.fillText('설교 영상은 화면 아래 ‘설교 영상 보기’를 눌러 오륜 TV에서 볼 수 있어요', w / 2, h * .84);
+  }
+  T.led.needsUpdate = true;
+}
+function updateLed() {
+  const s = Math.floor(performance.now() / 10000) % (SERMONS.length + 1);
+  if (s !== ledSlide) { ledSlide = s; drawLedSlide(s); }
+}
+
+/* 전광판 영상 (다른 주소에 올렸을 때만)
+   평소: 유튜브 '김은호 목사 주일설교' 재생목록(최신 설교부터)
+   예배 30분 전 ~ 끝: 오륜 TV 생방송 페이지에서 플레이어 부분만 잘라서 보여 줌 */
+const SERMON_LIST = 'PLp8m_tfOmrEOYqTFV_T49JSBWrKaDT8Yg';
+// 생방송 페이지에서 보여 줄 부분 (페이지 폭 1180px 기준, 2026-12-04 확인. 위치가 바뀌면 이 값만 고치면 됨)
+// 플레이어는 x 0~720, y 322~727. 홈페이지 홍보 팝업의 닫기(X) 버튼까지 보이도록 조금 넓게 자름
+const LIVE_CROP = { pageW: 1180, pageH: 1100, x: 0, y: 180, w: 960, h: 548 };
+const LED_W = 32, LED_H = 12.2, LED_PX = 1600, LED_PH = Math.round(LED_PX * LED_H / LED_W);
+let css = null, cssScene = null, ledBox = null, ledFrame = null, ledMode = '', ledStarted = false, ledVol = -1, ledTick = 0;
+if (EMBED) {
+  css = new CSS3DRenderer(); css.setSize(innerWidth, innerHeight); css.domElement.id = 'css3d';
+  document.getElementById('app').insertBefore(css.domElement, renderer.domElement);
+  cssScene = new THREE.Scene();
+  ledBox = document.createElement('div');
+  ledBox.style.cssText = `width:${LED_PX}px;height:${LED_PH}px;background:#000;overflow:hidden;position:relative`;
+  const obj = new CSS3DObject(ledBox); obj.position.copy(ledMesh.position); obj.scale.setScalar(LED_W / LED_PX); cssScene.add(obj);
+  // 3D 화면에서 전광판 자리를 투명하게 뚫어 뒤의 영상이 보이게 함 (앞에 있는 사람·좌석은 그대로 가림)
+  ledMesh.material = new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, fog: false });
+}
+function ytCmd(func, args = []) {
+  if (ledMode !== 'vod' || !ledFrame) return;
+  try { ledFrame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (e) { }
+}
+function setLedMode(mode, ls) {
+  if (!EMBED || mode === ledMode) return;
+  ledMode = mode; ledVol = -1; ledBox.textContent = '';
+  const f = document.createElement('iframe');
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.setAttribute('allowfullscreen', ''); f.title = mode === 'vod' ? '주일 설교 영상' : '오륜 TV 생방송';
+  if (mode === 'vod') {
+    f.src = `https://www.youtube.com/embed/videoseries?list=${SERMON_LIST}&autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+    f.style.cssText = 'border:0;width:100%;height:100%;display:block';
+    ledBox.appendChild(f);
+  } else {
+    const c = LIVE_CROP, s = LED_PH / c.h, w = c.w * s, left = (LED_PX - w) / 2;
+    f.src = LIVE_URL;
+    f.style.cssText = `border:0;position:absolute;left:0;top:0;width:${c.pageW}px;height:${c.pageH}px;transform-origin:0 0;` +
+      `transform:translate(${left - c.x * s}px,${-c.y * s}px) scale(${s})`;
+    ledBox.appendChild(f);
+    for (const [l, mw] of [[0, left], [left + w, LED_PX - left - w]]) {
+      const m = document.createElement('div');
+      m.style.cssText = `position:absolute;top:0;height:100%;left:${l}px;width:${mw}px;background:#000;pointer-events:none`;
+      ledBox.appendChild(m);
+    }
+    const tag = document.createElement('div');
+    tag.style.cssText = `position:absolute;left:0;top:0;width:${left}px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;font-family:${FONT};pointer-events:none;text-align:center`;
+    tag.innerHTML = '<div style="background:#d32f2f;border-radius:14px;padding:10px 26px;font-size:54px;font-weight:800;letter-spacing:.06em">● LIVE</div><div class="n" style="font-size:44px;font-weight:700;line-height:1.3;padding:0 20px"></div><div class="t" style="font-size:30px;opacity:.75"></div>';
+    tag.querySelector('.n').textContent = ls ? ls.name : '';
+    tag.querySelector('.t').textContent = ls ? `${timeLabel(ls)} 시작` : '';
+    ledBox.appendChild(tag);
+  }
+  ledFrame = f;
+}
+function updateLedVideo() {
+  if (!EMBED || !ledStarted) return;
+  const ls = liveNow();
+  setLedMode(ls ? 'live' : 'vod', ls);
+  // 소리는 비전홀 안(2~4층)에서만. 유튜브는 준비가 늦을 수 있어 몇 초마다 다시 알려 줌
+  const v = player.lv >= 2 && player.z < 2 ? 100 : 0;
+  if (v !== ledVol || ++ledTick % 20 === 0) {
+    ledVol = v;
+    if (v) { ytCmd('unMute'); ytCmd('setVolume', [v]); ytCmd('playVideo'); } else ytCmd('mute');
+  }
+}
+function startLed() { if (EMBED && !ledStarted) { ledStarted = true; updateLedVideo(); } }
+
+/* =========================================================
+   사람(시점)과 조작
+   ========================================================= */
+const START = { lv: 1, x: -4, z: 41.5, yaw: 0.08, pitch: 0.47, elev: -0.06 };
+const player = { lv: 1, x: START.x, z: START.z, yaw: START.yaw, pitch: START.pitch, seat: null };
+const keys = {};
+const joy = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
+let lookId = null, lastX = 0, lastY = 0;
+let started = false;
+
+/* ---------- 캐릭터 ---------- */
+function makeCharacter() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const skin = L(0xf1c9a5), hair = L(0x2b211c), top = L(0x2f5d9c), pants = L(0xd8ccb4), shoe = L(0x3a3a3a), dark = B(0x1a1a1a);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.3, 6, 14), top);
+  torso.position.y = 1.12; torso.scale.set(1.15, 1, 0.8); body.add(torso);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.08, 12), skin); collar.position.y = 1.4; body.add(collar);
+  const head = new THREE.Group(); head.position.y = 1.44; body.add(head);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.2, 22, 18), skin); face.position.y = 0.16; head.add(face);
+  for (const s of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), dark); eye.position.set(s * 0.07, 0.17, -0.185); head.add(eye); }
+  // 머리 모양 (하나만 보임)
+  const cap = (r, th, rot) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 18, 0, Math.PI * 2, 0, Math.PI * th), hair); m.position.y = 0.175; m.rotation.x = rot; return m; };
+  const hairs = {};
+  const hg = (name, ...parts) => { const g2 = new THREE.Group(); parts.forEach(p => g2.add(p)); head.add(g2); hairs[name] = g2; };
+  hg('short', cap(0.212, 0.55, 0.35));
+  hg('buzz', cap(0.205, 0.42, 0.25));
+  const bobBack = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 14), hair); bobBack.scale.set(1.12, 0.75, 0.9); bobBack.position.set(0, 0.1, 0.06);
+  hg('bob', cap(0.226, 0.62, 0.2), bobBack);
+  const longBack = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 14), hair); longBack.scale.set(1.05, 1.45, 0.5); longBack.position.set(0, -0.02, 0.12);
+  hg('long', cap(0.218, 0.58, 0.3), longBack);
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), hair); tail.scale.set(1, 1.35, 1); tail.position.set(0, 0.16, 0.25);
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 14), L(0xc0392b)); tie.position.set(0, 0.26, 0.22); tie.rotation.x = 1.2;
+  hg('pony', cap(0.214, 0.56, 0.32), tail, tie);
+  // 소품
+  const acc = {};
+  const glasses = new THREE.Group(), frame = L(0x222222);
+  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.009, 6, 18), frame); r.position.set(s * 0.072, 0.17, -0.2); glasses.add(r); }
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.01, 0.01), frame); bridge.position.set(0, 0.175, -0.2); glasses.add(bridge);
+  head.add(glasses); acc.glasses = glasses;
+  const hatM = L(0x2f5d9c), hat = new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.226, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), hatM); dome.position.y = 0.2; hat.add(dome);
+  const brim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.16), hatM); brim.position.set(0, 0.215, -0.24); brim.rotation.x = -0.12; hat.add(brim);
+  head.add(hat); acc.hat = hat;
+  // 이름표
+  const tagC = document.createElement('canvas'); tagC.width = 512; tagC.height = 128;
+  const tagT = new THREE.CanvasTexture(tagC); tagT.colorSpace = THREE.SRGBColorSpace;
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagT, depthTest: false, transparent: true }));
+  tag.position.y = 2.1; tag.renderOrder = 10; tag.visible = false; g.add(tag);
+  const limb = (x, y, r, len, mat, footM) => {
+    const p = new THREE.Group(); p.position.set(x, y, 0); body.add(p);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat); m.position.y = -(len / 2 + r) + 0.02; p.add(m);
+    if (footM) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.08, 0.24), footM); f.position.set(0, -(len + 2 * r) + 0.02, -0.04); p.add(f); }
+    else { const h = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), skin); h.position.y = -(len + 2 * r) + 0.02; p.add(h); }
+    return p;
+  };
+  const armL = limb(-0.27, 1.33, 0.062, 0.34, top), armR = limb(0.27, 1.33, 0.062, 0.34, top);
+  const legL = limb(-0.1, 0.86, 0.08, 0.6, pants, shoe), legR = limb(0.1, 0.86, 0.08, 0.6, pants, shoe);
+  // 발밑 그림자
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.38, 20), B(0x000000, { transparent: true, opacity: 0.22, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; g.add(sh);
+  scene.add(g);
+  return { g, body, head, armL, armR, legL, legR, shadow: sh, mats: { skin, hair, top, pants, hat: hatM }, hairs, acc, tag, tagC, tagT };
+}
+
+/* ---------- 꾸미기 ---------- */
+const LOOK_OPTS = {
+  skin: [['밝은', 0xf6d7bd], ['보통', 0xf1c9a5], ['구릿빛', 0xd9a77f], ['진한', 0xa8754f]],
+  hair: [['짧은 머리', 'short'], ['짧게 깎은', 'buzz'], ['단발', 'bob'], ['긴 머리', 'long'], ['묶은 머리', 'pony']],
+  hairColor: [['검정', 0x1f1a17], ['갈색', 0x5a3a24], ['밝은 갈색', 0x8a6040], ['회색', 0x9a9a9a]],
+  top: [['남색', 0x2f5d9c], ['흰색', 0xf2f2ee], ['초록', 0x4f7d4a], ['빨강', 0xb03a3a], ['노랑', 0xe0b33a], ['회색', 0x6f747a]],
+  pants: [['베이지', 0xd8ccb4], ['청바지', 0x44618a], ['검정', 0x2b2b2e], ['회색', 0x8a8d91]],
+  acc: [['없음', 'none'], ['안경', 'glasses'], ['모자', 'hat']],
+};
+const DEFAULT_LOOK = { skin: 1, hair: 0, hairColor: 0, top: 0, pants: 0, acc: 0, nick: '' };
+function loadLook() {
+  try { const v = JSON.parse(localStorage.getItem('oryun-vr-look') || 'null'); if (v && typeof v === 'object') return { ...DEFAULT_LOOK, ...v }; } catch (e) {}
+  return { ...DEFAULT_LOOK };
+}
+function saveLook() { try { localStorage.setItem('oryun-vr-look', JSON.stringify(look)); } catch (e) {} }
+function applyLook(lk) {
+  const pick = (k) => LOOK_OPTS[k][Math.min(lk[k] | 0, LOOK_OPTS[k].length - 1)][1];
+  ch.mats.skin.color.setHex(pick('skin'));
+  ch.mats.hair.color.setHex(pick('hairColor'));
+  ch.mats.top.color.setHex(pick('top'));
+  ch.mats.hat.color.setHex(pick('top'));
+  ch.mats.pants.color.setHex(pick('pants'));
+  const hs = pick('hair'); for (const [k, gg] of Object.entries(ch.hairs)) gg.visible = k === hs;
+  const ac = pick('acc'); ch.acc.glasses.visible = ac === 'glasses'; ch.acc.hat.visible = ac === 'hat';
+  const nick = (lk.nick || '').trim().slice(0, 10);
+  ch.tag.visible = !!nick;
+  if (nick) {
+    const g2 = ch.tagC.getContext('2d'), W = 512, H = 128;
+    g2.clearRect(0, 0, W, H); g2.font = `700 56px ${FONT}`;
+    const w = Math.min(W - 8, g2.measureText(nick).width + 64);
+    g2.fillStyle = 'rgba(248,245,239,.92)'; g2.beginPath(); g2.roundRect((W - w) / 2, 18, w, 92, 46); g2.fill();
+    g2.fillStyle = '#17345c'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(nick, W / 2, 66);
+    ch.tagT.needsUpdate = true; ch.tag.scale.set(1.2, 0.3, 1);
+  }
+}
+const ch = Object.assign(makeCharacter(), { yaw: START.yaw, phase: 0, speed: 0, jumpY: 0, vy: 0 });
+let look = loadLook();
+applyLook(look);
+let dressing = null;   // 꾸미는 동안 원래 카메라 상태를 보관
+const cam = { mode: 3, elev: START.elev, dist: 4.6, cur: 4.6 };
+const ray = new THREE.Raycaster(), camDir = new THREE.Vector3(), camTgt = new THREE.Vector3();
+
+function angleLerp(a, b, t) { let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * t; }
+
+function animateCharacter(dt, moving, running) {
+  ch.speed += ((moving ? (running ? 1.6 : 1) : 0) - ch.speed) * Math.min(1, dt * 10);
+  ch.phase += dt * 8.5 * Math.max(ch.speed, 0.0001);
+  if (ch.jumpY > 0 || ch.vy > 0) { ch.vy -= 13 * dt; ch.jumpY = Math.max(0, ch.jumpY + ch.vy * dt); if (ch.jumpY === 0) ch.vy = 0; }
+  const s = player.seat, sw = Math.sin(ch.phase) * 0.75 * Math.min(1, ch.speed);
+  const praying = s && player.lv === 1;
+  ch.g.position.set(player.x, LEVEL_Y[player.lv], player.z);
+  ch.g.rotation.y = ch.yaw;
+  ch.body.position.y = s ? -0.37 : ch.jumpY + Math.abs(Math.sin(ch.phase)) * 0.035 * Math.min(1, ch.speed);
+  ch.shadow.scale.setScalar(1 - Math.min(ch.jumpY, 1) * 0.4);
+  if (s) {
+    ch.legL.rotation.set(1.45, 0, 0); ch.legR.rotation.set(1.45, 0, 0);
+    if (praying) { ch.armL.rotation.set(1.05, 0, 0.42); ch.armR.rotation.set(1.05, 0, -0.42); ch.head.rotation.x = -0.32; }
+    else { ch.armL.rotation.set(0.45, 0, 0.12); ch.armR.rotation.set(0.45, 0, -0.12); ch.head.rotation.x = 0; }
+  } else {
+    ch.legL.rotation.set(sw, 0, 0); ch.legR.rotation.set(-sw, 0, 0);
+    ch.armL.rotation.set(-sw * 0.8, 0, 0.06); ch.armR.rotation.set(sw * 0.8, 0, -0.06);
+    ch.head.rotation.x = ch.jumpY > 0 ? 0.1 : 0;
+  }
+}
+
+function updateCamera(dt) {
+  const base = LEVEL_Y[player.lv];
+  if (cam.mode === 1) {
+    ch.g.visible = false;
+    camera.position.set(player.x, base + (player.seat ? SIT_EYE : EYE), player.z);
+    camera.rotation.set(player.pitch, player.yaw, 0);
+    return;
+  }
+  const headY = base + (player.seat ? 1.15 : 1.55) + ch.jumpY * 0.6;
+  camTgt.set(player.x, headY, player.z);
+  const e = Math.max(cam.elev, 0.05);
+  camDir.set(Math.sin(player.yaw) * Math.cos(e), Math.sin(e), Math.cos(player.yaw) * Math.cos(e));
+  ray.set(camTgt, camDir); ray.far = cam.dist + 0.3;
+  const hit = ray.intersectObjects(occl, false)[0];
+  const want = hit ? Math.max(0.3, hit.distance - 0.3) : cam.dist;
+  cam.cur = want < cam.cur ? want : cam.cur + (want - cam.cur) * Math.min(1, dt * 3);
+  camera.position.copy(camTgt).addScaledVector(camDir, cam.cur);
+  camera.position.y = Math.max(camera.position.y, base + 0.4);
+  const lookUp = cam.elev < 0.05 ? (0.05 - cam.elev) * 12 : 0;
+  camera.lookAt(player.x, headY + lookUp, player.z);
+  ch.g.visible = cam.cur > 0.9;
+}
+
+function setView(mode) {
+  cam.mode = mode;
+  if (mode === 1) player.pitch = 0;
+  $('btnView').textContent = mode === 3 ? '1인칭으로' : '캐릭터로';
+  $('hint').textContent = hintText();
+}
+function hintText() {
+  if (isTouch) return cam.mode === 3 ? '왼쪽: 움직이기 · 오른쪽: 카메라 돌리기' : '왼쪽: 걷기 · 오른쪽: 둘러보기';
+  return cam.mode === 3 ? '바닥 클릭·WASD: 움직이기 · 마우스 끌기: 카메라 · Space: 점프' : '바닥 클릭·WASD: 걷기 · 마우스 끌기: 둘러보기';
+}
+
+addEventListener('keydown', e => {
+  if (!started) return;
+  if (e.target && e.target.tagName === 'INPUT') return;
+  keys[e.code] = true;
+  if (e.code === 'KeyE') toggleSit();
+  if (e.code === 'KeyV') setView(cam.mode === 3 ? 1 : 3);
+  if (e.code === 'Space') { e.preventDefault(); if (!player.seat && ch.jumpY === 0 && ch.vy === 0) ch.vy = 4.2; }
+  if (e.code === 'Escape') { closeAll(); closeDress(); }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+const cv = renderer.domElement;
+const joyEl = document.getElementById('joy'), joyKnob = joyEl.firstElementChild;
+cv.addEventListener('pointerdown', e => {
+  if (!started) return;
+  cv.setPointerCapture(e.pointerId);
+  if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && joy.id === null) {
+    joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0;
+    joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; joyEl.style.display = 'block';
+    joyKnob.style.transform = '';
+  } else if (lookId === null) { lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY; }
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId === joy.id) {
+    let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = Math.hypot(dx, dy), m = 50;
+    if (d > m) { dx *= m / d; dy *= m / d; }
+    joy.x = dx / m; joy.y = -dy / m; joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+  } else if (e.pointerId === lookId) {
+    const k = e.pointerType === 'touch' ? 0.006 : 0.004;
+    player.yaw -= (e.clientX - lastX) * k;
+    if (cam.mode === 3) cam.elev = Math.max(-0.6, Math.min(1.25, cam.elev + (e.clientY - lastY) * k));
+    else player.pitch = Math.max(-1.25, Math.min(1.25, player.pitch - (e.clientY - lastY) * k));
+    lastX = e.clientX; lastY = e.clientY;
+  }
+});
+const endPointer = e => {
+  if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joyEl.style.display = 'none'; }
+  if (e.pointerId === lookId) lookId = null;
+};
+cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
+
+function tryMove(dx, dz) {
+  const lv = player.lv;
+  if (canStand(lv, player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; return; }
+  if (canStand(lv, player.x + dx, player.z)) { player.x += dx; return; }
+  if (canStand(lv, player.x, player.z + dz)) player.z += dz;
+}
+
+/* ---------- 바닥을 눌러서 이동 ---------- */
+let dest = null;
+const marker = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.34, 28), B(0xffffff, { transparent: true, opacity: 0, depthWrite: false }));
+marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.renderOrder = 5; scene.add(marker);
+const tapRay = new THREE.Raycaster(), ndc = new THREE.Vector2(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
+const taps = new Map();
+function walkTo(x, z) {
+  let seatT = null;
+  for (const s of seats[player.lv]) if ((s.x - x) ** 2 + (s.z - z) ** 2 < 0.32 * 0.32) { seatT = s; break; }
+  if (player.seat) standUp();
+  dest = { x: seatT ? seatT.x : x, z: seatT ? seatT.z : z, seat: seatT, stuck: 0 };
+  marker.position.set(dest.x, LEVEL_Y[player.lv] + 0.04, dest.z); marker.visible = true; marker.material.opacity = 0.95;
+}
+function handleTap(cx, cy) {
+  if (!started || dressing) return;
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  tapRay.setFromCamera(ndc, camera);
+  floorPlane.constant = -LEVEL_Y[player.lv];
+  if (!tapRay.ray.intersectPlane(floorPlane, hitP)) return;
+  if (Math.hypot(hitP.x - player.x, hitP.z - player.z) > 70) return;
+  walkTo(hitP.x, hitP.z);
+}
+// 목적지로 한 걸음. 움직였으면 true
+function followDest(dt) {
+  const dx = dest.x - player.x, dz = dest.z - player.z, d = Math.hypot(dx, dz);
+  if (d < 0.18) {
+    const s = dest.seat; dest = null;
+    if (s) { nearSeat = s; toggleSit(); }
+    return false;
+  }
+  const step = Math.min(d, 3.4 * dt), bx = player.x, bz = player.z;
+  tryMove(dx / d * step, dz / d * step);
+  const moved = Math.hypot(player.x - bx, player.z - bz);
+  if (moved < step * 0.3) { dest.stuck += dt; if (dest.stuck > 0.35) { dest = null; return false; } } else dest.stuck = 0;
+  ch.yaw = angleLerp(ch.yaw, Math.atan2(-dx, -dz), Math.min(1, dt * 12));
+  return moved > 0;
+}
+cv.addEventListener('pointerdown', e => taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }));
+cv.addEventListener('pointerup', e => {
+  const s = taps.get(e.pointerId); taps.delete(e.pointerId);
+  if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 10 && performance.now() - s.t < 400) handleTap(e.clientX, e.clientY);
+});
+cv.addEventListener('pointercancel', e => taps.delete(e.pointerId));
+
+/* =========================================================
+   화면 UI
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const toastEl = $('toast'); let toastT;
+function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
+function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
+function closeAll() { ['help', 'elev', 'linkCard'].forEach(id => $(id).classList.add('hidden')); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
+
+function placeName() {
+  const { lv, x, z } = player;
+  if (lv === 1) {
+    if (z > 10.2 || x > 38.3) return '오륜교회 앞 · 강동대로';
+    if (z < -6) return '1층 · 그레이스홀';
+    return '1층 · 로비';
+  }
+  if (z > 2) return lv === 2 ? '2층 · 로비 · 안내데스크' : `${lv}층 · 로비`;
+  return lv === 2 ? '2층 · 비전홀' : `${lv}층 · 비전홀 발코니`;
+}
+
+const FLOORS = [
+  ['10F', '체육관', ''], ['9F', '목양국 · 회의실 · 상담실', ''], ['8F', 'D.N.A Ministry · 청년국', ''],
+  ['7F', '벧엘홀 · 방송실', ''], ['6F', '도서관 · 토비아스커피', ''], ['5F', '에덴홀 · 브니엘홀 · 제자훈련실', ''],
+  ['4F', '비전홀 발코니 · 자모실', 4], ['3F', '비전홀 발코니 · 개인기도실', 3], ['2F', '비전홀 · 안내데스크', 2],
+  ['1F', '그레이스홀 · 로비', 1], ['B1', '식당 · 헤브론홀', ''],
+];
+function openFloors(viaElevator) {
+  $('elevTitle').textContent = viaElevator ? '엘리베이터 · 어느 층으로 갈까요?' : '어느 층으로 갈까요?';
+  const list = $('floorList'); list.innerHTML = '';
+  for (const [n, t, lv] of FLOORS) {
+    const b = document.createElement('button');
+    b.className = 'floor' + (lv ? ' on' : ' soon') + (lv && lv === player.lv && placeName().indexOf('강동대로') < 0 ? ' here' : '');
+    b.innerHTML = `<span class="n">${n}</span><span class="t">${t}<small>${lv ? (lv === player.lv ? '지금 있는 층' : '갈 수 있어요') : '준비 중이에요'}</small></span>`;
+    b.onclick = () => {
+      if (!lv) { toast(`${n} ${t}은(는) 아직 준비 중이에요.`); return; }
+      closeAll();
+      fadeTo(() => { standUp(true); setPlayer(lv, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0); toast(`${n}입니다 · ${t}`); });
+    };
+    list.appendChild(b);
+  }
+  $('elev').classList.remove('hidden');
+}
+/* 꾸미기 화면 */
+const GROUP_LABEL = { skin: '피부', hair: '머리 모양', hairColor: '머리 색', top: '상의', pants: '하의', acc: '소품' };
+function renderDress() {
+  const wrap = $('dressGroups'); wrap.innerHTML = '';
+  for (const k of Object.keys(LOOK_OPTS)) {
+    const grp = document.createElement('div'); grp.className = 'grp';
+    grp.innerHTML = `<div class="lab">${GROUP_LABEL[k]}</div><div class="opts"></div>`;
+    const opts = grp.querySelector('.opts');
+    LOOK_OPTS[k].forEach(([name, val], i) => {
+      const b = document.createElement('button'); b.type = 'button';
+      if (typeof val === 'number') {
+        b.className = 'sw'; b.style.background = '#' + val.toString(16).padStart(6, '0');
+        b.title = name; b.setAttribute('aria-label', `${GROUP_LABEL[k]} ${name}`);
+      } else { b.className = 'opt'; b.textContent = name; }
+      if ((look[k] | 0) === i) b.classList.add('on');
+      b.onclick = () => { look[k] = i; applyLook(look); saveLook(); renderDress(); };
+      opts.appendChild(b);
+    });
+    wrap.appendChild(grp);
+  }
+  $('nick').value = look.nick || '';
+}
+$('nick').addEventListener('input', e => { look.nick = e.target.value; applyLook(look); saveLook(); });
+$('dressRandom').onclick = () => {
+  for (const k of Object.keys(LOOK_OPTS)) look[k] = Math.floor(Math.random() * LOOK_OPTS[k].length);
+  applyLook(look); saveLook(); renderDress();
+};
+function applyViewOffset() {
+  if (!dressing) { camera.clearViewOffset(); return; }
+  const W = innerWidth, H = innerHeight;
+  if (W > 600) camera.setViewOffset(W, H, Math.min(170, W * 0.15), 0, W, H);
+  else camera.setViewOffset(W, H, 0, H * 0.24, W, H);
+}
+function openDress() {
+  if (dressing) return;
+  closeAll(); if (player.seat) standUp();
+  dressing = { yaw: player.yaw, elev: cam.elev, mode: cam.mode };
+  cam.mode = 3; player.yaw = ch.yaw + Math.PI; cam.elev = 0.12; cam.dist = 2.8; cam.cur = 2.8;
+  renderDress(); $('dress').hidden = false; $('btnDress').textContent = '꾸미기 닫기'; applyViewOffset();
+}
+function closeDress() {
+  if (!dressing) return;
+  cam.elev = dressing.elev; cam.dist = 4.6; cam.cur = 4.6; player.yaw = dressing.yaw;
+  const md = dressing.mode; dressing = null; setView(md);
+  $('dress').hidden = true; $('btnDress').textContent = '꾸미기'; applyViewOffset();
+}
+$('btnDress').onclick = () => dressing ? closeDress() : openDress();
+$('dressDone').onclick = closeDress;
+
+/* =========================================================
+   1층 기도 음악: 저작권이 끝난 찬송가를 페이지 안에서 직접 연주
+   음표 = [MIDI 번호, 박자 수], 0은 쉼표
+   ========================================================= */
+const HYMNS = [
+  { title: '나 같은 죄인 살리신', key: 67, bpm: 70, notes: [
+    [62, 1], [67, 2], [71, .5], [67, .5], [71, 2], [69, 1], [67, 2], [64, 1], [62, 2], [62, 1],
+    [67, 2], [71, .5], [67, .5], [71, 2], [69, .5], [71, .5], [74, 3], [0, 2], [71, 1],
+    [74, 2], [71, .5], [74, .5], [71, 2], [69, 1], [67, 2], [64, 1], [62, 2], [62, 1],
+    [67, 2], [71, .5], [67, .5], [71, 2], [69, 1], [67, 3]] },
+  { title: '고요한 밤 거룩한 밤', key: 60, bpm: 72, notes: [
+    [67, 1.5], [69, .5], [67, 1], [64, 3], [67, 1.5], [69, .5], [67, 1], [64, 3],
+    [74, 2], [74, 1], [71, 3], [72, 2], [72, 1], [67, 3],
+    [69, 2], [69, 1], [72, 1.5], [71, .5], [69, 1], [67, 1.5], [69, .5], [67, 1], [64, 3],
+    [69, 2], [69, 1], [72, 1.5], [71, .5], [69, 1], [67, 1.5], [69, .5], [67, 1], [64, 3],
+    [74, 2], [74, 1], [77, 1.5], [74, .5], [71, 1], [72, 3], [76, 3],
+    [72, 1.5], [67, .5], [64, 1], [67, 1.5], [65, .5], [62, 1], [60, 6]] },
+  { title: '예수 사랑하심은', key: 67, bpm: 76, notes: [
+    [74, 1], [71, 1], [71, 1], [69, 1], [71, 1], [74, 1], [74, 2],
+    [76, 1], [76, 1], [79, 1], [76, 1], [76, 1], [74, 1], [74, 2],
+    [74, 1], [71, 1], [71, 1], [69, 1], [71, 1], [74, 1], [74, 2],
+    [76, 1], [76, 1], [74, 1], [67, 1], [71, 1], [69, 1], [67, 2]] },
+  { title: '기뻐하며 경배하세', key: 67, bpm: 72, notes: [
+    [71, 1], [71, 1], [72, 1], [74, 1], [74, 1], [72, 1], [71, 1], [69, 1], [67, 1], [67, 1], [69, 1], [71, 1], [71, 1.5], [69, .5], [69, 2],
+    [71, 1], [71, 1], [72, 1], [74, 1], [74, 1], [72, 1], [71, 1], [69, 1], [67, 1], [67, 1], [69, 1], [71, 1], [69, 1.5], [67, .5], [67, 2],
+    [69, 1], [69, 1], [71, 1], [67, 1], [69, 1], [71, .5], [72, .5], [71, 1], [67, 1], [69, 1], [71, .5], [72, .5], [71, 1], [69, 1], [67, 1], [69, 1], [62, 2],
+    [71, 1], [71, 1], [72, 1], [74, 1], [74, 1], [72, 1], [71, 1], [69, 1], [67, 1], [67, 1], [69, 1], [71, 1], [69, 1.5], [67, .5], [67, 2]] },
+];
+const audio = { ctx: null, master: null, bus: null, on: true, idx: 0, pos: 0, rep: 0, next: 0, target: -1, timer: 0 };
+const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+function initAudio() {
+  if (audio.ctx) { audio.ctx.resume?.(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const ctx = new AC(); audio.ctx = ctx;
+  audio.master = ctx.createGain(); audio.master.gain.value = 0;
+  const conv = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 3.2), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  conv.buffer = buf;
+  const wet = ctx.createGain(); wet.gain.value = 0.5; const dry = ctx.createGain(); dry.gain.value = 0.7;
+  audio.bus = ctx.createGain(); audio.bus.connect(dry); audio.bus.connect(conv); conv.connect(wet);
+  dry.connect(audio.master); wet.connect(audio.master); audio.master.connect(ctx.destination);
+  audio.next = ctx.currentTime + 0.5;
+  audio.timer = setInterval(scheduleMusic, 100);
+  showNowPlaying();
+}
+function playNote(m, t, dur) {
+  const ctx = audio.ctx, o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  o1.type = 'triangle'; o1.frequency.value = midiHz(m); o2.type = 'sine'; o2.frequency.value = midiHz(m + 12) * 1.001;
+  g2.gain.value = 0.22; f.type = 'lowpass'; f.frequency.value = 2000;
+  o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(audio.bus);
+  const end = t + Math.max(dur, 0.6) + 2.4;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.15, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.055, t + 0.7); g.gain.exponentialRampToValueAtTime(0.0006, end);
+  o1.start(t); o2.start(t); o1.stop(end); o2.stop(end);
+}
+function playPad(root, t, dur) {
+  const ctx = audio.ctx, f = ctx.createBiquadFilter(), g = ctx.createGain();
+  f.type = 'lowpass'; f.frequency.value = 800; f.connect(g); g.connect(audio.bus);
+  [0, 4, 7, 12].forEach((iv, i) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = midiHz(root - 12 + iv) * (1 + (i - 1.5) * 0.0015); o.connect(f); o.start(t); o.stop(t + dur + 2); });
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.032, t + 0.9);
+  g.gain.setValueAtTime(0.032, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 1.8);
+}
+function chordRoot(key, m) { const s = ((m - key) % 12 + 12) % 12; return key + ({ 0: 0, 2: 7, 4: 0, 5: 5, 7: 0, 9: 5, 11: 7 }[s] ?? 0); }
+function scheduleMusic() {
+  const ctx = audio.ctx; if (!ctx) return;
+  if (audio.next < ctx.currentTime) audio.next = ctx.currentTime + 0.1;
+  while (audio.next < ctx.currentTime + 0.5) {
+    const h = HYMNS[audio.idx], spb = 60 / h.bpm;
+    if (audio.pos >= h.notes.length) {
+      audio.pos = 0;
+      if (++audio.rep >= 2) { audio.rep = 0; audio.idx = (audio.idx + 1) % HYMNS.length; showNowPlaying(); }
+      audio.next += spb * 3; continue;
+    }
+    const [m, beats] = h.notes[audio.pos++], dur = beats * spb;
+    if (m) {
+      playNote(audio.rep ? m : m, audio.next, dur);
+      if (beats >= 1) playPad(chordRoot(h.key, m), audio.next, dur);
+    }
+    audio.next += dur;
+  }
+}
+function musicZone() {
+  if (player.lv !== 1) return 0;
+  if (player.z < -6 && Math.abs(player.x) < 14) return 1;        // 그레이스홀
+  if (player.z <= 10.2 && player.x < 38.3) return 0.3;            // 로비
+  return 0;
+}
+function showNowPlaying() { $('musicTitle').textContent = `찬송가 · ${HYMNS[audio.idx].title}`; }
+function updateMusic() {
+  if (!audio.ctx) return;
+  const z = musicZone(), v = audio.on ? z : 0;
+  if (v !== audio.target) { audio.target = v; audio.master.gain.setTargetAtTime(v * 0.9, audio.ctx.currentTime, 0.8); }
+  $('music').hidden = z === 0;
+}
+/* 설교 영상 · 생방송
+   오륜 TV 생방송 스케줄(oryun.org/tv/?menu=56, 2026년 12월 확인) 기준.
+   예배 시작 30분 전부터 끝날 때까지 버튼과 전광판이 생방송으로 바뀜. 시각은 한국 시간. */
+const VOD_URL = 'https://oryun.org/tv/?menu=57', LIVE_URL = 'https://oryun.org/tv/?menu=55';
+const SERVICES = [            // day: 0=주일 … 5=금, len: 대략 길이(분)
+  { day: 0, h: 8, m: 0, len: 100, name: '주일2부예배' },
+  { day: 3, h: 11, m: 0, len: 100, name: '수요오전예배' },
+  { day: 3, h: 19, m: 30, len: 120, name: '수요오후예배' },
+  { day: 5, h: 20, m: 30, len: 150, name: '금요기도회' },
+];
+const kstNow = () => new Date(Date.now() + 9 * 3600e3);   // UTC 값으로 읽으면 한국 시각
+const timeLabel = s => `${s.h < 12 ? '오전' : '저녁'} ${s.h > 12 ? s.h - 12 : s.h}:${String(s.m).padStart(2, '0')}`;
+const DAYS = ['주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+function liveState(now = kstNow()) {
+  const wk = now.getUTCDay() * 1440 + now.getUTCHours() * 60 + now.getUTCMinutes();
+  for (const s of SERVICES) for (const off of [0, 10080, -10080]) {
+    const d = wk - (s.day * 1440 + s.h * 60 + s.m + off);
+    if (d >= -30 && d < s.len) return { ...s, phase: d < 0 ? 'soon' : 'live', left: -d };
+  }
+  return null;
+}
+function nextService(now = kstNow()) {
+  const wk = now.getUTCDay() * 1440 + now.getUTCHours() * 60 + now.getUTCMinutes();
+  let best = null, bd = Infinity;
+  for (const s of SERVICES) { let d = s.day * 1440 + s.h * 60 + s.m - wk; if (d < 0) d += 10080; if (d < bd) { bd = d; best = s; } }
+  return { ...best, inMin: bd, today: bd < 1440 && best.day === now.getUTCDay() };
+}
+let liveOverride = null;      // 확인용 (#live=soon / #live=on)
+const liveNow = () => liveOverride === false ? null : (liveOverride || liveState());
+let ledTouch = false;
+function setLedTouch(on) {
+  ledTouch = on; document.body.classList.toggle('ledtouch', on);
+  $('btnLed').textContent = on ? '다 만졌어요' : '전광판 만지기';
+  if (on) toast('전광판 화면을 직접 눌러 재생·소리·전체화면을 조절할 수 있어요.', 3600);
+}
+$('btnLed').onclick = () => setLedTouch(!ledTouch);
+function updateSermon() {
+  if (EMBED) {      // 다른 주소에서는 전광판에 영상이 바로 나오므로 링크 버튼 대신 '전광판 만지기'
+    $('btnSermon').classList.remove('show');
+    const inHall = player.lv >= 2 && player.z < 2;
+    if (!inHall && ledTouch) setLedTouch(false);
+    $('btnLed').classList.toggle('show', !dressing && inHall);
+    return;
+  }
+  const ls = liveNow(), b = $('btnSermon');
+  const label = ls ? (ls.phase === 'live' ? `● 생방송 · ${ls.name}` : `곧 생방송 · ${ls.name}`) : '설교 영상 보기';
+  if (b.textContent !== label) b.textContent = label;
+  b.classList.toggle('live', !!ls); b.classList.toggle('light', !ls);
+  b.classList.toggle('show', !dressing && (player.lv >= 2 || !!ls));
+}
+function openLinkCard() {
+  const ls = liveNow();
+  $('linkSub').textContent = ls ? 'ORYUN TV LIVE' : 'ORYUN TV';
+  $('linkSub').classList.toggle('live', !!ls);
+  $('linkTitle').textContent = ls ? `생방송 · ${ls.name}` : '설교 영상 보기';
+  $('linkMsg').textContent = ls
+    ? (ls.phase === 'live' ? `지금 오륜 TV에서 ${ls.name}를 생방송하고 있어요.` : `오늘 ${timeLabel(ls)}에 시작해요. 오륜 TV 생방송 페이지에서 함께 예배해요.`)
+    : '오륜 TV에서 주일 설교 영상을 볼 수 있어요.';
+  $('linkUrl').value = ls ? LIVE_URL : VOD_URL;
+  $('linkHint').hidden = true;
+  $('linkCard').classList.remove('hidden');
+}
+$('btnSermon').onclick = openLinkCard;
+$('btnOpenLink').onclick = () => {
+  let w = null; try { w = window.open($('linkUrl').value, '_blank'); } catch (e) { }
+  if (w) { try { w.opener = null; } catch (e) { } $('linkCard').classList.add('hidden'); return; }
+  $('linkHint').textContent = '이 화면에서는 새 창을 열 수 없게 막혀 있어요. ‘주소 복사’를 누른 뒤 인터넷 창 주소칸에 붙여 넣어 주세요.';
+  $('linkHint').hidden = false;
+};
+$('btnCopyLink').onclick = async () => {
+  const inp = $('linkUrl'); let ok = false;
+  try { await navigator.clipboard.writeText(inp.value); ok = true; } catch (e) { }
+  if (!ok) { try { inp.focus(); inp.select(); ok = document.execCommand('copy'); } catch (e) { } }
+  if (!ok) { inp.focus(); inp.select(); }
+  $('linkHint').textContent = ok ? '주소를 복사했어요. 인터넷 창 주소칸에 붙여 넣어 주세요.' : '주소를 선택해 두었어요. 길게 누르거나 Ctrl+C로 복사해 주세요.';
+  $('linkHint').hidden = false;
+};
+$('btnMute').onclick = () => {
+  audio.on = !audio.on; $('btnMute').textContent = audio.on ? '소리 끄기' : '소리 켜기';
+  if (audio.on) initAudio(); audio.target = -1; updateMusic();
+};
+
+$('btnFloors').onclick = () => openFloors(false);
+$('btnElev').onclick = () => openFloors(true);
+$('btnHelp').onclick = () => $('help').classList.remove('hidden');
+$('btnOutside').onclick = () => { closeAll(); fadeTo(() => { standUp(true); setPlayer(START.lv, START.x, START.z, START.yaw, START.pitch, START.elev); toast('오륜교회 앞 · 강동대로'); }); };
+
+function setPlayer(lv, x, z, yaw, pitch, elev = 0.3) {
+  Object.assign(player, { lv, x, z, yaw, pitch }); ch.yaw = yaw; cam.elev = elev; cam.cur = cam.dist;
+}
+
+/* 앉기 */
+let nearSeat = null;
+function findNearSeat() {
+  let best = null, bd = 1.3 * 1.3;
+  for (const s of seats[player.lv]) { const d = (s.x - player.x) ** 2 + (s.z - player.z) ** 2; if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+function toggleSit() {
+  if (player.seat) { standUp(); return; }
+  if (!nearSeat) return;
+  player.seat = nearSeat; player.x = nearSeat.x; player.z = nearSeat.z; player.yaw = nearSeat.yaw; player.pitch = 0.04;
+  ch.yaw = nearSeat.yaw; ch.jumpY = 0; ch.vy = 0; cam.elev = Math.max(cam.elev, 0.25);
+  if (player.lv === 1) $('prayer').classList.add('show');
+  else toast('자리에 앉았어요. 강단을 바라보며 잠시 머물러 보세요.');
+}
+function standUp(silent) {
+  if (!player.seat) return;
+  const s = player.seat; player.seat = null;
+  // 좌석 뒤쪽 통로로 살짝 물러나서 일어서기
+  const bx = s.x - Math.sin(s.yaw) * -0.5, bz = s.z - Math.cos(s.yaw) * -0.5;
+  if (canStand(player.lv, bx, bz)) { player.x = bx; player.z = bz; }
+  $('prayer').classList.remove('show');
+}
+$('btnSit').onclick = toggleSit;
+
+/* =========================================================
+   반복 그리기
+   ========================================================= */
+const clock = new THREE.Clock();
+let frame = 0;
+const placeEl = $('placeText'), sitBtn = $('btnSit'), elevBtn = $('btnElev');
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  frame++;
+  if (started) {
+    const k = c => keys[c] ? 1 : 0;
+    let fwd = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') + joy.y;
+    let str = k('KeyD') - k('KeyA') + joy.x;
+    const turn = dressing ? 0 : k('ArrowLeft') - k('ArrowRight');
+    if (dressing) { fwd = 0; str = 0; }
+    player.yaw += turn * 1.8 * dt;
+    const mag = Math.hypot(fwd, str); if (mag > 1) { fwd /= mag; str /= mag; }
+    const running = !!(keys.ShiftLeft || keys.ShiftRight);
+    const moving = mag > 0.08;
+    if (moving) {
+      if (player.seat) standUp();
+      const sp = (running ? 6.5 : 3.4) * dt;
+      const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+      const mx = -sy * fwd + cy * str, mz = -cy * fwd - sy * str;
+      tryMove(mx * sp, mz * sp);
+      ch.yaw = angleLerp(ch.yaw, Math.atan2(-mx, -mz), Math.min(1, dt * 12));
+    }
+    let auto = false;
+    if (moving || dressing) dest = null; else if (dest) auto = followDest(dt);
+    animateCharacter(dt, moving || auto, running);
+    if (frame % 6 === 0) {
+      nearSeat = player.seat ? null : findNearSeat();
+      sitBtn.textContent = player.seat ? '일어나기' : '앉기';
+      sitBtn.classList.toggle('show', !!(player.seat || nearSeat));
+      const nearElev = !player.seat && player.x < -31.5 && player.z > 2.6 && player.z < 9.4 && player.z < 10;
+      elevBtn.classList.toggle('show', nearElev);
+      placeEl.textContent = placeName();
+      updateMusic();
+      updateSermon();
+      updateLedVideo();
+    }
+  }
+  else animateCharacter(dt, false, false);
+  updateCamera(dt);
+  if (!EMBED) { updateLed(); ledMesh.material.color.setScalar(0.9 + 0.1 * Math.sin(performance.now() / 1600)); }
+  if (marker.visible) { marker.material.opacity = Math.max(0, marker.material.opacity - dt * (dest ? 0.4 : 2)); marker.rotation.z += dt; if (marker.material.opacity <= 0) marker.visible = false; }
+  renderer.render(scene, camera);
+  if (css) css.render(cssScene, camera);
+  requestAnimationFrame(loop);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  if (css) css.setSize(innerWidth, innerHeight);
+  applyViewOffset();
+});
+
+$('loading').remove();
+$('btnView').onclick = () => setView(cam.mode === 3 ? 1 : 3);
+setView(3);
+$('btnEnter').onclick = () => { $('intro').classList.add('hidden'); started = true; initAudio(); startLed(); };
+const lm = location.hash.match(/live=(soon|on)/);   // 확인용: #live=soon / #live=on
+if (lm) liveOverride = { ...SERVICES[3], phase: lm[1] === 'on' ? 'live' : 'soon', left: 20 };
+
+/* 확인용 바로가기: 주소 끝에 #spot=hall2 등 */
+const SPOTS = {
+  out: [1, START.x, START.z, START.yaw, START.pitch, START.elev],
+  lobby: [1, 0, 7, 0, 0.05], grace: [1, 0, -9, 0, 0.02], gracefront: [1, 5, -36.6, 0.1, 0.05],
+  hall2: [2, 0, -3, 0, 0.12], hall2front: [2, 6, -30, 0.2, 0.15], stage: [2, 0, -36, 0, 0.12],
+  hall3: [3, 0, 0, 0, -0.12], hall4: [4, 0, 0.5, 0, -0.18], foyer2: [2, -33.6, 6, -Math.PI / 2, 0],
+  side: [1, 52, -16, Math.PI / 2 - 0.25, 0.55], upview: [2, 10, -20, -0.3, 0.55],
+};
+const m = location.hash.match(/spot=(\w+)/);
+if (m && SPOTS[m[1]]) {
+  setPlayer(...SPOTS[m[1]]); $('intro').classList.add('hidden'); started = true; startLed();
+} else if (m && m[1] === 'dress') {
+  setPlayer(1, 0, -9, 0, 0); $('intro').classList.add('hidden'); started = true;
+  look = { ...DEFAULT_LOOK, hair: 4, hairColor: 1, top: 4, pants: 1, acc: 1, nick: '새벽기도' }; applyLook(look); openDress();
+} else if (m && m[1] === 'pray') {
+  const s = seats[1][250]; setPlayer(1, s.x, s.z + 0.3, 0, 0, 0.35); nearSeat = findNearSeat(); toggleSit();
+  player.yaw = 2.6; $('intro').classList.add('hidden'); started = true;
+}
+/* 자체 점검: 주소 끝에 #selftest */
+if (location.hash.includes('selftest')) {
+  const walk = (lv, x, z, dx, dz, steps = 900) => { setPlayer(lv, x, z, 0, 0); for (let i = 0; i < steps; i++) tryMove(dx * 0.1, dz * 0.1); return [+player.x.toFixed(2), +player.z.toFixed(2)]; };
+  const near = (a, b, t = 0.35) => Math.abs(a - b) <= t;
+  const R = [];
+  const check = (name, ok, got) => R.push(`${ok ? 'PASS' : 'FAIL'} ${name} ${JSON.stringify(got)}`);
+  check('시작 위치에 설 수 있음', canStand(1, START.x, START.z), [START.x, START.z]);
+  let p = walk(1, 0, 41.5, 0, -1);
+  check('거리→정문→로비→그레이스홀 무대 앞에서 멈춤', near(p[1], -38.1), p);
+  p = walk(1, 10, 0, 0, -1);
+  check('로비 북쪽 벽에 막힘', near(p[1], -5.7), p);
+  p = walk(1, 10, 5, 0, 1);
+  check('로비 정면 유리벽에 막힘', near(p[1], 9.7), p);
+  p = walk(1, 0, 0, -1, 0, 600);
+  check('로비 서쪽 벽에 막힘', p[0] <= -35 && p[0] > -36, p);
+  p = walk(2, -12, 6, 0, -1);
+  check('2층 로비→비전홀→강단 앞에서 멈춤', near(p[1], -36.8), p);
+  p = walk(2, 0, 6, 0, -1);
+  check('2층 홀 벽(문 아닌 곳)에 막힘', near(p[1], 2.3), p);
+  p = walk(3, -12, 6, 0, -1);
+  const d3 = Math.hypot(p[0], p[1] + 46);
+  check('3층 발코니 난간에서 멈춤', d3 > RIN3 && d3 < RIN3 + 0.8, [p, +d3.toFixed(2)]);
+  p = walk(4, 12, 6, 0, -1);
+  const d4 = Math.hypot(p[0], p[1] + 46);
+  check('4층 발코니 난간에서 멈춤', d4 > RIN4 && d4 < RIN4 + 0.8, [p, +d4.toFixed(2)]);
+  check('좌석 수', seats[1].length === 420 && seats[2].length > 1500 && seats[3].length > 800 && seats[4].length > 400, [seats[1].length, seats[2].length, seats[3].length, seats[4].length]);
+  const s = seats[2][500]; setPlayer(2, s.x + 0.2, s.z, 0, 0); nearSeat = findNearSeat(); toggleSit();
+  check('좌석에 앉기', player.seat === s && near(player.yaw, s.yaw, 0.001), [player.seat && player.seat.x, s.x]);
+  standUp(); check('일어나기', player.seat === null && canStand(2, player.x, player.z), [player.x, player.z]);
+  const g = seats[1][0]; setPlayer(1, g.x, g.z + 0.3, 0, 0); nearSeat = findNearSeat(); toggleSit();
+  check('그레이스홀 앉으면 기도 카드', document.getElementById('prayer').classList.contains('show'), null);
+  standUp();
+  for (const lv of [1, 2, 3, 4]) check(`${lv}층 엘리베이터 앞에 설 수 있음`, canStand(lv, ELEV_SPOT.x, ELEV_SPOT.z), null);
+  scene.updateMatrixWorld(true);   // 첫 화면을 그리기 전이라 위치 정보를 먼저 갱신
+  setPlayer(1, 10, 8.5, 0, 0); updateCamera(0.016);
+  check('3인칭 카메라가 로비 유리벽을 뚫지 않음', camera.position.z < 9.95, +camera.position.z.toFixed(2));
+  setPlayer(1, 0, -20, 0, 0, 1.2); updateCamera(0.016);
+  check('3인칭 카메라가 그레이스홀 천장을 뚫지 않음', camera.position.y < 6.4, +camera.position.y.toFixed(2));
+  setPlayer(1, 33, -3, Math.PI / 2, 0); updateCamera(0.016);
+  check('3인칭 카메라가 로비 동쪽 벽을 뚫지 않음', camera.position.x < 36, +camera.position.x.toFixed(2));
+  setPlayer(2, 0, -10, 0, 0); updateCamera(0.016);
+  check('넓은 곳에서는 카메라가 정해진 거리', Math.abs(camera.position.distanceTo(camTgt) - cam.dist) < 0.01, +camera.position.distanceTo(camTgt).toFixed(2));
+  setView(1); updateCamera(0.016);
+  check('1인칭으로 바꾸면 캐릭터 숨김', ch.g.visible === false, null);
+  setView(3);
+  const runDest = (n = 900) => { for (let i = 0; i < n && dest; i++) followDest(0.016); };
+  setPlayer(1, 0, -10, 0, 0); walkTo(5, -20); runDest();
+  check('바닥 누르면 그 자리까지 걸어감', near(player.x, 5, 0.2) && near(player.z, -20, 0.2) && !dest, [+player.x.toFixed(2), +player.z.toFixed(2)]);
+  const gs = seats[1][123]; setPlayer(1, 0, -10, 0, 0); walkTo(gs.x + 0.1, gs.z); runDest();
+  check('의자를 누르면 걸어가서 앉음', player.seat === gs, [gs.x, gs.z]);
+  standUp();
+  setPlayer(1, 10, 0, 0, 0); walkTo(10, -15); runDest();
+  check('벽 너머를 누르면 벽 앞에서 멈춤', near(player.z, -5.7) && !dest, [+player.x.toFixed(2), +player.z.toFixed(2)]);
+  const saved = { ...look };
+  applyLook({ ...DEFAULT_LOOK, hair: 3, acc: 2, top: 3, nick: '새벽기도' });
+  check('꾸미기: 긴 머리·모자·이름표', ch.hairs.long.visible && !ch.hairs.short.visible && ch.acc.hat.visible && !ch.acc.glasses.visible && ch.tag.visible && ch.mats.top.color.getHex() === 0xb03a3a, null);
+  applyLook(saved);
+  openDress(); const dOpen = !$('dress').hidden && cam.dist === 2.8; closeDress();
+  check('꾸미기 창 열고 닫기', dOpen && $('dress').hidden && cam.dist === 4.6, null);
+  setPlayer(1, 0, -20, 0, 0); const zg = musicZone(); setPlayer(1, 0, 0, 0, 0); const zl = musicZone();
+  setPlayer(1, 0, 30, 0, 0); const zo = musicZone(); setPlayer(2, 0, -10, 0, 0); const z2 = musicZone();
+  check('음악: 그레이스홀 크게·로비 작게·밖과 위층은 꺼짐', zg === 1 && zl === 0.3 && zo === 0 && z2 === 0, [zg, zl, zo, z2]);
+  // 생방송 시간표 (한국 시각, 2026-12-04 = 금요일)
+  const K = (d, h, mi) => liveState(new Date(Date.UTC(2026, 11, d, h, mi)));
+  const nm = r => r ? `${r.name}:${r.phase}` : null;
+  const lt = [nm(K(4, 19, 59)), nm(K(4, 20, 0)), nm(K(4, 20, 45)), nm(K(4, 22, 59)), nm(K(4, 23, 0)), nm(K(2, 10, 30)), nm(K(2, 19, 5)), nm(K(6, 7, 30)), nm(K(5, 12, 0))];
+  check('예배 30분 전부터 생방송으로 바뀜', JSON.stringify(lt) === JSON.stringify([null, '금요기도회:soon', '금요기도회:live', '금요기도회:live', null, '수요오전예배:soon', '수요오후예배:soon', '주일2부예배:soon', null]), lt);
+  const btn = () => $('btnSermon').classList.contains('show') || $('btnLed').classList.contains('show');
+  liveOverride = false;
+  setPlayer(2, 0, -10, 0, 0); updateSermon(); const sv = btn();
+  setPlayer(1, 0, 0, 0, 0); updateSermon(); const s1 = btn();
+  liveOverride = { ...SERVICES[3], phase: 'soon', left: 20 }; updateSermon(); const s1l = EMBED ? true : $('btnSermon').classList.contains('live') && btn();
+  liveOverride = null;
+  check('버튼: 비전홀 O · 1층 X · 생방송 30분 전엔 1층에도 빨간 버튼', sv && !s1 && s1l, [sv, s1, s1l]);
+  if (EMBED) {
+    ledStarted = true; liveOverride = false; updateLedVideo();
+    const vodOk = ledMode === 'vod' && /youtube\.com\/embed\/videoseries\?list=PLp8m/.test(ledFrame.src) && ledMesh.material.opacity === 0;
+    liveOverride = { ...SERVICES[3], phase: 'live', left: -5 }; updateLedVideo();
+    const liveOk = ledMode === 'live' && ledFrame.src === LIVE_URL;
+    liveOverride = null; ledMode = ''; updateLedVideo();
+    check('전광판 영상: 평소 유튜브 설교 · 예배 시간엔 생방송', vodOk && liveOk, [vodOk, liveOk]);
+  }
+  let ledOk = true; try { for (let i = 0; i <= SERMONS.length; i++) drawLedSlide(i); } catch (err) { ledOk = String(err); }
+  check('전광판 화면 그리기', ledOk === true, ledOk);
+  let audioOk = true; try { initAudio(); for (let i = 0; i < 5; i++) { audio.next = audio.ctx.currentTime; scheduleMusic(); } } catch (err) { audioOk = String(err); }
+  check('음악 연주 코드 실행', audioOk === true && !!audio.ctx, audioOk);
+  check('찬송가 4곡', HYMNS.length === 4 && HYMNS.every(h => h.notes.every(n => n.length === 2 && n[1] > 0)), HYMNS.map(h => h.notes.length));
+  const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = R.join('\n'); document.body.appendChild(pre);
+}
+loop();
+</script>
