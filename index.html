@@ -16,6 +16,8 @@
   body.ledtouch #app canvas{pointer-events:none}
   body.ledtouch #css3d{pointer-events:auto}
   body.ledtouch #css3d iframe{pointer-events:auto}
+  body.ledhover #app canvas{pointer-events:none}
+  body.ledhover #css3d .ledbox, body.ledhover #css3d iframe{pointer-events:auto}
   #app canvas:active{cursor:grabbing}
   button{font:inherit;color:inherit;cursor:pointer}
 
@@ -1005,7 +1007,7 @@ if (EMBED) {
   css = new CSS3DRenderer(); css.setSize(innerWidth, innerHeight); css.domElement.id = 'css3d';
   document.getElementById('app').insertBefore(css.domElement, renderer.domElement);
   cssScene = new THREE.Scene();
-  ledBox = document.createElement('div');
+  ledBox = document.createElement('div'); ledBox.className = 'ledbox';
   ledBox.style.cssText = `width:${LED_PX}px;height:${LED_PH}px;background:#000;overflow:hidden;position:relative`;
   const obj = new CSS3DObject(ledBox); obj.position.copy(ledMesh.position); obj.scale.setScalar(LED_W / LED_PX); cssScene.add(obj);
   // 3D 화면에서 전광판 자리를 투명하게 뚫어 뒤의 영상이 보이게 함 (앞에 있는 사람·좌석은 그대로 가림)
@@ -1536,11 +1538,31 @@ function setLedTouch(on) {
   if (on) toast('전광판 화면을 직접 눌러 재생·소리·전체화면을 조절할 수 있어요.', 3600);
 }
 $('btnLed').onclick = () => setLedTouch(!ledTouch);
+// 마우스를 전광판 위에 올리면 바로 누를 수 있게 (유튜브 '광고 건너뛰기'·재생·소리). 벗어나면 다시 둘러보기
+let ledHover = false, ledHoverTold = false;
+const ledRay = new THREE.Raycaster();
+function setLedHover(on) {
+  if (on === ledHover) return;
+  ledHover = on; document.body.classList.toggle('ledhover', on);
+  if (on && !ledHoverTold) { ledHoverTold = true; toast("전광판을 바로 누를 수 있어요. 광고가 나오면 '건너뛰기'를 누르세요.", 3600); }
+  if (!on) { const a = document.activeElement; if (a && a.tagName === 'IFRAME') a.blur(); }
+}
+if (EMBED) {
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || e.buttons || lookId !== null || ledTouch || !started || !(player.lv >= 2 && player.z < 2)) return;
+    ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ledRay.setFromCamera(ndc, camera);
+    if (ledRay.intersectObject(ledMesh, false).length) setLedHover(true);
+  });
+  ledBox.addEventListener('pointerleave', () => setLedHover(false));
+  addEventListener('pointermove', e => { if (ledHover && !ledBox.contains(e.target)) setLedHover(false); }, true);
+}
 function updateSermon() {
   if (EMBED) {      // 다른 주소에서는 전광판에 영상이 바로 나오므로 링크 버튼 대신 '전광판 만지기'
     $('btnSermon').classList.remove('show');
     const inHall = player.lv >= 2 && player.z < 2;
     if (!inHall && ledTouch) setLedTouch(false);
+    if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
     return;
   }
@@ -1779,6 +1801,10 @@ if (location.hash.includes('selftest')) {
     const liveOk = ledMode === 'live' && ledFrame.src === LIVE_URL;
     liveOverride = null; ledMode = ''; updateLedVideo();
     check('전광판 영상: 평소 유튜브 설교 · 예배 시간엔 생방송', vodOk && liveOk, [vodOk, liveOk]);
+    const hBefore = ledHover;
+    setLedHover(true); const hOn = getComputedStyle(cv).pointerEvents;
+    setLedHover(false); const hOff = getComputedStyle(cv).pointerEvents;
+    check('마우스를 전광판에 올리면 바로 누를 수 있고, 벗어나면 다시 둘러보기', hOn === 'none' && hOff !== 'none', [hBefore, hOn, hOff]);
   }
   let ledOk = true; try { for (let i = 0; i <= SERMONS.length; i++) drawLedSlide(i); } catch (err) { ledOk = String(err); }
   check('전광판 화면 그리기', ledOk === true, ledOk);
