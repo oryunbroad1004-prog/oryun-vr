@@ -255,14 +255,16 @@ import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer
 const LEVEL_Y = { 1: 0, 2: 7, 3: 12, 4: 17 };
 const EYE = 1.6, SIT_EYE = 1.15, RAD = 0.3;
 const STAGE = { x: 0, z: -46 };          // 비전홀 강단 중심 (좌석 부채꼴의 중심)
+const HZ = -6;                            // 비전홀 뒷벽 (2~4층 로비는 그 앞 z -6 ~ 10, 16m)
 const RIN3 = 28;                          // 3·4층 발코니 앞 끝(유리 난간) 반지름
 // 3·4층은 한 덩어리 계단식 좌석: 앞 통로(r 28~29.5, 3층 높이 12m)에서 뒤로 한 줄(1m)마다 높아져
-// 18줄 뒤(r 47.5)에서 4층 높이(17m). 앉아서도 앞사람 머리 너머로 강단·전광판이 보이게
-const RAKE = { r0: 29.5, rows: 18, y0: 12, y1: 17 };
+// 10줄 뒤(r 39.5)에서 4층 높이(17m). 앉아서도 앞사람 머리 너머로 강단·전광판이 보이게
+const RAKE = { r0: 29.5, rows: 10, y0: 12, y1: 17 };
 RAKE.step = (RAKE.y1 - RAKE.y0) / RAKE.rows;
 // 3층 문 → 좌석 사이로 올라가는 통로 (양쪽 하나씩, 강단을 향한 방향). 4층 문은 맨 뒤 높은 곳으로 바로 들어감
-const VOM = { th: Math.atan2(22, 48), d: 0.0375, slope: 0.25 };
-VOM.rBack = 48 / Math.cos(VOM.th);
+const HD = HZ - STAGE.z;                  // 강단 중심에서 뒷벽까지 거리
+const VOM = { th: Math.atan2(22, HD), d: 0.045, slope: 0.25 };
+VOM.rBack = HD / Math.cos(VOM.th);
 VOM.rCross = (VOM.slope * VOM.rBack + RAKE.r0 * RAKE.step - RAKE.step / 2) / (RAKE.step + VOM.slope);   // 통로 바닥과 좌석 높이가 만나는 곳
 const DOOR3 = [20.5, 23.5];               // 3층 비전홀 문 x (양쪽 대칭)
 const hallPolar = (x, z) => [Math.hypot(x - STAGE.x, z - STAGE.z), Math.atan2(x - STAGE.x, z - STAGE.z)];
@@ -272,20 +274,36 @@ function rakeTread(r) { return r < RAKE.r0 ? RAKE.y0 : Math.min(RAKE.y1, RAKE.y0
 function vomY(r) { return Math.max(RAKE.y0, RAKE.y0 + VOM.slope * (VOM.rBack - r)); }
 function hallY(x, z) { return inVom(x, z) ? vomY(hallPolar(x, z)[0]) : rakeY(hallPolar(x, z)[0]); }
 const BLD = { x0: -38.3, x1: 38.3, z0: -50.3, z1: 10.3, h: 54 };
-// 1층 로비 → 2층 로비 ㄷ자 계단: 창가에서 한 칸 떨어진 곳(옛 기둥 줄).
-// 양쪽(서쪽·동쪽)에 좌우 대칭인 ㄷ자 계단 두 개. 엘리베이터와는 따로 있음.
-// 각 계단: 안쪽 끝(x ∓17)에서 바깥쪽으로 1번 계단을 오르고, 쉼터(바깥 3m)에서 꺾어
-// 2번 계단으로 안쪽을 향해 올라 2층 로비로 나옴 → 올라오는 쪽(출구)이 서로 마주봄. 서쪽 계단은 오른쪽으로 꺾임.
-// z: 2번 계단 2.5~5.0 · 가운데 벽 5.0~5.4 · 1번 계단 5.4~7.9 (창가와 타일 한 칸 떨어짐). 2층 바닥은 2번 계단 위만 뚫림
-const STAIR = { run: 7, land: 3, zN: 2.5, zM1: 5.0, zM2: 5.4, zS: 7.9, half: 3.5, n: 14 };
-const STAIRS = [{ xB: -17, dir: -1 }, { xB: 17, dir: 1 }];    // xB: 아래 입구·2층 출구 쪽 끝, dir: 1번 계단이 오르는 방향
-const stairU = (s, x) => (x - s.xB) * s.dir;                  // 안쪽 끝에서 바깥쪽으로 간 거리
-const stairX = (s, u) => s.xB + u * s.dir;
-// 2번 계단(2층 바닥이 뚫린 곳)의 x 범위
-const stairOpen = s => [Math.min(s.xB, stairX(s, STAIR.run)), Math.max(s.xB, stairX(s, STAIR.run))];
-const LOBBY_N = -16;                               // 1층 로비 북쪽 벽 (그레이스홀 입구)
-const CORR = { x1: -31, z0: -40, top: 3.6 };       // 서점 옆 → 사무국 통로 (x -36 ~ -31)
-const GRACE = { X: 12, Z0: -40 };                  // 그레이스홀 (x -12 ~ 12, z -40 ~ 로비 북쪽 벽)
+/* 1층 배치 (교회 평면도 기준. 평면도 왼쪽 = 강동대로 정문 = 남쪽 +z, 평면도 위쪽 = 서쪽 -x, 오른쪽 = 북쪽 -z)
+   로비: 정문 쪽 띠(z -10.2 ~ 10). 서쪽에 엘리베이터·오륜서점, 남서쪽 구석에 10층까지 가는 계단실과 오륜카페,
+   남동쪽에 토비아스커피. 로비 안쪽은 큰 그레이스홀, 그 서쪽에 화장실과 사무국 가는 통로, 동쪽에 통로와 비상계단 */
+const LOBBY_N = -10.2;                                        // 로비 안쪽 벽 (그레이스홀 남쪽 벽)
+const GRACE = { x0: -16.7, x1: 31.6, z0: -50, z1: LOBBY_N };  // 그레이스홀
+GRACE.cx = (GRACE.x0 + GRACE.x1) / 2;
+const CORR = { x0: -23.4, x1: -16.7, z0: -39.3, zT: -35.1 };  // 화장실 옆 → 사무국 통로 (zT 북쪽은 서쪽 출구로 꺾임)
+const WC = { x0: -36, x1: -23.4, z0: -35.1, z1: LOBBY_N };    // 화장실 (남·장애인·여)
+const OFFICE = { x0: -36, x1: -17.4, z0: -50, z1: -39.3 };    // 사무국
+const ECORR = { x0: 31.6, x1: 36, z0: -39.7 };                // 그레이스홀 동쪽 통로 (북쪽 끝 비상계단)
+const ELEV = { x0: -36, x1: -28.6, z0: -1.6, z1: 5.35 };      // 엘리베이터 (문은 동쪽을 봄, 1~4층 같은 자리)
+const BOOK = { x0: -36, x1: -28.6, z0: LOBBY_N, z1: -2.1 };   // 오륜서점
+const CAFE = { x0: -25.6, x1: -18.2, z0: 5.8, z1: 10 };       // 오륜카페
+const TOBI = { x0: 16.7, x1: 36, z0: 0.9, z1: 10 };           // 토비아스커피
+// 엘리베이터 옆 계단실: 엘리베이터 앞에서 왼쪽(창가 쪽)으로 문1 → 오른쪽으로 돌아 문2 → ㄷ자로 10층까지
+const TOWER = { x0: -36, x1: -26.3, z0: 5.8, z1: 13.3, vx: -30.2, vz1: 9.5, d1: [-28.6, -27.0], d2: [6.0, 7.6] };
+const WELL = { x0: -35.8, x1: -30.4, z0: 6.0, z1: 13.1, zN: 7.6, zS: 11.5, dv0: -33.3, dv1: -32.9 };
+const FLOOR_Y = n => n <= 4 ? LEVEL_Y[n] : 17 + (n - 4) * 5;   // 5~10층 높이 (계단실에서만 감)
+const TOP_FLOOR = 10;
+
+// 1층 로비 → 2층 로비 ㄷ자 계단 (정문 양옆, 좌우 대칭). 창가(z 8.5)에서 1번 계단으로 안쪽(북쪽)을 향해 오르고
+// 쉼터에서 꺾어 2번 계단이 토비아스커피(서쪽은 오륜카페) 위를 지나 창가 쪽으로 올라 2층 창가에 도착.
+// 계단 안 좌표: u = 아래 입구(z 8.5)에서 북쪽으로 간 거리, v = 1번 계단 바깥 끝(x ±13.8)에서 가게 쪽으로 간 거리
+// v: 1번 계단 0~2.5 · 가운데 벽 2.5~2.9 · 2번 계단 2.9~5.4. 2층 바닥은 2번 계단 위만 뚫림
+const STAIR = { run: 7, land: 3, w: 2.5, gap: 0.4, W: 5.4, zB: 8.5, half: 3.5, n: 14 };
+const STAIRS = [{ xo: -13.8, sx: -1 }, { xo: 13.8, sx: 1 }];
+const stairUV = (s, x, z) => [STAIR.zB - z, (x - s.xo) * s.sx];
+const stairXZ = (s, u, v) => [s.xo + v * s.sx, STAIR.zB - u];
+// 2번 계단(2층 바닥이 뚫린 곳) [x0, x1, z0, z1]
+const stairOpen = s => { const a = s.xo + (STAIR.w + STAIR.gap) * s.sx, b = s.xo + STAIR.W * s.sx; return [Math.min(a, b), Math.max(a, b), STAIR.zB - STAIR.run, STAIR.zB]; };
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
@@ -560,31 +578,56 @@ function canStand(lv, x, z) {
 // 계단 위면 그 자리 높이, 아니면 null
 function stairH(lv, x, z) {
   const S = STAIR, f = t => Math.min(S.half, Math.max(0, t / S.run * S.half + 0.12));
-  if (z < S.zN || z > S.zS) return null;
   for (const s of STAIRS) {
-    const u = stairU(s, x);
-    if (u < 0 || u > S.run + S.land) continue;
+    const [u, v] = stairUV(s, x, z);
+    if (u < 0 || u > S.run + S.land || v < 0 || v > S.W) continue;
     if (lv === 1) {
       if (u > S.run) return S.half;                    // 쉼터
-      if (z >= S.zM2) return f(u);                     // 1번 계단
-      if (z <= S.zM1) return S.half + f(S.run - u);    // 2번 계단
+      if (v <= S.w) return f(u);                       // 1번 계단
+      if (v >= S.w + S.gap) return S.half + f(S.run - u);  // 2번 계단 (가게 위)
       return null;
     }
-    if (lv === 2 && u <= S.run && z <= S.zM1) return S.half + f(S.run - u);
+    if (lv === 2 && u <= S.run && v >= S.w + S.gap) return S.half + f(S.run - u);
   }
   return null;
 }
 // z0~10 띠를 계단 위 뚫린 곳만 빼고 덮는 사각형들 [x0, x1, z0, z1] (1층 천장·2층 바닥에 씀)
 function stairHoleRects(z0) {
-  const S = STAIR, out = [[-36, 36, z0, S.zN], [-36, 36, S.zM1, 10]];
+  const za = STAIR.zB - STAIR.run, zb = STAIR.zB, out = [[-36, 36, z0, za], [-36, 36, zb, 10]];
   const xs = STAIRS.map(stairOpen).sort((a, b) => a[0] - b[0]);
   let x = -36;
-  for (const [a, b] of xs) { out.push([x, a, S.zN, S.zM1]); x = b; }
-  out.push([x, 36, S.zN, S.zM1]);
+  for (const [a, b] of xs) { out.push([x, a, za, zb]); x = b; }
+  out.push([x, 36, za, zb]);
   return out;
 }
+// 사각형 목록에서 구멍(계단실 자리)을 빼고 남은 사각형들
+const TOWER_HOLE = [TOWER.x0, TOWER.x1 + 0.15, TOWER.z0 - 0.15, 10];
+function cutHole(rects, [hx0, hx1, hz0, hz1]) {
+  const out = [];
+  for (const [x0, x1, z0, z1] of rects) {
+    if (x1 <= hx0 || x0 >= hx1 || z1 <= hz0 || z0 >= hz1) { out.push([x0, x1, z0, z1]); continue; }
+    if (x0 < hx0) out.push([x0, hx0, z0, z1]);
+    if (x1 > hx1) out.push([hx1, x1, z0, z1]);
+    const a = Math.max(x0, hx0), b = Math.min(x1, hx1);
+    if (z0 < hz0) out.push([a, b, z0, hz0]);
+    if (z1 > hz1) out.push([a, b, hz1, z1]);
+  }
+  return out;
+}// 엘리베이터 옆 계단실 (ㄷ자, 10층까지). 문 쪽 층계참(북쪽) = 그 층 높이, 동쪽 계단 → 남쪽 쉼터 → 서쪽 계단 → 다음 층
+const inWell = (x, z) => x >= WELL.x0 - 0.01 && x <= WELL.x1 + 0.01 && z >= WELL.z0 - 0.01 && z <= WELL.z1 + 0.01;
+function wellZone(x, z) { if (z <= WELL.zN) return 'N'; if (z >= WELL.zS) return 'S'; return x >= (WELL.dv0 + WELL.dv1) / 2 ? 'A' : 'B'; }
+function wellY(x, z, n) {
+  const F = FLOOR_Y(n), F2 = FLOOR_Y(Math.min(n + 1, TOP_FLOOR)), M = (F + F2) / 2, run = WELL.zS - WELL.zN;
+  switch (wellZone(x, z)) {
+    case 'N': return F;
+    case 'A': return F + (z - WELL.zN) / run * (M - F);
+    case 'S': return M;
+    default: return M + (WELL.zS - z) / run * (F2 - M);
+  }
+}
 function floorY(lv, x, z) {
-  if (lv >= 3 && z < 2) return hallY(x, z);           // 3·4층 계단식 좌석
+  if (inWell(x, z)) return wellY(x, z, player.sf || lv);  // 계단실
+  if (lv >= 3 && z < HZ) return hallY(x, z);           // 3·4층 계단식 좌석
   const h = lv <= 2 ? stairH(lv, x, z) : null; return h === null ? LEVEL_Y[lv] : h;
 }
 
@@ -699,7 +742,7 @@ function buildOutside() {
 function buildFacade() {
   const { x0, x1, z0, z1, h } = BLD;
   // 정면(강동대로 쪽): 파란 유리 + 오른쪽 석재 띠, 가운데 출입구
-  texPlane(T.glass, 4, 5, x0, -4.2, 0, h, z1, 'pz');
+  texPlane(T.glass, 4, 5, TOWER.x1 + 0.15, -4.2, 0, h, z1, 'pz');
   texPlane(T.glass, 4, 5, -4.2, 4.2, 4.4, h, z1, 'pz');
   texPlane(T.glass, 4, 5, 4.2, 22, 0, h, z1, 'pz');
   texPlane(T.stone, 3, 3, 22, x1, 0, h, z1, 'pz');
@@ -729,7 +772,7 @@ function buildFacade() {
   box(-6.5, 6.5, 4.75, 4.9, z1 + 3.9, z1 + 4.0, frame);
   [-6.2, 6.2].forEach(x => { box(x - .08, x + .08, 0, 4.6, z1 + 3.8, z1 + 3.95, frame); solid(1, x - .1, x + .1, z1 + 3.8, z1 + 3.95); });
   const hedge = L(0x4f7d35), planter = L(0xb9b1a3);
-  [[-30, -8.5], [8.5, 20]].forEach(([a, b]) => {
+  [[-24, -8.5], [8.5, 20]].forEach(([a, b]) => {
     box(a, b, 0, .55, z1 + .4, z1 + 1.5, planter); box(a + .1, b - .1, .55, 1.1, z1 + .5, z1 + 1.4, hedge);
     solid(1, a, b, z1 + .4, z1 + 1.5);
   });
@@ -752,143 +795,197 @@ function buildFacade() {
    3. 1층: 로비
    ========================================================= */
 function buildLobby() {
-  const y = 0, top = 6.6;
-  // 1층 로비: 기둥 없이 넓게 (z -16 ~ 10). 서쪽에 엘리베이터·서점, 서점 옆 통로 끝에 사무국
-  const N = LOBBY_N, C = CORR;
+  const y = 0, top = 6.6, N = LOBBY_N;
+  const wallM = L(0xefe9df), woodM = L(0x8a5a35), cream = L(0xf4efe6);
   floorRect(T.marble, 4, -36, 36, N, 10, y + 0.02);
-  // 천장 (계단 위는 2층으로 뚫려 있음)
+  // 천장 (ㄷ자 계단 위는 2층으로 뚫려 있음)
   const ceil = glowL(0xf3efe7, .5);
   const ceilRect = (a, b, c, d) => plane(b - a, d - c, ceil, (a + b) / 2, top, (c + d) / 2, 'down');
-  for (const [a, b, c, d] of stairHoleRects(N)) ceilRect(a, b, c, d);
+  for (const [a, b, c, d] of cutHole(stairHoleRects(N), TOWER_HOLE)) ceilRect(a, b, c, d);
   const panel = B(0xfffaf0);
-  for (let x = -30; x <= 30; x += 10) for (const z of [-10, -2, 6]) plane(5, 1.2, panel, x, top - 0.02, z, 'down');
+  for (let x = -20; x <= 30; x += 10) for (const z of [-7.5, 3.5]) plane(5, 1.2, panel, x, top - 0.02, z, 'down');
   // 남쪽 (창)
-  texPlane(T.window, 8, 4, -36, -4.2, y, top, 9.95, 'nz', { basic: true });
+  texPlane(T.window, 8, 4, TOWER.x1, -4.2, y, top, 9.95, 'nz', { basic: true });
   texPlane(T.window, 8, 4, 4.2, 36, y, top, 9.95, 'nz', { basic: true });
   texPlane(T.window, 8, 4, -4.2, 4.2, 4.4, top, 9.95, 'nz', { basic: true });
-  // 서쪽(엘리베이터·서점)·동쪽 벽
-  texPlane(T.cream, 1.5, 1.5, N, 10, y, top, -36, 'px');
+  // 동·서쪽 벽
+  westWall(1, N, y, top);
   texPlane(T.cream, 1.5, 1.5, N, 10, y, top, 36, 'nx');
-  // 북쪽 벽: 가운데 그레이스홀 문, 서쪽 끝은 사무국 가는 통로
-  const wallM = L(0xefe9df), woodM = L(0x8a5a35);
-  box(C.x1, -3, 0, top, N - .15, N + .15, wallM); box(3, 36, 0, top, N - .15, N + .15, wallM);
-  box(-3, 3, 3.4, top, N - .15, N + .15, wallM); box(-36, C.x1, C.top, top, N - .15, N + .15, wallM);
-  box(-3.3, -3, 0, 3.6, N - .2, N + .2, woodM); box(3, 3.3, 0, 3.6, N - .2, N + .2, woodM); box(-3.3, 3.3, 3.4, 3.7, N - .2, N + .2, woodM);
-  sign(['그레이스홀', 'GRACE HALL'], 5, 1.1, 0, 4.6, N + .17, 'pz', { bg: '#2a2018', fg: '#e7d3a6', sizes: [200, 80] });
-  sign(['사무국 · 통로', 'OFFICE ↑'], 4, 1.0, (-36 + C.x1) / 2, 4.6, N + .17, 'pz', { bg: '#efe9df', fg: '#3b3226', sizes: [170, 110] });
-  // 서점 (엘리베이터 옆)
-  plane(7, 3.2, B(0xd3e2ea), -35.97, 1.6, -4, 'px');
-  box(-36, -35.85, 3.2, 3.4, -7.6, -0.4, woodM); box(-36, -35.85, 0, 3.4, -7.6, -7.4, woodM); box(-36, -35.85, 0, 3.4, -0.6, -0.4, woodM);
-  plane(6.6, 2.9, B(0xd8e8f0, { transparent: true, opacity: .55 }), -35.88, 1.55, -4, 'px');
-  sign('오륜서점', 5, 0.8, -35.85, 4.0, -4, 'px', { bg: '#2c4a3a', size: 300 });
-  // 동쪽: 토비아스커피
-  plane(6, 3.2, B(0xe9dccb), 35.97, 1.6, 6, 'nx');
-  sign('토비아스커피', 5, 0.8, 35.96, 3.8, 6, 'nx', { bg: '#4a3324', size: 260 });
-  // 안내데스크
-  box(15, 23, 0, 1.05, -3.6, -2.4, woodM); box(14.9, 23.1, 1.05, 1.12, -3.7, -2.3, L(0xf8f6f1));
-  sign('안내', 1.6, 0.5, 19, 1.9, -2.38, 'pz', { bg: '#17345c', size: 300 });
-  solid(1, 15, 23, -3.6, -2.4);
+  // 안쪽 벽(그레이스홀 남쪽 벽): 문 두 개
+  const gd = [[GRACE.cx - 6, GRACE.cx - 2], [GRACE.cx + 2, GRACE.cx + 6]];
+  let gx = GRACE.x0;
+  for (const [a, b] of gd) {
+    box(gx, a, 0, top, N - .15, N + .15, wallM); box(a, b, 3.4, top, N - .15, N + .15, wallM);
+    box(a - .3, a, 0, 3.6, N - .2, N + .2, woodM); box(b, b + .3, 0, 3.6, N - .2, N + .2, woodM); box(a - .3, b + .3, 3.4, 3.7, N - .2, N + .2, woodM);
+    region(1, a, b, N - 1.5, N + 1.5); gx = b;
+  }
+  box(gx, GRACE.x1, 0, top, N - .15, N + .15, wallM);
+  sign(['그레이스홀', 'GRACE HALL'], 5, 1.1, GRACE.cx, 4.6, N + .17, 'pz', { bg: '#2a2018', fg: '#e7d3a6', sizes: [200, 80] });
+  // 동쪽 통로 입구 위 벽, 서쪽(화장실·통로) 입구 위 벽
+  box(GRACE.x1, 36, 3.6, top, N - .15, N + .15, wallM);
+  box(-36, CORR.x1, 3.6, top, N - .15, N + .15, wallM); box(BOOK.x1, CORR.x0, 0, 3.6, N - .15, N + .15, wallM);
+  sign(['화장실 · 사무국', 'RESTROOM · OFFICE'], 4.6, 1.0, (CORR.x0 + CORR.x1) / 2 - 2, 4.6, N + .17, 'pz', { bg: '#efe9df', fg: '#3b3226', sizes: [150, 90] });
 
-  // 사무국 통로: 서점 옆에서 북쪽(그레이스홀 강단 쪽)으로, 끝에 사무국
-  floorRect(T.marble, 4, -36, C.x1, C.z0, N, y + 0.02);
-  plane(C.x1 + 36, N - C.z0, ceil, (-36 + C.x1) / 2, C.top, (N + C.z0) / 2, 'down');
-  for (let z = N - 4; z > C.z0 + 1; z -= 6) plane(1.2, 1.2, panel, (-36 + C.x1) / 2, C.top - 0.02, z, 'down');
-  texPlane(T.cream, 1.5, 1.5, C.z0, N, y, C.top, -36, 'px');
-  texPlane(T.cream, 1.5, 1.5, C.z0, N, y, C.top, C.x1 - 0.01, 'nx');
-  box(C.x1, C.x1 + .3, 0, top, C.z0, N, wallM);
-  texPlane(T.cream, 1.5, 1.5, -36, C.x1, y, C.top, C.z0, 'pz');
-  plane(2.4, 2.8, woodM, (-36 + C.x1) / 2, 1.4, C.z0 + 0.02, 'pz');
-  plane(0.12, 0.12, B(0xd9b25a), (-36 + C.x1) / 2 + 0.9, 1.3, C.z0 + 0.04, 'pz');
-  sign('사무국', 2.6, 0.55, (-36 + C.x1) / 2, 3.15, C.z0 + 0.03, 'pz', { bg: '#17345c', size: 300 });
-  // 통로 옆 벽의 작은 안내 (교회 소식)
-  sign(['오륜교회 소식', '행복한 교회 · 건강한 교회'], 3.2, 1.6, C.x1 - 0.02, 1.8, (N + C.z0) / 2, 'nx', { bg: '#f8f6f1', fg: '#17345c', border: '#d9b25a', sizes: [150, 90] });
+  // 엘리베이터 옆 오륜서점 (문은 동쪽 로비를 봄)
+  box(BOOK.x0, BOOK.x1, 0, top, BOOK.z0, BOOK.z1, L(0xe9e4da));
+  plane(BOOK.z1 - BOOK.z0 - 1, 3.0, B(0xd3e2ea), BOOK.x1 + 0.02, 1.6, (BOOK.z0 + BOOK.z1) / 2, 'px');
+  plane(BOOK.z1 - BOOK.z0 - 1.4, 2.7, B(0xd8e8f0, { transparent: true, opacity: .5 }), BOOK.x1 + 0.08, 1.5, (BOOK.z0 + BOOK.z1) / 2, 'px');
+  sign('오륜서점', 5, 0.8, BOOK.x1 + 0.03, 3.8, (BOOK.z0 + BOOK.z1) / 2, 'px', { bg: '#2c4a3a', size: 300 });
+  solid(1, BOOK.x0, BOOK.x1, BOOK.z0, BOOK.z1);
+  // 오륜카페 (계단실 옆, 창가)
+  box(CAFE.x0, CAFE.x1, 0, 1.05, CAFE.z0 + 1.6, CAFE.z0 + 2.2, woodM); box(CAFE.x0 - .1, CAFE.x1 + .1, 1.05, 1.12, CAFE.z0 + 1.5, CAFE.z0 + 2.3, L(0xf8f6f1));
+  box(CAFE.x0, CAFE.x1, 0, 2.2, CAFE.z1 - 0.6, CAFE.z1 - 0.1, L(0x6b4a2e));
+  sign('오륜카페', 3.4, 0.7, (CAFE.x0 + CAFE.x1) / 2, 3.4, CAFE.z0 + 1.48, 'nz', { bg: '#5a3d2b', size: 300 });
+  solid(1, CAFE.x0, CAFE.x1, CAFE.z0 + 1.6, CAFE.z1);
+  // 토비아스커피 (남동쪽 구석): 유리 가게, 북쪽에 출입구
+  const tg = B(0xd8e8f0, { transparent: true, opacity: .35, depthWrite: false });
+  box(TOBI.x0, TOBI.x0 + 0.08, 0, 3.2, TOBI.z0, TOBI.z1, tg);
+  box(19.2, 26, 0, 3.2, TOBI.z0, TOBI.z0 + 0.08, tg);   // 서쪽 부분(19.2 서쪽)은 계단 아래 box(29, TOBI.x1, 0, 3.2, TOBI.z0, TOBI.z0 + 0.08, tg);
+  box(TOBI.x0, TOBI.x1, 3.2, 3.5, TOBI.z0, TOBI.z0 + 0.15, L(0x4a3324));
+  floorRect(T.wood, 2, TOBI.x0, TOBI.x1, TOBI.z0, TOBI.z1, 0.03, { color: 0xb08a62 });
+  box(28, 35.5, 0, 1.05, 6.5, 7.3, L(0x4a3324)); box(27.9, 35.6, 1.05, 1.12, 6.4, 7.4, L(0xf3ede4));
+  sign('토비아스커피', 5, 0.8, 27.5, 4.0, TOBI.z0 - 0.02, 'nz', { bg: '#4a3324', size: 260 });
+  for (const [tx, tz] of [[21.5, 3.5], [24.8, 3.5], [21.5, 7.5], [24.8, 7.5]]) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 18), L(0xf3ede4)); t.position.set(tx, 0.75, tz); scene.add(t);
+    box(tx - .05, tx + .05, 0, 0.75, tz - .05, tz + .05, L(0x333333)); solid(1, tx - .45, tx + .45, tz - .45, tz + .45);
+  }
+  solid(1, TOBI.x0, TOBI.x0 + 0.08, TOBI.z0, TOBI.z1); solid(1, 19.35, 26, TOBI.z0, TOBI.z0 + 0.08); solid(1, 29, TOBI.x1, TOBI.z0, TOBI.z0 + 0.08);
+  solid(1, 28, 36, 6.5, 10);
+  // 안내데스크 (로비 안쪽, 그레이스홀 벽 앞)
+  box(-14, -2, 0, 1.05, N + 2.2, N + 3.2, woodM); box(-14.1, -1.9, 1.05, 1.12, N + 2.1, N + 3.3, L(0xf8f6f1));
+  sign('안내', 1.6, 0.5, -8, 1.9, N + 3.22, 'pz', { bg: '#17345c', size: 300 });
+  solid(1, -14, -2, N + 2.2, N + 3.2);
+  // 동쪽 벽의 비상계단 문 (닫힘)
+  plane(1.6, 2.4, L(0x8f969e), 35.97, 1.2, -5, 'nx'); sign('비상계단', 1.8, 0.45, 35.96, 2.75, -5, 'nx', { bg: '#1f7a3a', size: 300 });
 
   region(1, -36, 36, N, 10);
   region(1, -4.2, 4.2, 9, 12);       // 정문
-  region(1, -3, 3, N - 1.5, N + 1.5);  // 그레이스홀 문
-  region(1, -36, C.x1, C.z0, N + 1);   // 사무국 통로
+
+  // ── 화장실 옆 통로 → 사무국 ──
+  const ctop = 3.6, C = CORR;
+  floorRect(T.marble, 4, -36, C.x1, OFFICE.z1, N, y + 0.02);
+  plane(C.x1 - C.x0, N - C.zT, ceil, (C.x0 + C.x1) / 2, ctop, (N + C.zT) / 2, 'down');
+  plane(C.x1 + 36, C.zT - OFFICE.z1, ceil, (-36 + C.x1) / 2, ctop, (C.zT + OFFICE.z1) / 2, 'down');
+  for (let z = N - 3; z > OFFICE.z1 + 1; z -= 5) plane(1.2, 1.2, panel, (C.x0 + C.x1) / 2, ctop - 0.02, z, 'down');
+  // 화장실 벽 (통로 쪽), 문 세 개 + 그림 표지
+  box(WC.x1 - .15, WC.x1, 0, ctop, WC.z0, N, wallM);
+  const wcDoors = [[N - 4.5, '남자', '#2f5d9c'], [N - 12.5, '장애인', '#4a6a8a'], [N - 19.5, '여자', '#b04a5a']];
+  for (const [z, label, col] of wcDoors) {
+    plane(1.6, 2.4, L(0x9a7a5a), WC.x1 + 0.01, 1.2, z, 'px');
+    sign(label, 1.4, 0.5, WC.x1 + 0.02, 2.75, z, 'px', { bg: col, size: 300 });
+  }
+  texPlane(T.cream, 1.5, 1.5, -36, C.x0, y, ctop, WC.z0 + 0.01, 'nz');
+  // 그레이스홀 서쪽 벽의 바깥면 (통로 쪽)
+  texPlane(T.cream, 1.5, 1.5, OFFICE.z1, N, y, ctop, C.x1 - 0.02, 'nx');
+  // 통로 끝: 서쪽 출구, 북쪽 사무국 문
+  plane(2.4, 2.8, B(0xcfe3f2, { transparent: true, opacity: .6 }), -35.97, 1.4, (C.zT + OFFICE.z1) / 2, 'px');
+  sign('출구', 1.4, 0.45, -35.96, 3.15, (C.zT + OFFICE.z1) / 2, 'px', { bg: '#1f7a3a', size: 300 });
+  texPlane(T.cream, 1.5, 1.5, -36, C.x1, y, ctop, OFFICE.z1 + 0.02, 'pz');
+  plane(2.4, 2.8, woodM, -27, 1.4, OFFICE.z1 + 0.04, 'pz');
+  plane(0.12, 0.12, B(0xd9b25a), -26.1, 1.3, OFFICE.z1 + 0.06, 'pz');
+  sign('사무국', 2.6, 0.55, -27, 3.15, OFFICE.z1 + 0.05, 'pz', { bg: '#17345c', size: 300 });
+  sign(['오륜교회 소식', '행복한 교회 · 건강한 교회'], 3.2, 1.6, C.x1 - 0.04, 1.8, N - 16, 'nx', { bg: '#f8f6f1', fg: '#17345c', border: '#d9b25a', sizes: [150, 90] });
+  region(1, C.x0, C.x1, C.z0, N + 1);
+  region(1, -36, C.x1, OFFICE.z1, C.zT);
+
+  // ── 그레이스홀 동쪽 통로 (북쪽 끝 비상계단, 옆길 출구) ──
+  const E = ECORR;
+  floorRect(T.marble, 4, E.x0, E.x1, E.z0, N, y + 0.02);
+  plane(E.x1 - E.x0, N - E.z0, ceil, (E.x0 + E.x1) / 2, ctop, (N + E.z0) / 2, 'down');
+  texPlane(T.cream, 1.5, 1.5, E.z0, N, y, ctop, E.x0 + 0.02, 'px');
+  texPlane(T.cream, 1.5, 1.5, E.z0, N, y, ctop, E.x1 - 0.02, 'nx');
+  texPlane(T.cream, 1.5, 1.5, E.x0, E.x1, y, ctop, E.z0 + 0.02, 'pz');
+  plane(1.6, 2.4, L(0x8f969e), (E.x0 + E.x1) / 2, 1.2, E.z0 + 0.04, 'pz');
+  sign('비상계단', 1.8, 0.45, (E.x0 + E.x1) / 2, 2.75, E.z0 + 0.05, 'pz', { bg: '#1f7a3a', size: 300 });
+  plane(2.4, 2.8, B(0xcfe3f2, { transparent: true, opacity: .6 }), E.x1 - 0.04, 1.4, N - 3, 'nx');
+  sign('출구', 1.4, 0.45, E.x1 - 0.05, 3.15, N - 3, 'nx', { bg: '#1f7a3a', size: 300 });
+  region(1, E.x0, E.x1, E.z0, N + 1);
 }
 
 /* =========================================================
-   4. 1층: 그레이스홀 (평일 기도 공간)
+   4. 1층: 그레이스홀 (평일 기도 공간) — 1층 안쪽 대부분
    ========================================================= */
 function buildGraceHall() {
-  // 비전홀(본당)보다 훨씬 작은 방: 폭 24m, 깊이 24m
-  const top = 6.4, X = GRACE.X, Z0 = GRACE.Z0, Z1 = LOBBY_N, SF = Z0 + 4.6;   // SF: 무대 앞 끝
-  floorRect(T.carpet, 1, -X, X, Z0, Z1, 0.02, { color: 0x6b6461 });
-  floorRect(T.carpet, 1, -1.1, 1.1, SF, Z1 - 0.2, 0.025, { color: 0x45403e });
-  plane(2 * X, Z1 - Z0, glowL(0xf1ebdf, .55), 0, top, (Z0 + Z1) / 2, 'down');
-  plane(5, Z1 - SF - 2, B(0xfff4dc), 0, top - 0.03, (SF + Z1) / 2, 'down');
-  texPlane(T.cream, 2, 3, Z0, Z1, 0, top, -X, 'px');
-  texPlane(T.cream, 2, 3, Z0, Z1, 0, top, X, 'nx');
-  texPlane(T.cream, 2, 3, -X, X, 0, top, Z0, 'pz');
+  const top = 6.4, X0 = GRACE.x0, X1 = GRACE.x1, Z0 = GRACE.z0, Z1 = GRACE.z1, CX = GRACE.cx, SF = Z0 + 6;   // SF: 무대 앞 끝
+  floorRect(T.carpet, 1, X0, X1, Z0, Z1, 0.02, { color: 0x6b6461 });
+  floorRect(T.carpet, 1, CX - 1.1, CX + 1.1, SF, Z1 - 0.2, 0.025, { color: 0x45403e });
+  plane(X1 - X0, Z1 - Z0, glowL(0xf1ebdf, .55), CX, top, (Z0 + Z1) / 2, 'down');
+  plane(5, Z1 - SF - 2, B(0xfff4dc), CX, top - 0.03, (SF + Z1) / 2, 'down');
+  texPlane(T.cream, 2, 3, Z0, Z1, 0, top, X0, 'px');
+  texPlane(T.cream, 2, 3, Z0, Z1, 0, top, X1, 'nx');
+  texPlane(T.cream, 2, 3, X0, X1, 0, top, Z0, 'pz');
   const pil = L(0xb48b5a);
-  for (let z = Z0 + 4; z <= Z1 - 3; z += 6) { box(-X, -X + .25, 0, top, z - .3, z + .3, pil); box(X - .25, X, 0, top, z - .3, z + .3, pil); }
+  for (let z = Z0 + 4; z <= Z1 - 3; z += 6) { box(X0, X0 + .25, 0, top, z - .3, z + .3, pil); box(X1 - .25, X1, 0, top, z - .3, z + .3, pil); }
   // 샹들리에 (금색 원형)
   const ring = new THREE.TorusGeometry(0.95, 0.07, 8, 32), disc = new THREE.CircleGeometry(0.82, 24);
   const gold = B(0xe2bf72), lightM = B(0xfff2cf);
-  for (const x of [-6.5, 6.5]) for (let z = Z0 + 7; z <= Z1 - 3; z += 6.5) {
+  for (const x of [CX - 15, CX - 5, CX + 5, CX + 15]) for (let z = Z0 + 9; z <= Z1 - 3; z += 7) {
     const r = new THREE.Mesh(ring, gold); r.rotation.x = Math.PI / 2; r.position.set(x, top - .6, z); scene.add(r);
     const d = new THREE.Mesh(disc, lightM); d.rotation.x = Math.PI / 2; d.position.set(x, top - .62, z); scene.add(d);
     box(x - .02, x + .02, top - .6, top, z - .02, z + .02, gold);
   }
   // 무대
   const woodM = L(0x9a6a40);
-  box(-9, 9, 0, 0.8, Z0, Z0 + 4, woodM);
-  box(-7, 7, 0, 0.4, Z0 + 4, SF, woodM);
-  plane(11, 5.2, L(0xffffff, { map: T.curtain }), 0, 3.4, Z0 + 0.05, 'pz');
-  // 투명 설교대와 금색 십자가
-  box(-0.7, 0.7, 0.8, 2.0, Z0 + 2.4, Z0 + 3.1, B(0xdbeaf3, { transparent: true, opacity: .45 }));
-  box(-0.05, 0.05, 1.05, 1.85, Z0 + 3.12, Z0 + 3.14, gold); box(-0.28, 0.28, 1.55, 1.63, Z0 + 3.12, Z0 + 3.14, gold);
+  box(CX - 14, CX + 14, 0, 0.8, Z0, Z0 + 5, woodM);
+  box(CX - 11, CX + 11, 0, 0.4, Z0 + 5, SF, woodM);
+  plane(14, 5.2, L(0xffffff, { map: T.curtain }), CX, 3.4, Z0 + 0.05, 'pz');
+  // 하얀 설교대와 금색 십자가
+  box(CX - 0.8, CX + 0.8, 0.8, 2.0, Z0 + 3.2, Z0 + 3.9, L(0xf4f1ea));
+  box(CX - 0.05, CX + 0.05, 1.05, 1.85, Z0 + 3.92, Z0 + 3.94, gold); box(CX - 0.28, CX + 0.28, 1.55, 1.63, Z0 + 3.92, Z0 + 3.94, gold);
   // 양옆 화면
-  for (const x of [-7.8, 7.8]) {
-    box(x - 2, x + 2, 2.3, 4.8, Z0 + .02, Z0 + .2, L(0x222222));
-    plane(3.8, 2.2, B(0xffffff, { map: T.graceScreen }), x, 3.55, Z0 + 0.22, 'pz');
+  for (const x of [CX - 11, CX + 11]) {
+    box(x - 2.4, x + 2.4, 2.3, 5.1, Z0 + .02, Z0 + .2, L(0x222222));
+    plane(4.6, 2.6, B(0xffffff, { map: T.graceScreen }), x, 3.7, Z0 + 0.22, 'pz');
   }
-  // 16줄 × 20석 = 320석
+  // 좌석: 가운데·양옆 통로를 두고 줄줄이
   const list = [];
-  for (let z = SF + 2.8; z <= Z1 - 1.6 + 1e-6; z += 1.0) {
-    for (let i = 0; i < 10; i++) { const off = 1.45 + i * 0.56; list.push({ x: -off, z, yaw: 0 }, { x: off, z, yaw: 0 }); }
+  for (let z = SF + 2.8; z <= Z1 - 2.2 + 1e-6; z += 1.0) {
+    for (let x = X0 + 2; x <= X1 - 2; x += 0.56) {
+      const d = x - CX;
+      if (Math.abs(d) < 1.3 || Math.abs(Math.abs(d) - 12) < 0.8) continue;
+      list.push({ x, z, yaw: 0 });
+    }
   }
   addSeats(1, list, 0x9b2a34, 0x5e1d24);
 
-  region(1, -X, X, Z0, Z1);
-  hole(1, -9, 9, Z0, SF);
+  region(1, X0, X1, Z0, Z1);
+  hole(1, CX - 14, CX + 14, Z0, SF);
 }
 
 /* =========================================================
    5. 2~4층 로비(엘리베이터 쪽 복도)
    ========================================================= */
+// 로비 서쪽 벽 (엘리베이터 쪽)
+function westWall(lv, z0, y0, y1) { texPlane(T.cream, 1.5, 1.5, z0, 10, y0, y1, -36, 'px'); }
 function buildFoyers() {
   const slab = L(0xeeeae2);
   const bands = [[2, 7, 11.7], [3, 12, 16.7], [4, 17, 23.7]];
   for (const [lv, y0, y1] of bands) {
     if (lv === 2) {     // 2층 바닥은 계단 자리만 뚫림
-      for (const [a, b, c, d] of stairHoleRects(2)) {
+      for (const [a, b, c, d] of cutHole(stairHoleRects(HZ), TOWER_HOLE)) {
         box(a, b, y0 - 0.3, y0, c, d, slab); floorRect(T.marble, 4, a, b, c, d, y0 + 0.01);
       }
     } else {
-      box(-36, 36, y0 - 0.3, y0, 2, 10, slab);
-      floorRect(T.marble, 4, -36, 36, 2, 10, y0 + 0.01);
+      for (const [a, b, c, d] of cutHole([[-36, 36, HZ, 10]], TOWER_HOLE)) { box(a, b, y0 - 0.3, y0, c, d, slab); floorRect(T.marble, 4, a, b, c, d, y0 + 0.01); }
     }
-    texPlane(T.window, 8, 4, -36, 36, y0, y1, 9.95, 'nz', { basic: true });
-    texPlane(T.cream, 1.5, 1.5, 2, 10, y0, y1, -36, 'px');
-    texPlane(T.cream, 1.5, 1.5, 2, 10, y0, y1, 36, 'nx');
+    texPlane(T.window, 8, 4, TOWER.x1 + 0.15, 36, y0, y1, 9.95, 'nz', { basic: true });
+    westWall(lv, HZ, y0, y1);
+    texPlane(T.cream, 1.5, 1.5, HZ, 10, y0, y1, 36, 'nx');
     // 비전홀 문: 2·4층은 x ±10~14, 3층은 좌석 사이 통로로 이어지는 x ±20.5~23.5
     const [da, db] = lv === 3 ? DOOR3 : [10, 14];
-    for (const x of [-(da + db) / 2, (da + db) / 2]) sign(['비전홀', 'VISION HALL'], 3.4, 0.9, x, y0 + 3.4, 2.22, 'pz', { bg: '#1f2530', fg: '#e8d7ae', sizes: [210, 80] });
-    region(lv, -36, 36, 2, 10);
-    region(lv, -db, -da, 1, 3); region(lv, da, db, 1, 3);
+    for (const x of [-(da + db) / 2, (da + db) / 2]) sign(['비전홀', 'VISION HALL'], 3.4, 0.9, x, y0 + 3.4, HZ + 0.22, 'pz', { bg: '#1f2530', fg: '#e8d7ae', sizes: [210, 80] });
+    region(lv, -36, 36, HZ, 10);
+    region(lv, -db, -da, HZ - 1, HZ + 1); region(lv, da, db, HZ - 1, HZ + 1);
   }
-  box(-36, 36, 23.7, 24, 2, 10, slab);
+  for (const [a, b, c, d] of cutHole([[-36, 36, HZ, 10]], TOWER_HOLE)) box(a, b, 23.7, 24, c, d, slab);
   // 홀과 로비 사이 벽 (홀 쪽 짙은 나무색, 로비 쪽 크림색)
   const dark = L(0x4b3322), cream = L(0xece5d8);
   const wallBand = (y0, y1, [da, db]) => {
-    for (const [a, b] of [[-36, -db], [-da, da], [db, 36]]) { box(a, b, y0, y1, 1.8, 2.0, dark); box(a, b, y0, y1, 2.0, 2.2, cream); }
-    for (const [a, b] of [[-db, -da], [da, db]]) { box(a, b, y0 + 2.8, y1, 1.8, 2.0, dark); box(a, b, y0 + 2.8, y1, 2.0, 2.2, cream); }
+    for (const [a, b] of [[-36, -db], [-da, da], [db, 36]]) { box(a, b, y0, y1, HZ - .2, HZ, dark); box(a, b, y0, y1, HZ, HZ + .2, cream); }
+    for (const [a, b] of [[-db, -da], [da, db]]) { box(a, b, y0 + 2.8, y1, HZ - .2, HZ, dark); box(a, b, y0 + 2.8, y1, HZ, HZ + .2, cream); }
   };
   wallBand(7, 12, [10, 14]); wallBand(12, 17, DOOR3); wallBand(17, 24, [10, 14]);
-  box(-36, 36, 24, 26, 1.8, 2.2, dark);
+  box(-36, 36, 24, 26, HZ - .2, HZ + .2, dark);
 
   // 층마다 다른 시설
   const woodM = L(0x8a5a35);
@@ -908,7 +1005,7 @@ function buildFoyers() {
    6. 2~4층: 비전홀 (대예배당)
    ========================================================= */
 function buildVisionHall() {
-  const Y = 7, TOP = 26, X = 36, ZB = -48, ZF = 2;
+  const Y = 7, TOP = 26, X = 36, ZB = -48, ZF = HZ;
   // 바닥, 천장, 벽
   floorRect(T.carpet, 1, -X, X, ZB, ZF, Y + 0.01, { color: 0x5a3f36 });
   plane(2 * X, ZF - ZB, L(0x141416), 0, TOP, (ZB + ZF) / 2, 'down');
@@ -940,27 +1037,27 @@ function buildVisionHall() {
   // 조명 트러스와 천장 조명
   const truss = L(0x26272a), spotG = new THREE.CylinderGeometry(0.13, 0.17, 0.35, 10), spotM = B(0xfff1d2);
   const spotCount = 6 * 21; const spots = new THREE.InstancedMesh(spotG, spotM, spotCount); let si = 0; const o = new THREE.Object3D();
-  for (const z of [-42, -34, -26, -18, -10, -2]) {
+  for (const z of [-42, -34, -26, -18, -10].filter(z => z < ZF - 1)) {
     box(-31, 31, TOP - 1.7, TOP - 1.4, z - .15, z + .15, truss);
     for (let x = -30; x <= 30; x += 3) { o.position.set(x, TOP - 1.9, z); o.updateMatrix(); spots.setMatrixAt(si++, o.matrix); }
   }
   spots.count = si; scene.add(spots);
   const dotG = new THREE.CircleGeometry(0.12, 8), dots = new THREE.InstancedMesh(dotG, B(0xffe6b8), 400); let di = 0;
-  for (let x = -34; x <= 34; x += 4) for (let z = -46; z <= 0; z += 4) { o.position.set(x + (z % 8 ? 2 : 0), TOP - 0.02, z); o.rotation.set(Math.PI / 2, 0, 0); o.updateMatrix(); if (di < 400) dots.setMatrixAt(di++, o.matrix); }
+  for (let x = -34; x <= 34; x += 4) for (let z = -46; z <= ZF - 2; z += 4) { o.position.set(x + (z % 8 ? 2 : 0), TOP - 0.02, z); o.rotation.set(Math.PI / 2, 0, 0); o.updateMatrix(); if (di < 400) dots.setMatrixAt(di++, o.matrix); }
   dots.count = di; scene.add(dots);
 
   // 2층 바닥 좌석
   addSeats(2, fanSeats(9, 48, 1.08,
-    (x, z) => Math.abs(x) < 34.6 && z < 0.9 && (z > -36.6 || Math.abs(x) > 23),
+    (x, z) => Math.abs(x) < 34.6 && z < ZF - 1.1 && (z > -36.6 || Math.abs(x) > 23),
     r => r > 21.5 && r < 22.5), 0xa3262f, 0x7a4a2c);
 
   // 3층·4층 발코니
   // 3·4층: 하나로 이어진 계단식 좌석 (앞에서 뒤로 갈수록 높아짐)
-  balcony(3, RIN3); region(4, -36, 36, -40, 2, RIN3);
+  balcony(3, RIN3); region(4, -36, 36, -40, HZ, RIN3);
   buildRake();
   const rs = fanSeats(RAKE.r0 + 0.5, RAKE.r0 + RAKE.rows - 0.5, 1.42, (x, z) => {
     const [r, a] = hallPolar(x, z);
-    return Math.abs(x) < 34.6 && z < 0.9 && z > -39.3 && r > RIN3 + 1.0 && !(r > VOM.rCross - 0.8 && Math.abs(Math.abs(a) - VOM.th) < VOM.d + 0.7 / r);
+    return Math.abs(x) < 34.6 && z < HZ - 1.1 && z > -39.3 && r > RIN3 + 1.0 && !(r > VOM.rCross - 0.8 && Math.abs(Math.abs(a) - VOM.th) < VOM.d + 0.7 / r);
   });
   rs.forEach(s => { s.y = rakeTread(hallPolar(s.x, s.z)[0]); });
   addSeats(3, rs.filter(s => s.y < 14.5), 0xa3262f, 0x7a4a2c);
@@ -997,7 +1094,7 @@ function louverWall(cx, x0, x1, y0, y1, z) {
 // 3·4층 계단식 좌석 바닥: 줄마다 높아지는 디딤면 + 앞쪽 세로면, 3층 문에서 올라오는 통로(양쪽)
 function buildRake() {
   const R = RAKE, TH = 1.45;
-  const clampP = (r, a) => [Math.max(-36, Math.min(36, STAGE.x + r * Math.sin(a))), Math.max(-40, Math.min(2, STAGE.z + r * Math.cos(a)))];
+  const clampP = (r, a) => [Math.max(-36, Math.min(36, STAGE.x + r * Math.sin(a))), Math.max(-40, Math.min(HZ, STAGE.z + r * Math.cos(a)))];
   const arc = (r, a0, a1) => { const n = Math.max(2, Math.ceil((a1 - a0) * r / 0.6)), pts = []; for (let i = 0; i <= n; i++) pts.push(clampP(r, a0 + (a1 - a0) * i / n)); return pts; };
   const t = VOM.th, d = VOM.d;
   const treadM = L(0x5a3f36, { map: tiled(T.carpet, 0.5, 0.5) }), riserM = L(0x3a2a24, { side: THREE.DoubleSide });
@@ -1047,13 +1144,13 @@ function balcony(lv, rin) {
   const s = new THREE.Shape();
   s.moveTo(-36, -zEdge); s.lineTo(-xr, -zEdge);
   s.absarc(0, -STAGE.z, rin, Math.atan2(-zEdge + STAGE.z, -xr), Math.atan2(-zEdge + STAGE.z, xr), false);
-  s.lineTo(36, -zEdge); s.lineTo(36, -2); s.lineTo(-36, -2); s.closePath();
+  s.lineTo(36, -zEdge); s.lineTo(36, -HZ); s.lineTo(-36, -HZ); s.closePath();
   const slabG = new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false, curveSegments: 72 });
   slabG.rotateX(-Math.PI / 2);
   const slab = new THREE.Mesh(slabG, [glowL(0x2e2622, .25), L(0xa8744a)]); slab.position.y = y - 0.6; scene.add(slab); occl.push(slab);
   // 발코니 아래 천장 조명
   const dl = new THREE.InstancedMesh(new THREE.CircleGeometry(0.14, 10), B(0xffe6b8), 600), o = new THREE.Object3D(); let n = 0;
-  for (let x = -34; x <= 34; x += 3) for (let z = -38; z <= 1; z += 3) {
+  for (let x = -34; x <= 34; x += 3) for (let z = -38; z <= HZ - 1; z += 3) {
     if (Math.hypot(x - STAGE.x, z - STAGE.z) < rin + 1.2 || n >= 600) continue;
     o.position.set(x, y - 0.62, z); o.rotation.set(Math.PI / 2, 0, 0); o.updateMatrix(); dl.setMatrixAt(n++, o.matrix);
   }
@@ -1071,83 +1168,180 @@ function balcony(lv, rin) {
   cap.position.set(STAGE.x, y + 1.1, STAGE.z); scene.add(cap);
   const strip = new THREE.Mesh(new THREE.CylinderGeometry(rin - 0.05, rin - 0.05, 0.12, 96, 1, true, -th, 2 * th), B(0xffd9a0, { side: THREE.DoubleSide }));
   strip.position.set(STAGE.x, y - 0.62, STAGE.z); scene.add(strip);
-  region(lv, -36, 36, zEdge, 2, rin);
+  region(lv, -36, 36, zEdge, HZ, rin);
 }
 
 /* =========================================================
    7. 엘리베이터 (1~4층 같은 자리)
    ========================================================= */
-const ELEV_SPOT = { x: -33.6, z: 6, yaw: -Math.PI / 2 };
+const ELEV_SPOT = { x: ELEV.x1 + 1.6, z: (ELEV.z0 + ELEV.z1) / 2, yaw: -Math.PI / 2 };
 function buildStairs() {
-  const { zN, zM1, zM2, zS, half, n, run: RUN, land } = STAIR, run = RUN / n, h = half / n;
+  const { run: RUN, land, w, gap, W, half, n } = STAIR, run = RUN / n, h = half / n, wg = w + gap;
   const stepM = L(0xe8e2d6), noseM = L(0x8a5a35), railM = L(0x6b4a2e), wallM = L(0xefe9df), underM = L(0xd9d2c4);
   const glassM = B(0xcfe3ee, { transparent: true, opacity: .28, depthWrite: false });
-  // 유리 난간 (카메라는 통과해도 되므로 occl에 넣지 않음)
-  const piece = (geo, m, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; scene.add(o); };
-  const len = Math.hypot(RUN, half), ang0 = Math.atan2(half, RUN);
+  const piece = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; scene.add(o); };
+  const len = Math.hypot(RUN, half), ang = Math.atan2(half, RUN);
   for (const s of STAIRS) {
-    const X = u => stairX(s, u), sx = (u0, u1) => [Math.min(X(u0), X(u1)), Math.max(X(u0), X(u1))];
-    const bx = (u0, u1, y0, y1, z0, z1, m) => { const [a, b] = sx(u0, u1); box(a, b, y0, y1, z0, z1, m); };
-    const sol = (lv, u0, u1, z0, z1) => { const [a, b] = sx(u0, u1); solid(lv, a, b, z0, z1); };
+    // 계단 안 좌표 사각형 → 실제 x·z 범위
+    const R = (u0, u1, v0, v1) => { const [xa, za] = stairXZ(s, u0, v0), [xb, zb] = stairXZ(s, u1, v1); return [Math.min(xa, xb), Math.max(xa, xb), Math.min(za, zb), Math.max(za, zb)]; };
+    const bx = (u0, u1, v0, v1, y0, y1, m) => { const [a, b, c, d] = R(u0, u1, v0, v1); box(a, b, y0, y1, c, d, m); };
+    const sol = (lv, u0, u1, v0, v1) => { const [a, b, c, d] = R(u0, u1, v0, v1); solid(lv, a, b, c, d); };
+    const X = v => s.xo + v * s.sx, Z = u => STAIR.zB - u, zMid = Z(RUN / 2);
     for (let i = 0; i < n; i++) {
-      // 1번 계단 (창가 쪽, 바깥으로 오름, 바닥까지 꽉 참)
+      // 1번 계단: 창가에서 안쪽으로 오름 (바닥까지 꽉 참)
       let u = i * run, y = (i + 1) * h;
-      bx(u, u + run, 0, y, zM2, zS, stepM); bx(u, u + 0.06, y - 0.04, y + 0.005, zM2, zS, noseM);
-      // 2번 계단 (안쪽으로 오름, 아래는 비어 있음)
+      bx(u, u + run, 0, w, 0, y, stepM); bx(u, u + 0.06, 0, w, y - 0.04, y + 0.005, noseM);
+      // 2번 계단: 쉼터에서 창가 쪽으로 오름 (가게 위, 아래는 비어 있음)
       u = RUN - (i + 1) * run; y = half + (i + 1) * h;
-      bx(u, u + run, y - 0.3, y, zN, zM2, stepM); bx(u + run - 0.06, u + run, y - 0.04, y + 0.005, zN, zM2, noseM);
+      bx(u, u + run, w, W, y - 0.3, y, stepM); bx(u + run - 0.06, u + run, w, W, y - 0.04, y + 0.005, noseM);
     }
-    bx(RUN, RUN + land, 0, half, zN, zS, stepM);       // 쉼터 (꺾이는 곳)
-    bx(0, RUN, 0, half, zM1, zM2, wallM);              // 두 계단 사이 벽
-    const up1 = ang0 * s.dir, up2 = -up1, mx = X(RUN / 2), xFar = X(RUN + land + 0.03), xLand = X(RUN + land / 2);
-    const slopeRail = (y0, z, rz) => {
-      piece(new THREE.BoxGeometry(len, 1.0, 0.04), glassM, mx, y0 + half / 2 + 0.67, z, rz);
-      piece(new THREE.BoxGeometry(len, 0.06, 0.09), railM, mx, y0 + half / 2 + 1.2, z, rz);
+    bx(RUN, RUN + land, 0, W, 0, half, stepM);         // 쉼터 (꺾이는 곳)
+    bx(0, RUN, w, wg, 0, half, wallM);                 // 두 계단 사이 벽
+    // 난간 (카메라는 통과해도 되므로 occl에 넣지 않음)
+    const slopeRail = (y0, v, rx) => {
+      piece(new THREE.BoxGeometry(0.04, 1.0, len), glassM, X(v), y0 + half / 2 + 0.67, zMid, rx);
+      piece(new THREE.BoxGeometry(0.09, 0.06, len), railM, X(v), y0 + half / 2 + 1.2, zMid, rx);
     };
-    const railX = (x, z0, z1, y) => { piece(new THREE.BoxGeometry(0.04, 1.0, z1 - z0), glassM, x, y + 0.55, (z0 + z1) / 2); piece(new THREE.BoxGeometry(0.09, 0.06, z1 - z0), railM, x, y + 1.08, (z0 + z1) / 2); };
-    const railZ = (x0, x1, z, y) => { piece(new THREE.BoxGeometry(x1 - x0, 1.0, 0.04), glassM, (x0 + x1) / 2, y + 0.55, z); piece(new THREE.BoxGeometry(x1 - x0, 0.06, 0.09), railM, (x0 + x1) / 2, y + 1.08, z); };
-    slopeRail(0, zS + 0.03, up1);                       // 1번 계단 바깥 (창가 쪽)
-    slopeRail(half, zN - 0.03, up2);                    // 2번 계단 바깥
-    slopeRail(half, (zM1 + zM2) / 2, up2);              // 가운데 벽 위
-    const [l0, l1] = sx(RUN, RUN + land);
-    railZ(l0, l1, zN - 0.03, half); railZ(l0, l1, zS + 0.03, half); railX(xFar, zN, zS, half);   // 쉼터 둘레
+    const railAlongX = (v0, v1, z, y) => { const a = Math.min(X(v0), X(v1)), b = Math.max(X(v0), X(v1)); piece(new THREE.BoxGeometry(b - a, 1.0, 0.04), glassM, (a + b) / 2, y + 0.55, z); piece(new THREE.BoxGeometry(b - a, 0.06, 0.09), railM, (a + b) / 2, y + 1.08, z); };
+    const railAlongZ = (v, u0, u1, y) => { const za = Z(u1), zb = Z(u0); piece(new THREE.BoxGeometry(0.04, 1.0, zb - za), glassM, X(v), y + 0.55, (za + zb) / 2); piece(new THREE.BoxGeometry(0.09, 0.06, zb - za), railM, X(v), y + 1.08, (za + zb) / 2); };
+    slopeRail(0, -0.03, ang);                          // 1번 계단 바깥 (북쪽으로 오름)
+    slopeRail(half, W + 0.03, -ang);                   // 2번 계단 바깥 (남쪽으로 오름)
+    slopeRail(half, w + gap / 2, -ang);                // 가운데 벽 위
+    railAlongX(0, W, Z(RUN + land + 0.03), half);      // 쉼터 둘레
+    railAlongZ(-0.03, RUN, RUN + land, half); railAlongZ(W + 0.03, RUN, RUN + land, half);
     // 2번 계단 아랫면 (비스듬한 판)
-    piece(new THREE.BoxGeometry(len, 0.12, zM2 - zN), underM, mx, half + half / 2 - 0.38, (zN + zM2) / 2, up2);
-    // 2층: 뚫린 곳 둘레 난간 (안쪽 끝은 계단 출구)
-    const [o0, o1] = stairOpen(s);
-    railZ(o0, o1, zN - 0.1, 7); railZ(o0, o1, zM1 + 0.1, 7); railX(X(RUN + 0.1), zN, zM1, 7);
-    // 계단 입구 표지판 (천장에 매달림, 로비 가운데 쪽을 봄)
-    const sz = (zM2 + zS) / 2, sxp = X(-0.7);
-    sign(['계단 · 2층 비전홀', 'STAIRS ↑'], 2.4, 0.8, sxp, 3.4, sz, s.dir < 0 ? 'px' : 'nx', { bg: '#17345c', sizes: [170, 110] });
+    piece(new THREE.BoxGeometry(W - w, 0.12, len), underM, X((w + W) / 2), half + half / 2 - 0.38, zMid, -ang);
+    // 2층: 뚫린 곳 둘레 난간 (창가 쪽 끝이 계단 출구)
+    railAlongZ(wg - 0.1, 0, RUN, 7); railAlongZ(W + 0.1, 0, RUN, 7); railAlongX(wg, W, Z(RUN + 0.1), 7);
+    // 계단 입구 표지판 (천장에 매달림, 정문 쪽을 봄)
+    const sxp = X(-0.6), sz = Z(-0.2);
+    sign(['계단 · 2층 비전홀', 'STAIRS ↑'], 2.4, 0.8, sxp, 3.4, sz, s.sx > 0 ? 'nx' : 'px', { bg: '#17345c', sizes: [170, 110] });
     for (const z of [sz - 0.9, sz + 0.9]) box(sxp - 0.01, sxp + 0.01, 3.8, 6.6, z - 0.01, z + 0.01, railM);
-    // 막힌 곳 — 1층: 계단 둘레·가운데 벽·2번 계단 아래 / 2층: 뚫린 곳 둘레
-    sol(1, 1, RUN + land, zS, zS + 0.15); sol(1, RUN + land, RUN + land + 0.15, zN, zS); sol(1, -0.15, RUN + land, zN - 0.15, zN);
-    sol(1, 0, RUN, zM1, zM2); sol(1, -0.15, 0, zN, zM1);
-    sol(2, 0, RUN, zN - 0.15, zN); sol(2, 0, RUN, zM1, zM1 + 0.15); sol(2, RUN, RUN + 0.15, zN, zM1);
+    // 막힌 곳 — 1층: 계단 옆·쉼터 끝·가운데 벽·2번 계단 아래(가게 쪽) / 2층: 뚫린 곳 둘레
+    sol(1, 1, RUN + land, -0.15, 0); sol(1, RUN + land, RUN + land + 0.15, 0, W); sol(1, 0, RUN + land, W, W + 0.15);
+    sol(1, 0, RUN, w, wg); sol(1, -0.15, 0, wg, W);
+    sol(2, 0, RUN, wg - 0.15, wg); sol(2, 0, RUN, W, W + 0.15); sol(2, RUN, RUN + 0.15, wg, W);
   }
 }
 // 2번 계단 중간쯤에서 층이 바뀜 (오르면 2층, 내려가면 1층)
 function stairLevel() {
-  const { x, z } = player, S = STAIR;
-  if (z < S.zN || z > S.zM1) return;
+  const S = STAIR;
   for (const s of STAIRS) {
-    const u = stairU(s, x);
-    if (u < 0 || u > S.run) continue;
+    const [u, v] = stairUV(s, player.x, player.z);
+    if (u < 0 || u > S.run || v < S.w + S.gap || v > S.W) continue;
     if (player.lv === 1 && u < 3.5) player.lv = 2;
     else if (player.lv === 2 && u > 4.5) player.lv = 1;
   }
 }
 
-function buildElevators() {
-  const frame = L(0x5b6168);
-  for (const lv of [1, 2, 3, 4]) {
-    const y = LEVEL_Y[lv];
-    for (const z of [4.4, 7.6]) {
-      plane(2.5, 3.0, frame, -35.97, y + 1.5, z, 'px');
-      plane(2.0, 2.65, L(0xffffff, { map: T.steel }), -35.95, y + 1.33, z, 'px');
-      plane(0.5, 0.18, B(0xff9a3c), -35.95, y + 2.85, z, 'px');
+/* 엘리베이터 옆 계단실: 엘리베이터 앞에서 왼쪽(창가 쪽) 문1 → 작은 현관에서 오른쪽(서쪽) 문2 → ㄷ자 계단으로 10층까지
+   1~4층은 문으로 로비에 나갈 수 있고, 5~10층은 문이 닫혀 있음 */
+function buildStairTower() {
+  const T_ = TOWER, Wl = WELL, top = FLOOR_Y(TOP_FLOOR) + 3.6;
+  const wallM = L(0xe7e1d6), stepM = L(0xd8d2c6), noseM = L(0x6b6f75), railM = L(0x5b6168), doorM = L(0x8f969e);
+  const piece = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); scene.add(o); return o; };
+  // 바깥 모습 (정문 쪽으로 튀어나온 부분) — 1층 정문 쪽 유리벽보다 앞으로 나옴
+  const zf = T_.z1 + 0.2, H = BLD.h;
+  texPlane(T.stone, 3, 3, BLD.x0, T_.x1 + 0.15, 0, H, zf, 'pz');
+  texPlane(T.glass, 2, 5, T_.x0 + 1.5, T_.x1 - 1.5, 3, H - 4, zf + 0.02, 'pz');
+  texPlane(T.stone, 3, 3, BLD.z1, zf, 0, H, BLD.x0, 'nx');
+  texPlane(T.stone, 3, 3, BLD.z1, zf, 0, H, T_.x1 + 0.15, 'px');
+  plane(T_.x1 + 0.15 - BLD.x0, zf - BLD.z1, L(0x8f8c86), (BLD.x0 + T_.x1 + 0.15) / 2, H, (BLD.z1 + zf) / 2, 'up');
+  solid(1, T_.x0 - 2.5, T_.x1 + 0.2, T_.z1 + 0.05, zf + 0.05); solid(1, T_.x1, T_.x1 + 0.2, BLD.z1, zf);
+  // 안쪽 벽면
+  texPlane(T.cream, 1.5, 1.5, Wl.z0, Wl.z1, 0, top, Wl.x0 - 0.02, 'px');
+  texPlane(T.cream, 1.5, 1.5, Wl.x0, Wl.x1, 0, top, Wl.z1 + 0.02, 'nz');
+  texPlane(T.cream, 1.5, 1.5, Wl.x0, T_.x1, 0, top, Wl.z0 - 0.15, 'pz');
+  plane(T_.x1 - Wl.x0, Wl.z1 - Wl.z0, glowL(0xf3efe7, .5), (Wl.x0 + T_.x1) / 2, top, (Wl.z0 + Wl.z1) / 2, 'down');
+  // 계단 (층마다 동쪽 계단으로 남쪽 쉼터까지, 서쪽 계단으로 다음 층 문 쪽 층계참까지)
+  const runZ = Wl.zS - Wl.zN, steps = [], noses = [];
+  const add = (arr, x0, x1, y0, y1, z0, z1) => arr.push([x0, x1, y0, y1, z0, z1]);
+  for (let f = 1; f < TOP_FLOOR; f++) {
+    const F = FLOOR_Y(f), F2 = FLOOR_Y(f + 1), M = (F + F2) / 2, k = Math.max(10, Math.round((M - F) / 0.19)), dz = runZ / k, dh = (M - F) / k;
+    for (let i = 0; i < k; i++) {
+      let za = Wl.zN + i * dz, y = F + (i + 1) * dh;
+      add(steps, Wl.dv1, Wl.x1, y - 0.25, y, za, za + dz); add(noses, Wl.dv1, Wl.x1, y - 0.03, y + 0.005, za, za + 0.05);
+      za = Wl.zS - (i + 1) * dz; y = M + (i + 1) * dh;
+      add(steps, Wl.x0, Wl.dv0, y - 0.25, y, za, za + dz); add(noses, Wl.x0, Wl.dv0, y - 0.03, y + 0.005, za + dz - 0.05, za + dz);
     }
-    sign([`${lv}F`, '엘리베이터'], 1.6, 1.0, -35.95, y + 3.6, 6, 'px', { bg: '#17345c', sizes: [230, 90] });
+    add(steps, Wl.x0, Wl.x1, M - 0.25, M, Wl.zS, Wl.z1);                 // 남쪽 쉼터
+  }
+  for (let f = 1; f <= TOP_FLOOR; f++) add(steps, Wl.x0, T_.vx, FLOOR_Y(f) - 0.25, FLOOR_Y(f) + 0.01, Wl.z0, Wl.zN);   // 층계참
+  const inst = (arr, m) => {
+    const im = new THREE.InstancedMesh(UNIT, m, arr.length), o = new THREE.Object3D();
+    arr.forEach(([x0, x1, y0, y1, z0, z1], i) => { o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); o.scale.set(x1 - x0, y1 - y0, z1 - z0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    scene.add(im); return im;
+  };
+  inst(steps, stepM); inst(noses, noseM);
+  box(Wl.dv0, Wl.dv1, 0, top, Wl.zN, Wl.zS, wallM);                     // 가운데 벽
+  // 층 표시, 문 (1~4층: 열린 문 / 5~10층: 닫힌 문)
+  for (let f = 1; f <= TOP_FLOOR; f++) {
+    const y = FLOOR_Y(f), dz = (T_.d2[0] + T_.d2[1]) / 2;
+    sign(`${f}F`, 1.2, 0.7, Wl.x0 + 0.03, y + 2.2, (Wl.z0 + Wl.zN) / 2, 'px', { bg: '#1f7a3a', size: 380 });
+    // 문2 벽 (계단 쪽과 현관 사이, x = vx)
+    const yTop = f < TOP_FLOOR ? FLOOR_Y(f + 1) : top;
+    box(T_.vx - 0.2, T_.vx, y, yTop, T_.d2[1], Wl.z1, wallM);
+    box(T_.vx - 0.2, T_.vx, y + 2.4, yTop, T_.d2[0], T_.d2[1], wallM);
+    box(T_.vx - 0.2, T_.vx, y, yTop, T_.z0, T_.d2[0], wallM);
+    if (f > 4) { plane(T_.d2[1] - T_.d2[0], 2.4, doorM, T_.vx - 0.21, y + 1.2, dz, 'nx'); sign(`${f}층`, 1.2, 0.4, T_.vx - 0.22, y + 2.6, dz, 'nx', { bg: '#efe9df', fg: '#3b3226', size: 300 }); }
+  }
+  // 1~4층 현관: 남쪽(창가) 벽, 동쪽 벽, 문1(북쪽 벽) / 표지판
+  for (let lv = 1; lv <= 4; lv++) {
+    const y = LEVEL_Y[lv], y1 = lv === 1 ? 6.6 : LEVEL_Y[lv] + 4.7;
+    box(T_.x0, T_.d1[0], y, y1, T_.z0 - 0.15, T_.z0, wallM); box(T_.d1[1], T_.x1, y, y1, T_.z0 - 0.15, T_.z0, wallM);
+    box(T_.d1[0], T_.d1[1], y + 2.4, y1, T_.z0 - 0.15, T_.z0, wallM);
+    box(T_.x1, T_.x1 + 0.15, y, y1, T_.z0, T_.z1, wallM);
+    box(T_.vx, T_.x1, y, y1, T_.vz1, T_.vz1 + 0.15, wallM);
+    sign(['계단실', 'STAIRS'], 1.6, 0.5, (T_.d1[0] + T_.d1[1]) / 2, y + 2.75, T_.z0 - 0.17, 'nz', { bg: '#1f7a3a', sizes: [170, 110] });
+    // 막힌 곳과 다닐 수 있는 곳
+    solid(lv, T_.x0, T_.d1[0], T_.z0 - 0.15, T_.z0); solid(lv, T_.d1[1], T_.x1 + 0.15, T_.z0 - 0.15, T_.z0);
+    solid(lv, T_.x1, T_.x1 + 0.15, T_.z0, T_.z1); solid(lv, T_.vx, T_.x1, T_.vz1, T_.vz1 + 0.15);
+    solid(lv, T_.vx - 0.2, T_.vx, T_.d2[1], T_.z1); solid(lv, T_.vx - 0.2, T_.vx, T_.z0, T_.d2[0]);
+    solid(lv, Wl.dv0, Wl.dv1, Wl.zN, Wl.zS);
+    region(lv, Wl.x0, Wl.x1, Wl.z0, Wl.z1);
+    region(lv, T_.vx - 1.0, T_.vx + 1.0, T_.d2[0], T_.d2[1]);
+    region(lv, T_.vx, T_.x1, T_.z0, T_.vz1);
+    region(lv, T_.d1[0], T_.d1[1], T_.z0 - 0.6, T_.z0 + 0.5);
+  }
+}
+// 계단실 안 움직임: 층계참(N)·동쪽 계단(A)·쉼터(S)·서쪽 계단(B). 서쪽 계단으로 다 오르면 다음 층
+function wellOK(x0, z0, x1, z1) {
+  const a = inWell(x0, z0), b = inWell(x1, z1), n = player.sf || player.lv;
+  if (a && !b) { if (n !== player.lv) { lockedDoor(); return false; } return true; }   // 층 문으로 나가는 것은 1~4층만
+  if (!a || !b) return true;
+  const za = wellZone(x0, z0), zb = wellZone(x1, z1);
+  if (za === 'N' && zb === 'B' && n <= 1) return false;               // 1층 아래로는 없음
+  if (za === 'N' && zb === 'A' && n >= TOP_FLOOR) return false;       // 10층 위로는 없음
+  return true;
+}
+function wellUpdate(x0, z0) {
+  const a = inWell(x0, z0), b = inWell(player.x, player.z);
+  if (!a && b) { player.sf = player.lv; return; }
+  if (!a || !b) return;
+  const za = wellZone(x0, z0), zb = wellZone(player.x, player.z);
+  if (za === 'B' && zb === 'N') player.sf++;
+  else if (za === 'N' && zb === 'B') player.sf--;
+  else return;
+  player.lv = Math.min(player.sf, 4);
+}
+let lockedToastAt = 0;
+function lockedDoor() {
+  if (performance.now() - lockedToastAt < 3000) return;
+  lockedToastAt = performance.now(); toast(`${player.sf}층 · 이 층은 아직 준비 중이에요`);
+}
+
+function buildElevators() {
+  const frame = L(0x5b6168), core = L(0xd9d3c8);
+  for (const lv of [1, 2, 3, 4]) {
+    const y = LEVEL_Y[lv], y1 = lv === 1 ? 6.6 : y + 4.7, zc = (ELEV.z0 + ELEV.z1) / 2;
+    box(ELEV.x0, ELEV.x1, y, y1, ELEV.z0, ELEV.z1, core);
+    for (const z of [zc - 1.65, zc + 1.65]) {
+      plane(2.5, 3.0, frame, ELEV.x1 + 0.02, y + 1.5, z, 'px');
+      plane(2.0, 2.65, L(0xffffff, { map: T.steel }), ELEV.x1 + 0.04, y + 1.33, z, 'px');
+      plane(0.5, 0.18, B(0xff9a3c), ELEV.x1 + 0.04, y + 2.85, z, 'px');
+    }
+    sign([`${lv}F`, '엘리베이터'], 1.6, 1.0, ELEV.x1 + 0.04, y + 3.6, zc, 'px', { bg: '#17345c', sizes: [230, 90] });
+    solid(lv, ELEV.x0, ELEV.x1, ELEV.z0, ELEV.z1);
   }
 }
 
@@ -1161,6 +1355,7 @@ buildGraceHall();
 buildFoyers();
 const ledMesh = buildVisionHall();
 buildStairs();
+buildStairTower();
 buildElevators();
 
 /* 비전홀 전광판: 말씀 구절과 최근 주일 설교 제목이 10초마다 바뀜 */
@@ -1267,8 +1462,8 @@ function updateLedVideo() {
 const LED_FADE = 4;      // 한 번(약 0.1초)에 바뀌는 소리 크기. 0→100까지 약 2.5초
 let ledVolCur = 0;
 function ledTarget() {
-  if (player.lv >= 2 && player.z < 2) return 100;
-  if (player.lv === 2 && player.z < 6) return Math.round(20 * (6 - player.z) / 4);
+  if (player.lv >= 2 && player.z < HZ) return 100;
+  if (player.lv === 2 && player.z < HZ + 4) return Math.round(20 * (HZ + 4 - player.z) / 4);
   return 0;
 }
 function startLed() { if (EMBED && !ledStarted) { ledStarted = true; updateLedVideo(); } }
@@ -1480,21 +1675,21 @@ cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel
 
 function tryMove(dx, dz) {
   const lv = player.lv;
-  const ok = (x, z) => canStand(lv, x, z) && vomOK(lv, player.x, player.z, x, z);
+  const ok = (x, z) => canStand(lv, x, z) && vomOK(lv, player.x, player.z, x, z) && wellOK(player.x, player.z, x, z), x0 = player.x, z0 = player.z;
   if (ok(player.x + dx, player.z + dz)) { player.x += dx; player.z += dz; }
   else if (ok(player.x + dx, player.z)) player.x += dx;
   else if (ok(player.x, player.z + dz)) player.z += dz;
-  stairLevel(); hallLevel();
+  wellUpdate(x0, z0); stairLevel(); hallLevel();
 }
 // 3층 통로는 옆으로 드나들 수 없음 (앞쪽 끝, 좌석 높이와 같아지는 곳에서만)
 function vomOK(lv, x0, z0, x1, z1) {
-  if (lv < 3 || (z0 >= 2 && z1 >= 2)) return true;
+  if (lv < 3 || (z0 >= HZ && z1 >= HZ)) return true;
   if (inVom(x0, z0) === inVom(x1, z1)) return true;
   return hallPolar(x0, z0)[0] < VOM.rCross + 0.6 && hallPolar(x1, z1)[0] < VOM.rCross + 0.6;
 }
 // 계단식 좌석에서는 높이에 따라 3층/4층이 바뀜
 function hallLevel() {
-  if (player.lv < 3 || player.z >= 2) return;
+  if (player.lv < 3 || player.z >= HZ) return;
   const y = hallY(player.x, player.z);
   if (player.lv === 3 && y > 14.7) player.lv = 4;
   else if (player.lv === 4 && y < 14.3) player.lv = 3;
@@ -1556,13 +1751,16 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dat
 
 function placeName() {
   const { lv, x, z } = player;
+  if (inWell(x, z)) return `계단실 · ${player.sf || lv}층`;
   if (lv === 1) {
     if (z > 10.2 || x > 38.3) return '오륜교회 앞 · 강동대로';
-    if (z < LOBBY_N && x < CORR.x1 + 0.5) return '1층 · 사무국 가는 길';
+    if (z < LOBBY_N && x < CORR.x1 + 0.5) return '1층 · 화장실 · 사무국 가는 길';
+    if (z < LOBBY_N && x > ECORR.x0 - 0.5) return '1층 · 동쪽 통로';
     if (z < LOBBY_N) return '1층 · 그레이스홀';
+    if (x > TOBI.x0 && z > TOBI.z0) return '1층 · 토비아스커피';
     return '1층 · 로비';
   }
-  if (z > 2) return lv === 2 ? '2층 · 로비 · 안내데스크' : `${lv}층 · 로비`;
+  if (z > HZ) return lv === 2 ? '2층 · 로비 · 안내데스크' : `${lv}층 · 로비`;
   return lv === 2 ? '2층 · 비전홀' : `${lv}층 · 비전홀 발코니`;
 }
 
@@ -1720,9 +1918,10 @@ function scheduleMusic() {
 }
 function musicZone() {
   if (player.lv !== 1) return 0;
-  if (player.z < LOBBY_N && Math.abs(player.x) < GRACE.X) return 1;   // 그레이스홀
+  if (player.z < LOBBY_N && player.x > GRACE.x0 && player.x < GRACE.x1) return 1;   // 그레이스홀
+  if (inWell(player.x, player.z)) return 0;
   if (player.z <= 10.2 && player.x < 38.3) {                       // 로비: 그레이스홀 문에 가까울수록 커짐
-    const d = Math.hypot(player.x, player.z - LOBBY_N);
+    const d = Math.hypot(player.x - GRACE.cx, player.z - LOBBY_N);
     return d < 8 ? Math.round((0.3 + 0.7 * (1 - d / 8)) * 20) / 20 : 0.3;
   }
   return 0;
@@ -1782,7 +1981,7 @@ function setLedHover(on) {
 }
 if (EMBED) {
   cv.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || e.buttons || lookId !== null || ledTouch || !started || !(player.lv >= 2 && player.z < 2)) return;
+    if (e.pointerType !== 'mouse' || e.buttons || lookId !== null || ledTouch || !started || !(player.lv >= 2 && player.z < HZ)) return;
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ledRay.setFromCamera(ndc, camera);
     if (ledRay.intersectObject(ledMesh, false).length) setLedHover(true);
@@ -1793,7 +1992,7 @@ if (EMBED) {
 function updateSermon() {
   if (EMBED) {      // 다른 주소에서는 전광판에 영상이 바로 나오므로 링크 버튼 대신 '전광판 만지기'
     $('btnSermon').classList.remove('show');
-    const inHall = player.lv >= 2 && player.z < 2;
+    const inHall = player.lv >= 2 && player.z < HZ;
     if (!inHall && ledTouch) setLedTouch(false);
     if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
@@ -1843,7 +2042,7 @@ $('btnHelp').onclick = () => $('help').classList.remove('hidden');
 $('btnOutside').onclick = () => { closeAll(); fadeTo(() => { standUp(true); setPlayer(START.lv, START.x, START.z, START.yaw, START.pitch, START.elev); toast('오륜교회 앞 · 강동대로'); }); };
 
 function setPlayer(lv, x, z, yaw, pitch, elev = 0.3) {
-  Object.assign(player, { lv, x, z, yaw, pitch }); ch.yaw = yaw; cam.elev = elev; cam.cur = cam.dist;
+  Object.assign(player, { lv, x, z, yaw, pitch, sf: lv }); ch.yaw = yaw; cam.elev = elev; cam.cur = cam.dist;
 }
 
 /* 앉기 */
@@ -1906,7 +2105,7 @@ function loop() {
       nearSeat = player.seat ? null : findNearSeat();
       sitBtn.textContent = player.seat ? '일어나기' : '앉기';
       sitBtn.classList.toggle('show', !!(player.seat || nearSeat));
-      const nearElev = !player.seat && player.x < -31.5 && player.z > 2.6 && player.z < 9.4 && player.z < 10;
+      const nearElev = !player.seat && !inWell(player.x, player.z) && player.x > ELEV.x1 && player.x < ELEV.x1 + 3.5 && player.z > ELEV.z0 && player.z < ELEV.z1;
       elevBtn.classList.toggle('show', nearElev);
       placeEl.textContent = placeName();
       updateMusic();
@@ -1939,10 +2138,11 @@ if (lm) liveOverride = { ...SERVICES[3], phase: lm[1] === 'on' ? 'live' : 'soon'
 /* 확인용 바로가기: 주소 끝에 #spot=hall2 등 */
 const SPOTS = {
   out: [1, START.x, START.z, START.yaw, START.pitch, START.elev],
-  lobby: [1, 0, 7, 0, 0.05], grace: [1, 0, -19, 0, 0.02], gracefront: [1, 5, -34.6, 0.1, 0.05],
-  stairs: [1, -6, 6.6, Math.PI / 2, 0.15], stairs2: [1, 0, -12, Math.PI, 0.2], office: [1, -33.5, -14, 0, 0.05], books: [1, -26, -4, Math.PI / 2, 0.05],
+  lobby: [1, 0, 7, 0, 0.05], grace: [1, GRACE.cx, -14, 0, 0.02], gracefront: [1, GRACE.cx + 5, GRACE.z0 + 9, 0.1, 0.05],
+  stairs: [1, 5, 8.6, -Math.PI / 2, 0.15], stairs2: [1, 0, -8, Math.PI, 0.2], office: [1, (CORR.x0 + CORR.x1) / 2, -12, 0, 0.05], books: [1, -22, -6, Math.PI / 2, 0.05],
+  elev: [1, ELEV.x1 + 4, (ELEV.z0 + ELEV.z1) / 2, Math.PI / 2, 0.1], tower: [1, -27.8, 3.5, Math.PI, 0.1], well: [1, -31.6, 6.8, Math.PI, 0.25],
   hall2: [2, 0, -3, 0, 0.12], hall2front: [2, 6, -30, 0.2, 0.15], stage: [2, 0, -36, 0, 0.12],
-  hall3: [3, 0, -14, 0, -0.1], hall4: [4, 0, -2, 0, -0.18], rake: [4, 24, -8, 0.64, 0.05], hallback: [2, 0, -34, Math.PI, 0.75], foyer2: [2, -33.6, 6, -Math.PI / 2, 0],
+  hall3: [3, 0, -14, 0, -0.1], hall4: [4, 0, -2, 0, -0.18], rake: [4, 24, -8, 0.64, 0.05], hallback: [2, 0, -34, Math.PI, 0.75], foyer2: [2, ELEV_SPOT.x, ELEV_SPOT.z, -Math.PI / 2, 0],
   side: [1, 52, -16, Math.PI / 2 - 0.25, 0.55], upview: [2, 10, -20, -0.3, 0.55],
 };
 const m = location.hash.match(/spot=(\w+)/);
@@ -1962,49 +2162,70 @@ if (location.hash.includes('selftest')) {
   const R = [];
   const check = (name, ok, got) => R.push(`${ok ? 'PASS' : 'FAIL'} ${name} ${JSON.stringify(got)}`);
   check('시작 위치에 설 수 있음', canStand(1, START.x, START.z), [START.x, START.z]);
-  let p = walk(1, 0, 41.5, 0, -1);
-  check('거리→정문→로비→그레이스홀 무대 앞에서 멈춤', near(p[1], GRACE.Z0 + 4.6 + 0.3), p);
-  p = walk(1, 10, 0, 0, -1);
-  check('로비 북쪽 벽에 막힘', near(p[1], LOBBY_N + 0.3), p);
-  p = walk(1, -33.5, 0, 0, -1);
-  check('서점 옆 통로로 걸어가면 끝에 사무국', near(p[1], CORR.z0 + 0.3) && placeName() === '1층 · 사무국 가는 길', [p, placeName()]);
-  check('로비에 기둥 없이 넓음 (로비 한가운데를 막힘 없이 지나감)', walk(1, -30, -6, 1, 0)[0] > 35, walk(1, -30, -6, 1, 0));
+  let p = walk(1, GRACE.cx - 4, 41.5, 0, -1);
+  check('거리→정문→로비→그레이스홀 문→무대 앞에서 멈춤', near(p[1], GRACE.z0 + 6 + 0.3), p);
+  p = walk(1, 0, 0, 0, -1);
+  check('로비 안쪽 벽(그레이스홀 문 아닌 곳)에 막힘', near(p[1], LOBBY_N + 0.3), p);
+  p = walk(1, -20, 0, 0, -1);
+  check('화장실 옆 통로로 걸어가면 끝에 사무국', near(p[1], CORR.z0 + 0.3) && placeName() === '1층 · 화장실 · 사무국 가는 길', [p, placeName()]);
+  p = walk(1, -20, -37, -1, 0);
+  check('통로 끝에서 서쪽 출구까지', p[0] < -35.5, p);
+  p = walk(1, 34, -5, 0, -1);
+  check('그레이스홀 동쪽 통로 끝 비상계단 문까지', near(p[1], ECORR.z0 + 0.3), p);
+  check('로비에 기둥 없이 넓음 (서점 앞에서 동쪽 벽까지 막힘 없음)', walk(1, -28, -5, 1, 0)[0] > 35, walk(1, -28, -5, 1, 0));
   const mv = (dx, dz, k) => { for (let i = 0; i < k; i++) tryMove(dx, dz); };
   const fy = () => +floorY(player.lv, player.x, player.z).toFixed(2);
-  setPlayer(1, -14, 6.6, 0, 0); mv(-0.1, 0, 200); const land = [player.lv, +player.x.toFixed(2), fy()];
-  mv(0, -0.1, 60); mv(0.1, 0, 150); const up = [player.lv, +player.x.toFixed(2), fy()];
-  check('서쪽 ㄷ자 계단: 1번 계단 올라 쉼터(3.5m)에서 오른쪽으로 꺾어 2층 로비', land[0] === 1 && land[1] < -26 && land[2] === 3.5 && up[0] === 2 && up[1] > -13 && up[2] === 7, [land, up]);
-  setPlayer(2, -10, 3.5, 0, 0); mv(-0.1, 0, 200); const land2 = [player.lv, fy()];
-  mv(0, 0.1, 60); mv(0.1, 0, 120); const down = [player.lv, +player.x.toFixed(2), fy()];
-  check('2층에서 계단으로 내려가면 쉼터 거쳐 1층 로비', land2[0] === 1 && land2[1] === 3.5 && down[0] === 1 && down[1] > -16 && down[2] === 0, [land2, down]);
-  setPlayer(1, 14, 6.6, 0, 0); mv(0.1, 0, 200); const landE = [player.lv, +player.x.toFixed(2), fy()];
-  mv(0, -0.1, 60); mv(-0.1, 0, 150); const upE = [player.lv, +player.x.toFixed(2), fy()];
-  check('동쪽에도 마주보는 계단 (2층 출구가 서로 마주봄)', landE[2] === 3.5 && landE[1] > 26 && upE[0] === 2 && upE[1] < 13 && upE[2] === 7, [landE, upE]);
-  p = walk(2, -20, 8, 0, -1); const p1 = walk(1, -20, 9.5, 0, -1); const p0 = walk(1, -20, -5, 0, 1);
-  check('계단 둘레에 막힘 (2층 난간·1층 계단 옆·창가와는 타일 한 칸 떨어짐)', near(p[1], 5.45) && near(p1[1], 8.35) && near(p0[1], 2.05) && player.lv === 1, [p, p1, p0]);
+  // ㄷ자 계단: 창가에서 안쪽으로 오르고 쉼터에서 꺾어 가게 위로 창가 쪽 2층에 도착
+  setPlayer(1, -15.05, 9.5, 0, 0); mv(0, -0.1, 100); const land = [player.lv, +player.z.toFixed(2), fy()];
+  mv(-0.1, 0, 40); mv(0, 0.1, 120); const up = [player.lv, +player.z.toFixed(2), fy()];
+  check('서쪽 ㄷ자 계단: 창가에서 올라 쉼터(3.5m)에서 꺾어 오륜카페 위로 → 2층 창가', land[0] === 1 && land[2] === 3.5 && up[0] === 2 && up[1] > 9 && up[2] === 7, [land, up]);
+  setPlayer(2, -17.95, 9.5, 0, 0); mv(0, -0.1, 120); const land2 = [player.lv, fy()];
+  mv(0.1, 0, 40); mv(0, 0.1, 120); const down = [player.lv, +player.z.toFixed(2), fy()];
+  check('2층 창가에서 계단으로 내려가면 쉼터 거쳐 1층 창가', land2[0] === 1 && land2[1] === 3.5 && down[0] === 1 && down[1] > 9 && down[2] === 0, [land2, down]);
+  setPlayer(1, 15.05, 9.5, 0, 0); mv(0, -0.1, 100); const landE = [player.lv, fy()];
+  mv(0.1, 0, 40); mv(0, 0.1, 120); const upE = [player.lv, +player.z.toFixed(2), fy()];
+  check('동쪽도 대칭: 토비아스커피 위로 올라 2층 창가', landE[1] === 3.5 && upE[0] === 2 && upE[1] > 9 && upE[2] === 7, [landE, upE]);
+  p = walk(2, -18, 0, 0, 1); const p1 = walk(1, -12, 5, -1, 0); const p0 = walk(1, -16, -5, 0, 1);
+  check('계단 둘레에 막힘 (2층 난간·1층 계단 옆·쉼터 끝)', near(p[1], 1.05) && near(p1[0], -13.35) && near(p0[1], -1.95) && player.lv === 1, [p, p1, p0]);
+  // 엘리베이터 옆 계단실: 엘리베이터 앞 → 왼쪽(창가) 문1 → 오른쪽 문2 → ㄷ자로 10층까지
+  const go = (tx, tz) => { for (let i = 0; i < 400 && (Math.abs(player.x - tx) > 0.06 || Math.abs(player.z - tz) > 0.06); i++) tryMove(Math.sign(tx - player.x) * Math.min(0.1, Math.abs(tx - player.x)), Math.sign(tz - player.z) * Math.min(0.1, Math.abs(tz - player.z))); };
+  const upOne = () => { go(-31.6, 12.6); go(-34.6, 12.6); go(-34.6, 6.8); go(-31.6, 6.8); };
+  const downOne = () => { go(-34.6, 6.8); go(-34.6, 12.6); go(-31.6, 12.6); go(-31.6, 6.8); };
+  setPlayer(1, -27.8, 3.5, 0, 0); go(-27.8, 6.8); go(-31.6, 6.8);
+  const w1 = [player.sf, fy(), inWell(player.x, player.z)];
+  upOne(); const w2 = [player.sf, player.lv, fy()];
+  go(-29.5, 6.8); go(-27.8, 6.8); go(-27.8, 4); const out2 = [player.lv, fy(), inWell(player.x, player.z), +player.z.toFixed(2)];
+  check('계단실: 엘리베이터 앞에서 문 두 개 지나 계단, 한 층 오르면 2층 로비로 나감', w1[0] === 1 && w1[1] === 0 && w1[2] && w2[0] === 2 && w2[1] === 2 && w2[2] === 7 && out2[0] === 2 && out2[1] === 7 && !out2[2] && out2[3] < 5, [w1, w2, out2]);
+  go(-27.8, 6.8); go(-31.6, 6.8); for (let k = 2; k < TOP_FLOOR; k++) upOne();
+  const w10 = [player.sf, fy()];
+  go(-31.6, 12.6); const stuckUp = player.z < 7.7;
+  go(-31.6, 6.8); go(-28, 6.8); const stuckOut = player.x < -30.3;
+  for (let k = TOP_FLOOR; k > 1; k--) downOne();
+  go(-29.5, 6.8); go(-27.8, 6.8); go(-27.8, 4); const out1 = [player.lv, fy(), inWell(player.x, player.z)];
+  check('계단실로 10층까지 (위로는 끝, 5~10층 문은 닫힘), 다시 1층으로 내려와 로비', w10[0] === TOP_FLOOR && w10[1] === FLOOR_Y(TOP_FLOOR) && stuckUp && stuckOut && out1[0] === 1 && out1[1] === 0 && !out1[2], [w10, stuckUp, stuckOut, out1]);
   p = walk(2, -12, 6, 0, -1);
   check('2층 로비에서 비전홀 왼쪽 문으로 들어갈 수 있음', p[1] < -5, p);
   p = walk(1, 10, 5, 0, 1);
   check('로비 정면 유리벽에 막힘', near(p[1], 9.7), p);
   p = walk(1, 0, -6, -1, 0, 600);
-  check('로비 서쪽 벽에 막힘', p[0] <= -35 && p[0] > -36, p);
+  check('로비 서쪽은 오륜서점 앞에서 멈춤', near(p[0], BOOK.x1 + 0.3), p);
   p = walk(2, -12, 6, 0, -1);
   check('2층 로비→비전홀→강단 앞에서 멈춤', near(p[1], -36.8), p);
   p = walk(2, 0, 6, 0, -1);
-  check('2층 홀 벽(문 아닌 곳)에 막힘', near(p[1], 2.3), p);
+  check('2층 홀 벽(문 아닌 곳)에 막힘 · 로비 깊이 16m', near(p[1], HZ + 0.3), p);
   // 3층 문 → 좌석 사이 통로로 올라가 → 계단식 좌석을 내려와 → 앞 유리 난간
-  { const ux = -Math.sin(VOM.th), uz = -Math.cos(VOM.th); setPlayer(3, 22 + 4 * Math.tan(VOM.th), 6, 0, 0); let topY = 0, sawLv4 = false;
+  { const ux = -Math.sin(VOM.th), uz = -Math.cos(VOM.th); setPlayer(3, 22 + (6 - HZ) * Math.tan(VOM.th), 6, 0, 0); let topY = 0, sawLv4 = false;
     for (let i = 0; i < 500; i++) { tryMove(ux * 0.1, uz * 0.1); topY = Math.max(topY, floorY(player.lv, player.x, player.z)); if (player.lv === 4) sawLv4 = true; }
     const d3 = hallPolar(player.x, player.z)[0];
     check('3층 문→통로로 올라가 좌석 사이로 나와서 앞 유리 난간까지', d3 > RIN3 && d3 < RIN3 + 0.8 && player.lv === 3 && sawLv4 && topY > 14.7, [+d3.toFixed(2), player.lv, +topY.toFixed(2)]); }
   p = walk(4, 12, 6, 0, -1);
-  const d4 = hallPolar(p[0], p[1])[0], y4 = [floorY(4, 12, 1), floorY(player.lv, p[0], p[1])];
+  const d4 = hallPolar(p[0], p[1])[0], y4 = [floorY(4, 12, HZ - 1), floorY(player.lv, p[0], p[1])];
   check('4층 문은 맨 뒤 높은 곳(17m)으로 들어가고, 앞으로 내려오면 3층 앞줄(12m)', near(y4[0], 17, 0.01) && near(y4[1], 12, 0.01) && d4 < RIN3 + 0.8 && player.lv === 3, [p, y4, player.lv]);
-  p = walk(4, 14, 1, 1, 0);
+  p = walk(4, 14, HZ - 1, 1, 0);
   check('4층 뒤 통로에서 3층 통로 쪽으로 옆으로는 못 들어감', p[0] < 20.5, p);
   const rowY = [seats[3][0].y, seats[4][seats[4].length - 1].y];
-  check('3·4층 좌석이 뒤로 갈수록 높아짐 (앞 12.3m → 뒤 17m)', rowY[0] < 12.5 && rowY[1] > 16.9, rowY);
-  check('좌석 수', seats[1].length === 320 && seats[2].length > 1500 && seats[3].length > 800 && seats[4].length > 400, [seats[1].length, seats[2].length, seats[3].length, seats[4].length]);
+  check('3·4층 좌석이 뒤로 갈수록 높아짐 (앞 12.5m → 뒤 17m)', rowY[0] < 12.6 && rowY[1] > 16.9, rowY);
+  check('좌석 수', seats[1].length > 1500 && seats[2].length > 1500 && seats[3].length > 400 && seats[4].length > 400, [seats[1].length, seats[2].length, seats[3].length, seats[4].length]);
   const s = seats[2][500]; setPlayer(2, s.x + 0.2, s.z, 0, 0); nearSeat = findNearSeat(); toggleSit();
   check('좌석에 앉기', player.seat === s && near(player.yaw, s.yaw, 0.001), [player.seat && player.seat.x, s.x]);
   standUp(); check('일어나기', player.seat === null && canStand(2, player.x, player.z), [player.x, player.z]);
@@ -2019,18 +2240,18 @@ if (location.hash.includes('selftest')) {
   check('3인칭 카메라가 그레이스홀 천장을 뚫지 않음', camera.position.y < 6.4, +camera.position.y.toFixed(2));
   setPlayer(1, 33, -3, Math.PI / 2, 0); updateCamera(0.016);
   check('3인칭 카메라가 로비 동쪽 벽을 뚫지 않음', camera.position.x < 36, +camera.position.x.toFixed(2));
-  setPlayer(2, 0, -10, 0, 0); updateCamera(0.016);
+  setPlayer(2, 0, -20, 0, 0); updateCamera(0.016);
   check('넓은 곳에서는 카메라가 정해진 거리', Math.abs(camera.position.distanceTo(camTgt) - cam.dist) < 0.01, +camera.position.distanceTo(camTgt).toFixed(2));
   setView(1); updateCamera(0.016);
   check('1인칭으로 바꾸면 캐릭터 숨김', ch.g.visible === false, null);
   setView(3);
   const runDest = (n = 900) => { for (let i = 0; i < n && dest; i++) followDest(0.016); };
-  setPlayer(1, 0, 0, 0, 0); walkTo(5, -10); runDest();
-  check('바닥 누르면 그 자리까지 걸어감', near(player.x, 5, 0.2) && near(player.z, -10, 0.2) && !dest, [+player.x.toFixed(2), +player.z.toFixed(2)]);
-  const gs = seats[1][123]; setPlayer(1, 0, -10, 0, 0); walkTo(gs.x + 0.1, gs.z); runDest();
+  setPlayer(1, 0, 0, 0, 0); walkTo(5, -6); runDest();
+  check('바닥 누르면 그 자리까지 걸어감', near(player.x, 5, 0.2) && near(player.z, -6, 0.2) && !dest, [+player.x.toFixed(2), +player.z.toFixed(2)]);
+  const gs = seats[1][123]; setPlayer(1, GRACE.cx, -12, 0, 0); walkTo(gs.x + 0.1, gs.z); runDest();
   check('의자를 누르면 걸어가서 앉음', player.seat === gs, [gs.x, gs.z]);
   standUp();
-  setPlayer(1, 10, 0, 0, 0); walkTo(10, -25); runDest();
+  setPlayer(1, 0, 0, 0, 0); walkTo(0, -25); runDest();
   check('벽 너머를 누르면 벽 앞에서 멈춤', near(player.z, LOBBY_N + 0.3) && !dest, [+player.x.toFixed(2), +player.z.toFixed(2)]);
   const saved = { ...look };
   applyLook({ ...DEFAULT_LOOK, hair: 3, acc: 2, top: 3, nick: '새벽기도' });
