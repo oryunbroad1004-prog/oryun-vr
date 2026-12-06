@@ -124,6 +124,13 @@
   .sw.on{box-shadow:0 0 0 2px var(--navy)}
   .opt{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--ink)}
   .opt.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .pf{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:12px}
+  .pf small{font-weight:400;color:var(--muted);font-size:12px}
+  .pf input,.pf textarea{font:inherit;font-weight:500;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+  .pf textarea{min-height:96px;resize:vertical;line-height:1.5}
+  .pf input:focus-visible,.pf textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  #prCount{align-self:flex-end;font-weight:500;color:var(--muted);font-size:12px}
+  #prMsg{font-size:13px;color:#c62828;margin:-4px 0 10px;min-height:1em}
   @media (max-width:600px){
     #dress{top:auto;left:0;right:0;bottom:0;width:auto;max-height:52vh;border-radius:18px 18px 0 0;
       padding-left:max(16px, env(safe-area-inset-left));padding-right:max(16px, env(safe-area-inset-right));
@@ -157,6 +164,7 @@
 </div>
 <div id="actions">
   <button id="btnElev" class="act light">엘리베이터 타기</button>
+  <button id="btnPray" class="act light">기도제목 적기</button>
   <button id="btnSermon" class="act light">설교 영상 보기</button>
   <button id="btnLed" class="act light">전광판 만지기</button>
   <button id="btnSit" class="act">앉기</button>
@@ -235,6 +243,24 @@
   </div>
 </div>
 
+<div id="prayForm" class="overlay hidden">
+  <div class="card">
+    <div class="sub">PRAYER REQUEST</div>
+    <h2>기도제목 나누기</h2>
+    <p style="font-size:14px">적어 주신 기도제목은 그레이스홀 전광판에 10초씩 차례로 나와요. 함께 기도할게요.</p>
+    <label class="pf" for="prName">이름 <small>비워 두면 ‘익명’으로 나와요. 전광판에는 성만 보여요 (예: 김○○).</small>
+      <input id="prName" maxlength="10" autocomplete="off" placeholder="예: 김은혜"></label>
+    <label class="pf" for="prText">기도제목 <small>다른 사람이 함께 읽어요. 연락처 같은 개인 정보는 적지 말아 주세요.</small>
+      <textarea id="prText" maxlength="120" placeholder="예: 수술을 앞둔 어머니의 회복을 위해 기도해 주세요"></textarea>
+      <span id="prCount">0 / 120</span></label>
+    <div id="prMsg" role="status"></div>
+    <div class="row2">
+      <button class="ghost" data-close="prayForm">닫기</button>
+      <button id="prSend" class="primary" style="flex:1;width:auto">접수하기</button>
+    </div>
+  </div>
+</div>
+
 <div id="elev" class="overlay hidden">
   <div class="card">
     <h2 id="elevTitle">어느 층으로 갈까요?</h2>
@@ -289,6 +315,8 @@ const ELEV = { x0: -36, x1: -28.6, z0: -1.6, z1: 5.35 };      // 엘리베이터
 const BOOK = { x0: -36, x1: -28.6, z0: LOBBY_N, z1: -2.1 };   // 오륜서점
 const CAFE = { x0: -25.6, x1: -18.2, z0: 5.8, z1: 10 };       // 오륜카페
 const TOBI = { x0: 26.3, x1: 36, z0: 0.9, z1: 10 };           // 토비아스커피
+// 기도제목 접수처: 정문으로 들어와서 왼쪽 (서쪽 계단과 정문 사이). 테이블은 정문 쪽(동쪽)을 봄
+const PRAYDESK = { x0: -11, x1: -10.2, z0: 5.0, z1: 8.6, board: -12.3 };
 // 엘리베이터 옆 계단실: 엘리베이터 앞에서 왼쪽(창가 쪽)으로 문1 → 오른쪽으로 돌아 문2 → ㄷ자로 10층까지
 const TOWER = { x0: -36, x1: -26.3, z0: 5.8, z1: 13.3, vx: -30.2, vz1: 9.5, d1: [-28.6, -27.0], d2: [6.0, 7.6] };
 const WELL = { x0: -35.8, x1: -30.4, z0: 6.0, z1: 13.1, zN: 7.6, zS: 11.5, dv0: -33.3, dv1: -32.9 };
@@ -515,19 +543,94 @@ T.warm = canvasTex(64, 256, (g, w, h) => {
   gr.addColorStop(0, '#f6c47c'); gr.addColorStop(.45, '#b87b3e'); gr.addColorStop(1, '#3a2414');
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
 });
-// 그레이스홀 무대 뒤 흰 커튼
-T.curtain = canvasTex(512, 256, (g, w, h) => {
-  for (let x = 0; x < w; x++) { const v = 232 + Math.sin(x / 9) * 14 + Math.sin(x / 3.1) * 4; g.fillStyle = `rgb(${v},${v},${v - 4})`; g.fillRect(x, 0, 1, h); }
-});
-// 그레이스홀 양옆 화면
-T.graceScreen = canvasTex(1024, 576, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f6efe1'); gr.addColorStop(1, '#e2d2b4');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#8a6a3a'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `600 40px ${FONT}`; g.fillText('GRACE HALL', w / 2, h * .32);
-  g.font = `800 92px ${FONT}`; g.fillStyle = '#5b4426'; g.fillText('그레이스홀', w / 2, h * .5);
-  g.font = `500 34px ${FONT}`; g.fillStyle = '#7b6545'; g.fillText('평일에는 누구나 머물러 기도할 수 있어요', w / 2, h * .7);
-});
+/* ── 그레이스홀 기도제목 전광판: 10초마다 다음 기도제목 ── */
+const PRAYER_SCREEN = { w: 20, h: 5, y: 3.55, secs: 10, fade: 0.7 };
+const PRAYER_KEY = 'oryun-prayers-v1';
+// 처음부터 보이는 공동 기도제목 (접수된 기도제목이 있으면 그 뒤에 함께 돌아감)
+const PRAYER_SAMPLES = [
+  '나라와 민족, 그리고 다음 세대가 믿음 안에서 자라도록',
+  '몸과 마음이 아픈 이들이 회복되고 위로받도록',
+  '오륜교회 모든 가정에 하나님의 평안이 가득하도록',
+  '선교지에서 복음을 전하는 선교사님들의 건강과 사역을 위해',
+].map(text => ({ name: '', text, common: true }));
+const prayer = { canvas: null, tex: null, mesh: null, list: [], idx: 0, at: 0, drawnA: -1 };
+function maskName(n) {
+  n = String(n || '').trim().replace(/\s+/g, '');
+  return n ? [...n][0] + '○○' : '익명';
+}
+function loadPrayers() {
+  let mine = [];
+  try { mine = JSON.parse(localStorage.getItem(PRAYER_KEY)) || []; } catch (e) { }
+  return Array.isArray(mine) ? mine.filter(p => p && typeof p.text === 'string') : [];
+}
+function savePrayers(mine) { try { localStorage.setItem(PRAYER_KEY, JSON.stringify(mine.slice(-50))); } catch (e) { } }
+function prayerList() { return [...loadPrayers().reverse(), ...PRAYER_SAMPLES]; }
+// 한 줄에 들어가지 않으면 줄 바꿈 (띄어쓰기가 있으면 그 자리에서)
+function wrapPrayer(g, text, maxW) {
+  const lines = []; let cur = '';
+  for (const ch of text) {
+    const t = cur + ch;
+    if (g.measureText(t).width > maxW && cur) {
+      const sp = cur.lastIndexOf(' ');
+      if (sp > cur.length * 0.55) { lines.push(cur.slice(0, sp)); cur = cur.slice(sp + 1) + ch; }
+      else { lines.push(cur); cur = ch; }
+    } else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function drawPrayer(a) {
+  const g = prayer.canvas.getContext('2d'), w = prayer.canvas.width, h = prayer.canvas.height;
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1d2436'); bg.addColorStop(1, '#0f131d');
+  g.globalAlpha = 1; g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const glow = g.createRadialGradient(w / 2, h * .5, 20, w / 2, h * .5, w * .45);
+  glow.addColorStop(0, 'rgba(226,191,114,.16)'); glow.addColorStop(1, 'rgba(226,191,114,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  g.textBaseline = 'middle';
+  g.fillStyle = '#e2bf72'; g.font = `700 46px ${FONT}`; g.textAlign = 'left'; g.fillText('함께 드리는 기도제목', 70, 62);
+  const p = prayer.list[prayer.idx];
+  g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `600 40px ${FONT}`;
+  g.fillText(`${prayer.idx + 1} / ${prayer.list.length}`, w - 70, 62);
+  g.fillStyle = 'rgba(226,191,114,.45)'; g.fillRect(70, 104, w - 140, 3);
+  if (!p) return;
+  g.globalAlpha = a;
+  // 글자 크기: 가운데 칸(높이 300px)에 다 들어가는 가장 큰 크기
+  let size = 150, lines = [];
+  for (; size > 56; size -= 4) { g.font = `700 ${size}px ${FONT}`; lines = wrapPrayer(g, p.text, w - 260); if (lines.length * size * 1.28 <= 300) break; }
+  const lh = size * 1.28, mid = 275 - (lines.length - 1) * lh / 2;
+  g.fillStyle = '#fbf7ee'; g.textAlign = 'center';
+  lines.forEach((l, i) => g.fillText(l, w / 2, mid + i * lh));
+  g.font = `600 46px ${FONT}`; g.fillStyle = '#e2bf72'; g.textAlign = 'right';
+  g.fillText(p.common ? '오륜교회 공동 기도제목' : `${maskName(p.name)} 님의 기도제목`, w - 80, h - 50);
+  g.globalAlpha = 1;
+}
+function initPrayerScreen() {
+  prayer.canvas = document.createElement('canvas'); prayer.canvas.width = 2048; prayer.canvas.height = 512;
+  prayer.tex = new THREE.CanvasTexture(prayer.canvas); prayer.tex.colorSpace = THREE.SRGBColorSpace;
+  prayer.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  prayer.list = prayerList(); prayer.idx = 0; prayer.at = performance.now(); prayer.drawnA = -1;
+  updatePrayerScreen();
+}
+// 매 프레임: 10초가 지나면 다음 기도제목, 바뀐 직후엔 글자가 천천히 나타남
+function updatePrayerScreen(now = performance.now()) {
+  if (!prayer.canvas) return;
+  if (now - prayer.at >= PRAYER_SCREEN.secs * 1000) {
+    prayer.list = prayerList();
+    prayer.idx = (prayer.idx + 1) % Math.max(1, prayer.list.length); prayer.at = now; prayer.drawnA = -1;
+  }
+  const a = Math.min(1, Math.max(0, (now - prayer.at) / (PRAYER_SCREEN.fade * 1000)));
+  if (a === prayer.drawnA) return;
+  drawPrayer(a); prayer.drawnA = a; prayer.tex.needsUpdate = true;
+}
+// 접수: 이 기기에 저장하고 곧바로 전광판에 띄움
+function addPrayer(name, text) {
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  name = String(name || '').trim().slice(0, 10);
+  if (text.length < 2) return false;
+  const mine = loadPrayers(); mine.push({ name, text, at: Date.now() }); savePrayers(mine);
+  prayer.list = prayerList(); prayer.idx = 0; prayer.at = performance.now(); prayer.drawnA = -1;
+  return true;
+}
 // 세계지도 조형물
 T.worldmap = canvasTex(1024, 600, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#3b4d60'); gr.addColorStop(1, '#1f2c3a');
@@ -857,6 +960,22 @@ function buildLobby() {
   box(-14, -2, 0, 1.05, N + 2.2, N + 3.2, woodM); box(-14.1, -1.9, 1.05, 1.12, N + 2.1, N + 3.3, L(0xf8f6f1));
   sign('안내', 1.6, 0.5, -8, 1.9, N + 3.22, 'pz', { bg: '#17345c', size: 300 });
   solid(1, -14, -2, N + 2.2, N + 3.2);
+  // 기도제목 접수처 (정문으로 들어와 왼쪽): 나무 테이블 + 뒤에 세운 안내판 + 기도함·카드
+  {
+    const D = PRAYDESK, cz = (D.z0 + D.z1) / 2, cream = L(0xf8f6f1);
+    box(D.x0, D.x1, 0, 1.0, D.z0, D.z1, woodM); box(D.x0 - .08, D.x1 + .08, 1.0, 1.07, D.z0 - .08, D.z1 + .08, cream);
+    sign('기도제목 접수처', 3.0, 0.42, D.x1 + 0.01, 0.62, cz, 'px', { bg: '#f8f6f1', fg: '#5a3d2b', border: '#d9b25a', size: 280 });
+    box(D.board, D.board + 0.15, 0, 3.1, cz - 1.6, cz + 1.6, woodM);
+    sign(['기도제목 접수처', 'PRAYER REQUEST'], 3.0, 1.05, D.board + 0.17, 2.45, cz, 'px', { bg: '#2a2018', fg: '#e7d3a6', sizes: [200, 80] });
+    sign(['함께 기도할게요', '적어 주신 기도제목은 그레이스홀 전광판에 나와요'], 3.0, 0.75, D.board + 0.17, 1.45, cz, 'px', { bg: '#f8f6f1', fg: '#3b3226', sizes: [150, 64] });
+    box(D.x0 + .1, D.x1 - .1, 1.07, 1.45, cz - 1.25, cz - 0.7, L(0x6b4a2e));          // 기도함
+    plane(0.06, 0.32, B(0x111111), (D.x0 + D.x1) / 2, 1.455, cz - 0.975, 'up');
+    sign('기도함', 0.5, 0.16, D.x1 - 0.09, 1.3, cz - 0.975, 'px', { bg: '#6b4a2e', fg: '#f3e2bd', size: 300 });
+    box(D.x0 + .2, D.x1 - .15, 1.07, 1.1, cz + 0.2, cz + 0.6, L(0xffffff));            // 기도 카드
+    box(D.x0 + .2, D.x1 - .15, 1.07, 1.095, cz + 0.75, cz + 1.15, L(0xf3e9d2));
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 12), L(0x2c4a3a)); cup.position.set(D.x0 + .4, 1.14, cz + 1.4); scene.add(cup);
+    solid(1, D.x0, D.x1, D.z0, D.z1); solid(1, D.board, D.board + 0.15, cz - 1.6, cz + 1.6);
+  }
   // 동쪽 벽의 비상계단 문 (닫힘)
   plane(1.6, 2.4, L(0x8f969e), 35.97, 1.2, -5, 'nx'); sign('비상계단', 1.8, 0.45, 35.96, 2.75, -5, 'nx', { bg: '#1f7a3a', size: 300 });
 
@@ -930,15 +1049,14 @@ function buildGraceHall() {
   const woodM = L(0x9a6a40);
   box(CX - 14, CX + 14, 0, 0.8, Z0, Z0 + 5, woodM);
   box(CX - 11, CX + 11, 0, 0.4, Z0 + 5, SF, woodM);
-  plane(14, 5.2, L(0xffffff, { map: T.curtain }), CX, 3.4, Z0 + 0.05, 'pz');
   // 하얀 설교대와 금색 십자가
   box(CX - 0.8, CX + 0.8, 0.8, 2.0, Z0 + 3.2, Z0 + 3.9, L(0xf4f1ea));
   box(CX - 0.05, CX + 0.05, 1.05, 1.85, Z0 + 3.92, Z0 + 3.94, gold); box(CX - 0.28, CX + 0.28, 1.55, 1.63, Z0 + 3.92, Z0 + 3.94, gold);
-  // 양옆 화면
-  for (const x of [CX - 11, CX + 11]) {
-    box(x - 2.4, x + 2.4, 2.3, 5.1, Z0 + .02, Z0 + .2, L(0x222222));
-    plane(4.6, 2.6, B(0xffffff, { map: T.graceScreen }), x, 3.7, Z0 + 0.22, 'pz');
-  }
+  // 큰 전광판 (20m × 5m): 기도제목이 10초마다 넘어감
+  const P = PRAYER_SCREEN;
+  box(CX - P.w / 2 - .25, CX + P.w / 2 + .25, P.y - P.h / 2 - .2, P.y + P.h / 2 + .2, Z0 + .02, Z0 + .2, L(0x1a1a1a));
+  initPrayerScreen();
+  prayer.mesh = plane(P.w, P.h, B(0xffffff, { map: prayer.tex, fog: false }), CX, P.y, Z0 + 0.22, 'pz');
   // 좌석: 가운데·양옆 통로를 두고 줄줄이
   const list = [];
   for (let z = SF + 2.8; z <= Z1 - 2.2 + 1e-6; z += 1.0) {
@@ -1637,7 +1755,7 @@ function hintText() {
 
 addEventListener('keydown', e => {
   if (!started) return;
-  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   keys[e.code] = true;
   if (e.code === 'KeyE') toggleSit();
   if (e.code === 'KeyV') setView(cam.mode === 3 ? 1 : 3);
@@ -1750,7 +1868,7 @@ const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT;
 function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
-function closeAll() { ['help', 'elev', 'linkCard'].forEach(id => $(id).classList.add('hidden')); }
+function closeAll() { ['help', 'elev', 'linkCard', 'prayForm'].forEach(id => $(id).classList.add('hidden')); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 
 function placeName() {
@@ -1762,6 +1880,7 @@ function placeName() {
     if (z < LOBBY_N && x > ECORR.x0 - 0.5) return '1층 · 동쪽 통로';
     if (z < LOBBY_N) return '1층 · 그레이스홀';
     if (x > TOBI.x0 && z > TOBI.z0) return '1층 · 토비아스커피';
+    if (nearPrayDesk()) return '1층 · 기도제목 접수처';
     return '1층 · 로비';
   }
   if (z > HZ) return lv === 2 ? '2층 · 로비 · 안내데스크' : `${lv}층 · 로비`;
@@ -2042,6 +2161,22 @@ $('btnMute').onclick = () => {
 
 $('btnFloors').onclick = () => openFloors(false);
 $('btnElev').onclick = () => openFloors(true);
+/* 기도제목 접수처 */
+function nearPrayDesk() {
+  const D = PRAYDESK;
+  return player.lv === 1 && !player.seat && player.x > D.x1 && player.x < D.x1 + 3.2 && player.z > D.z0 - 0.6 && player.z < D.z1 + 0.6;
+}
+function openPrayForm() {
+  closeAll(); $('prMsg').textContent = ''; $('prayForm').classList.remove('hidden');
+  setTimeout(() => $('prText').focus(), 50);
+}
+$('btnPray').onclick = openPrayForm;
+$('prText').addEventListener('input', () => { $('prCount').textContent = `${$('prText').value.length} / 120`; });
+$('prSend').onclick = () => {
+  if (!addPrayer($('prName').value, $('prText').value)) { $('prMsg').textContent = '기도제목을 두 글자 이상 적어 주세요.'; $('prText').focus(); return; }
+  $('prText').value = ''; $('prCount').textContent = '0 / 120'; $('prayForm').classList.add('hidden');
+  toast('기도제목이 접수되었어요. 그레이스홀 전광판에 나와요.', 3600);
+};
 $('btnHelp').onclick = () => $('help').classList.remove('hidden');
 $('btnOutside').onclick = () => { closeAll(); fadeTo(() => { standUp(true); setPlayer(START.lv, START.x, START.z, START.yaw, START.pitch, START.elev); toast('오륜교회 앞 · 강동대로'); }); };
 
@@ -2111,6 +2246,7 @@ function loop() {
       sitBtn.classList.toggle('show', !!(player.seat || nearSeat));
       const nearElev = !player.seat && !inWell(player.x, player.z) && player.x > ELEV.x1 && player.x < ELEV.x1 + 3.5 && player.z > ELEV.z0 && player.z < ELEV.z1;
       elevBtn.classList.toggle('show', nearElev);
+      $('btnPray').classList.toggle('show', nearPrayDesk());
       placeEl.textContent = placeName();
       updateMusic();
       updateSermon();
@@ -2119,6 +2255,7 @@ function loop() {
   }
   else animateCharacter(dt, false, false);
   updateCamera(dt);
+  updatePrayerScreen();
   if (!EMBED) { updateLed(); ledMesh.material.color.setScalar(0.9 + 0.1 * Math.sin(performance.now() / 1600)); }
   if (marker.visible) { marker.material.opacity = Math.max(0, marker.material.opacity - dt * (dest ? 0.4 : 2)); marker.rotation.z += dt; if (marker.material.opacity <= 0) marker.visible = false; }
   renderer.render(scene, camera);
@@ -2142,7 +2279,7 @@ if (lm) liveOverride = { ...SERVICES[3], phase: lm[1] === 'on' ? 'live' : 'soon'
 /* 확인용 바로가기: 주소 끝에 #spot=hall2 등 */
 const SPOTS = {
   out: [1, START.x, START.z, START.yaw, START.pitch, START.elev],
-  lobby: [1, 0, 7, 0, 0.05], grace: [1, GRACE.cx, -14, 0, 0.02], gracefront: [1, GRACE.cx + 5, GRACE.z0 + 9, 0.1, 0.05],
+  lobby: [1, 0, 7, 0, 0.05], grace: [1, GRACE.cx, -14, 0, 0.02], praydesk: [1, -7.6, 6.8, Math.PI / 2, 0.1], prayscreen: [1, GRACE.cx, -24, 0, 0.12], gracefront: [1, GRACE.cx + 5, GRACE.z0 + 9, 0.1, 0.05],
   stairs: [1, 5, 8.6, -Math.PI / 2, 0.15], stairs2: [1, 0, -8, Math.PI, 0.2], stairsW: [1, -5, -5, 2.06, 0.3], office: [1, (CORR.x0 + CORR.x1) / 2, -12, 0, 0.05], books: [1, -22, -6, Math.PI / 2, 0.05],
   elev: [1, ELEV.x1 + 4, (ELEV.z0 + ELEV.z1) / 2, Math.PI / 2, 0.1], tower: [1, -27.8, 3.5, Math.PI, 0.1], well: [1, -31.6, 6.8, Math.PI, 0.25],
   hall2: [2, 0, -3, 0, 0.12], hall2front: [2, 6, -30, 0.2, 0.15], stage: [2, 0, -36, 0, 0.12],
@@ -2301,6 +2438,28 @@ if (location.hash.includes('selftest')) {
   let audioOk = true; try { initAudio(); for (let i = 0; i < 5; i++) { audio.next = audio.ctx.currentTime; scheduleMusic(); } } catch (err) { audioOk = String(err); }
   check('음악 연주 코드 실행', audioOk === true && !!audio.ctx, audioOk);
   check('찬송가 4곡', HYMNS.length === 4 && HYMNS.every(h => h.notes.every(n => n.length === 2 && n[1] > 0)), HYMNS.map(h => h.notes.length));
+  // 기도제목: 큰 전광판, 10초마다 넘어감, 접수하면 바로 나옴, 입구 왼쪽 접수처
+  {
+    const gp = prayer.mesh.geometry.parameters, mp = prayer.mesh.position;
+    check('그레이스홀 기도제목 전광판이 커짐 (20m × 5m, 무대 벽)', gp.width === 20 && gp.height === 5 && near(mp.x, GRACE.cx, 0.01) && mp.z < GRACE.z0 + 1 && mp.y + gp.height / 2 < 6.4, [gp.width, gp.height, +mp.y.toFixed(2)]);
+    const saved = localStorage.getItem(PRAYER_KEY); localStorage.removeItem(PRAYER_KEY);
+    prayer.list = prayerList(); prayer.idx = 0; const t0 = performance.now(); prayer.at = t0;
+    updatePrayerScreen(t0 + 9900); const i9 = prayer.idx;
+    updatePrayerScreen(t0 + 10000); const i10 = prayer.idx;
+    updatePrayerScreen(t0 + 20000); const i20 = prayer.idx;
+    check('기도제목이 10초마다 다음으로 넘어감', i9 === 0 && i10 === 1 && i20 === 2, [i9, i10, i20]);
+    const ok = addPrayer('김은혜', '  시험용   기도제목입니다 '), bad = addPrayer('', ' ');
+    const first = prayer.list[prayer.idx];
+    check('접수하면 바로 전광판에 나오고 이름은 성만 보임', ok && !bad && first.text === '시험용 기도제목입니다' && maskName(first.name) === '김○○' && maskName('') === '익명', [first, maskName(first.name)]);
+    if (saved === null) localStorage.removeItem(PRAYER_KEY); else localStorage.setItem(PRAYER_KEY, saved);
+    prayer.list = prayerList(); prayer.idx = 0;
+    setPlayer(...SPOTS.praydesk); const atDesk = nearPrayDesk() && placeName() === '1층 · 기도제목 접수처';
+    p = walk(1, -7.6, 6.8, -1, 0);
+    const blocked = near(p[0], PRAYDESK.x1 + 0.3);
+    setPlayer(1, 0, 9, 0, 0); const leftSide = PRAYDESK.x1 < 0;
+    openPrayForm(); const formOpen = !$('prayForm').classList.contains('hidden'); closeAll();
+    check('정문으로 들어와 왼쪽에 기도제목 접수처 (테이블에 막힘, 접수 창 열림)', atDesk && blocked && leftSide && formOpen, [atDesk, p, formOpen]);
+  }
   const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = R.join('\n'); document.body.appendChild(pre);
 }
 loop();
