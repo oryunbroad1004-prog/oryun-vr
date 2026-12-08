@@ -2980,7 +2980,7 @@ function drawLedSlide(i) {
     const lines = wrapText(g, SERMONS[i - 1], w * 0.84), lh = 132, y0 = h * .48 - (lines.length - 1) * lh / 2;
     lines.forEach((ln, k) => g.fillText(ln, w / 2, y0 + k * lh));
     g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `500 36px ${FONT}`;
-    g.fillText('설교 영상은 화면 아래 ‘설교 영상 보기’를 눌러 오륜 TV에서 볼 수 있어요', w / 2, h * .84);
+    g.fillText(EMBED ? '화면 아래 ‘7부 설교 띄우기’를 누르면 이 전광판에서 설교 영상이 나와요' : '설교 영상은 화면 아래 ‘설교 영상 보기’를 눌러 오륜 TV에서 볼 수 있어요', w / 2, h * .84);
   }
   T.led.needsUpdate = true;
 }
@@ -2997,6 +2997,7 @@ const SERMON_LIST = 'PLp8m_tfOmrEOYqTFV_T49JSBWrKaDT8Yg';
 const LIVE_CH = 'UCCATFGVyXoa361VN6lELz3w';   // 오륜교회 oryunchurch 유튜브 채널
 let liveFailed = false;
 const LED_W = 32, LED_H = 12.2, LED_PX = 1600, LED_PH = Math.round(LED_PX * LED_H / LED_W);
+const ledSlideMat = ledMesh.material; let ledHoleMat = null;   // 말씀 화면(그림) / 영상이 비쳐 보이는 구멍
 let css = null, cssScene = null, ledBox = null, ledFrame = null, ledMode = '', ledStarted = false, ledVol = -1, ledTick = 0;
 if (EMBED) {
   css = new CSS3DRenderer(); css.setSize(innerWidth, innerHeight); css.domElement.id = 'css3d';
@@ -3006,7 +3007,7 @@ if (EMBED) {
   ledBox.style.cssText = `width:${LED_PX}px;height:${LED_PH}px;background:#000;overflow:hidden;position:relative`;
   const obj = new CSS3DObject(ledBox); obj.position.copy(ledMesh.position); obj.scale.setScalar(LED_W / LED_PX); cssScene.add(obj);
   // 3D 화면에서 전광판 자리를 투명하게 뚫어 뒤의 영상이 보이게 함 (앞에 있는 사람·좌석은 그대로 가림)
-  ledMesh.material = new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, fog: false });
+  ledHoleMat = new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, fog: false });   // 영상이 나올 때만 씀
 }
 function ytCmd(func, args = []) {
   if (!ledFrame) return;
@@ -3014,7 +3015,9 @@ function ytCmd(func, args = []) {
 }
 function setLedMode(mode, ls) {
   if (!EMBED || mode === ledMode) return;
-  ledMode = mode; ledVol = -1; ledBox.textContent = '';
+  ledMode = mode; ledVol = -1; ledBox.textContent = ''; ledFrame = null;
+  if (mode === 'slides') { ledMesh.material = ledSlideMat; ledSlide = -1; return; }   // 유튜브 설교 재생목록은 광고가 나와서 쓰지 않음 → 말씀·설교 제목 화면
+  ledMesh.material = ledHoleMat;
   const f = document.createElement('iframe');
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.setAttribute('allowfullscreen', ''); f.title = mode === 'vod' ? '주일 설교 영상' : '오륜 TV 생방송';
@@ -3055,7 +3058,7 @@ function playLocal(i) {
   Lc.idx = (i + Lc.files.length) % Lc.files.length;
   if (Lc.url) URL.revokeObjectURL(Lc.url);
   Lc.url = URL.createObjectURL(Lc.files[Lc.idx]);
-  ledMode = 'local'; ledVol = -1; ledBox.textContent = ''; ledFrame = null;
+  ledMode = 'local'; ledVol = -1; ledBox.textContent = ''; ledFrame = null; ledMesh.material = ledHoleMat;
   const v = document.createElement('video'); v.src = Lc.url; v.autoplay = true; v.muted = true; v.playsInline = true;
   v.style.cssText = 'width:100%;height:100%;display:block;object-fit:contain;background:#000';
   v.onended = () => playLocal(Lc.idx + 1);
@@ -3073,7 +3076,7 @@ function updateLedVideo() {
   if (!ledLocal.files.length) {
     const ls = liveNow();
     if (!ls) liveFailed = false;
-    setLedMode(ls && !liveFailed ? 'live' : 'vod', ls);
+    setLedMode(ls && !liveFailed ? 'live' : 'slides', ls);
   }
   // 소리: 비전홀 안(2~4층)은 크게, 2층 로비 문 근처는 작게 새어 나옴, 그 밖은 꺼짐.
   // 들어가면 2.5초쯤 걸려 천천히 커지고(페이드 인), 나오면 천천히 작아짐(페이드 아웃)
@@ -4482,7 +4485,7 @@ async function loadSermonDir(ask) {
 }
 ledIdb().then(h => { ledDir.handle = h; });
 $('btnLedFile').onclick = async () => {
-  if (ledLocal.files.length) { stopLocal(); toast('전광판을 유튜브 설교로 돌려놓았어요'); return; }
+  if (ledLocal.files.length) { stopLocal(); toast('설교 영상을 멈추고 말씀 화면으로 돌려놓았어요'); return; }
   if (!('showDirectoryPicker' in window)) { $('ledFileIn').click(); return; }
   if (ledDir.handle && await loadSermonDir(true)) return;
   try { const h = await showDirectoryPicker({ id: 'oryun-sermon', mode: 'read' }); ledDir.handle = h; ledIdb(h); await loadSermonDir(true); } catch (e) { }
@@ -4846,7 +4849,7 @@ function updateSermon() {
     if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
     if (inHall && !ledLocal.files.length && ledDir.handle && !ledDir.tried) { ledDir.tried = true; loadSermonDir(false); }   // 허락돼 있으면 들어오자마자 7부 설교
-    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '유튜브 설교로 돌아가기' : ledDir.handle ? '7부 설교 띄우기' : '7부 설교 폴더 연결';
+    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '설교 영상 멈추기' : ledDir.handle ? '7부 설교 띄우기' : '7부 설교 폴더 연결';
     if (fb.textContent !== fl) fb.textContent = fl;
     fb.classList.toggle('show', !dressing && inHall);
     return;
@@ -5089,7 +5092,7 @@ function loop() {
   updateFloorVis();
   updateCamera(dt);
   updatePrayerScreen();
-  if (!EMBED) { updateLed(); ledMesh.material.color.setScalar(0.9 + 0.1 * Math.sin(performance.now() / 1600)); }
+  if (!EMBED || ledMode === 'slides' || !ledStarted) { updateLed(); ledSlideMat.color.setScalar(0.9 + 0.1 * Math.sin(performance.now() / 1600)); }
   if (marker.visible) { marker.material.opacity = Math.max(0, marker.material.opacity - dt * (dest ? 0.4 : 2)); marker.rotation.z += dt; if (marker.material.opacity <= 0) marker.visible = false; }
   renderer.render(scene, camera);
   if (css) css.render(cssScene, camera);
@@ -5477,11 +5480,11 @@ if (location.hash.includes('selftest')) {
   check('버튼: 비전홀 O · 1층 X · 생방송 30분 전엔 1층에도 빨간 버튼', sv && !s1 && s1l, [sv, s1, s1l]);
   if (EMBED) {
     ledStarted = true; liveOverride = false; updateLedVideo();
-    const vodOk = ledMode === 'vod' && /youtube\.com\/embed\/videoseries\?list=PLp8m/.test(ledFrame.src) && ledMesh.material.opacity === 0;
+    const vodOk = ledMode === 'slides' && !ledFrame && !ledBox.querySelector('iframe') && ledMesh.material === ledSlideMat;
     liveOverride = { ...SERVICES[3], phase: 'live', left: -5 }; updateLedVideo();
-    const liveOk = ledMode === 'live' && /youtube\.com\/embed\/live_stream\?channel=UCCATFGV/.test(ledFrame.src);
+    const liveOk = ledMode === 'live' && /youtube\.com\/embed\/live_stream\?channel=UCCATFGV/.test(ledFrame.src) && ledMesh.material === ledHoleMat;
     liveOverride = null; ledMode = ''; updateLedVideo();
-    check('전광판 영상: 평소 유튜브 설교 · 예배 시간엔 생방송', vodOk && liveOk, [vodOk, liveOk]);
+    check('전광판: 평소 말씀 화면(광고 나오는 유튜브 재생목록 안 씀) · 예배 시간엔 생방송', vodOk && liveOk, [vodOk, liveOk]);
     const hBefore = ledHover;
     setLedHover(true); const hOn = getComputedStyle(cv).pointerEvents;
     setLedHover(false); const hOff = getComputedStyle(cv).pointerEvents;
