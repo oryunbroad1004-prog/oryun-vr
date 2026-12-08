@@ -1583,7 +1583,7 @@ const ELEV_SPOT = { x: ELEV.x1 + 1.6, z: (ELEV.z0 + ELEV.z1) / 2, yaw: -Math.PI 
 function buildStairs() {
   const S = STAIR, { zN, zM1, zM2, zS, cz0, cz1, run: RUN, land, h, y1: Y1, y2: Y2, top: TOP } = S;
   // 영상: 검은 화강석 디딤판에 분홍 미끄럼 방지 줄, 유리 난간과 스테인리스 손잡이
-  const stepM = L(0x2a2a2e), noseM = L(0xd98c9a), railM = L(0xb9c0c7), wallM = stepM, underM = stepM;   // 계단 덩어리는 옆면·아랫면까지 모두 까만 돌색
+  const stepM = L(0x2a2a2e), noseM = L(0xd98c9a), railM = L(0xb9c0c7), creamM = L(0xefe9df), lightM = L(0xe9e4da);
   const glassM = B(0xcfe3ee, { transparent: true, opacity: .28, depthWrite: false });
   const piece = (geo, m, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; scene.add(o); };
   for (const s of STAIRS) {
@@ -1591,20 +1591,23 @@ function buildStairs() {
     const bx = (u0, u1, y0, y1, z0, z1, m) => { const [a, b] = sx(u0, u1); box(a, b, y0, y1, z0, z1, m); };
     const sol = (lv, u0, u1, z0, z1) => { const [a, b] = sx(u0, u1); solid(lv, a, b, z0, z1); };
     const nose = (u0, u1, y, z0, z1) => bx(u0, u1, y - 0.015, y + 0.004, z0, z1, noseM);   // 디딤판 앞 끝 분홍 줄
+    // 토비아스커피 쪽(오른쪽) 계단은 옆면·아랫면까지 꽉 찬 까만 덩어리(벽처럼), 엘리베이터 쪽(왼쪽)은 층참이 얇은 판이고 아래가 비어 있음
+    const blk = s.dir > 0, wallM = blk ? stepM : creamM, underM = blk ? stepM : lightM, base = y => blk ? 0 : y - 0.3;
     // 1번 계단: 안쪽 띠, 아래 입구(u 0)에서 층참 쪽으로 14칸, 바닥까지 꽉 참
     const t1 = RUN / S.n1;
     for (let i = 0; i < S.n1; i++) { const u = i * t1, y = (i + 1) * h; bx(u, u + t1, 0, y, zN, zM1, stepM); nose(u, u + 0.05, y, zN, zM1); }
     // 층참 1 (안쪽), 왼쪽으로 꺾어 4칸, 층참 2 (창 쪽)
-    bx(RUN, RUN + land, 0, Y1, zN, cz0, stepM);
+    bx(RUN, RUN + land, base(Y1), Y1, zN, cz0, stepM);
     const tc = (cz1 - cz0) / S.nc;
-    for (let j = 0; j < S.nc; j++) { const z = cz0 + j * tc, y = Y1 + (j + 1) * h; bx(RUN, RUN + land, 0, y, z, z + tc, stepM); nose(RUN, RUN + land, y, z, z + 0.05); }
-    bx(RUN, RUN + land, 0, Y2, cz1, zS, stepM);
+    for (let j = 0; j < S.nc; j++) { const z = cz0 + j * tc, y = Y1 + (j + 1) * h; bx(RUN, RUN + land, base(y), y, z, z + tc, stepM); nose(RUN, RUN + land, y, z, z + 0.05); }
+    bx(RUN, RUN + land, base(Y2), Y2, cz1, zS, stepM);
+    if (blk) { bx(-0.15, 0, 0, TOP + 1.0, zS, 9.95, stepM); solid(1, ...sx(-0.15, 0), zS, 9.95); }   // 정문 들어가 바로 오른쪽: 계단 끝에서 창까지 까만 벽
     // 정문 쪽(창가 통로 쪽) 면은 1층 바닥부터 2층 난간 높이까지 통유리 (기둥 없음)
     { const [a, b] = sx(-0.15, RUN + land); piece(new THREE.BoxGeometry(b - a, TOP + 1.0, 0.03), glassM, (a + b) / 2, (TOP + 1.0) / 2, zS + 0.06);
       bx(-0.15, RUN + land, TOP + 0.97, TOP + 1.03, zS + 0.02, zS + 0.1, railM); }
     // 3번 계단: 창가 띠, 층참 2에서 아래 입구 쪽으로 13칸 올라 2층 (아래는 비어 있음)
     const t3 = RUN / S.n3;
-    for (let k = 0; k < S.n3; k++) { const u1 = RUN - k * t3, u0 = u1 - t3, y = Y2 + (k + 1) * h; bx(u0, u1, 0, y, zM2, zS, stepM); nose(u1 - 0.05, u1, y, zM2, zS); }
+    for (let k = 0; k < S.n3; k++) { const u1 = RUN - k * t3, u0 = u1 - t3, y = Y2 + (k + 1) * h; bx(u0, u1, base(y), y, zM2, zS, stepM); nose(u1 - 0.05, u1, y, zM2, zS); }
     bx(0, RUN, 0, Y1, zM1, zM2, wallM);                // 두 계단 사이 벽
     // 3번 계단 아랫면 (비스듬한 판)
     const slope = (u0, u1, ya, yb) => { const x0 = X(u0), x1 = X(u1); return [Math.hypot(x1 - x0, yb - ya), Math.atan2(yb - ya, x1 - x0), (x0 + x1) / 2, (ya + yb) / 2]; };
@@ -3931,8 +3934,8 @@ if (location.hash.includes('selftest')) {
   check('왼쪽 큰 계단도 좌우 대칭 (입구가 정문 유리문 바로 옆)', landW[0] === 1 && landW[1] < -11.2 && landW[2] === r2(STAIR.y1) && turnW === r2(STAIR.y2) && upW[0] === 2 && upW[1] > -4.0 && upW[2] === 7 && STAIRS.length === 2, [landW, turnW, upW]);
   const lane = STAIR.zS + 0.5, cw = walk(1, 0, lane, -1, 0), ce = walk(1, 0, lane, 1, 0);
   const tobiShut = walk(1, 20, -3, 0, 1)[1] < TOBI_WALL.z - 0.4;
-  check('계단과 정문 창 사이 창가 통로가 시원하게 뚫림: 왼쪽으로 걸어가면 정면 끝 벽에 오륜카페테리아, 오른쪽은 간식 코너에서 벽으로 끝남. 토비아스커피는 벽으로 막힌 독립 가게',
-    near(cw[0], CAFE.x1 + 0.3, 0.12) && near(ce[0], TOBI_WALL.x - 0.45, 0.12) && tobiShut, [cw, ce, tobiShut]);
+  check('왼쪽 창가 통로는 시원하게 뚫려 정면 끝 벽에 오륜카페테리아. 오른쪽(토비아스커피 쪽)은 들어가자마자 까만 벽으로 막힌 독립 공간',
+    near(cw[0], CAFE.x1 + 0.3, 0.12) && near(ce[0], STAIRS[1].xB - 0.45, 0.12) && tobiShut, [cw, ce, tobiShut]);
   const p0 = walk(1, 8, -5, 0, 1), p2 = walk(2, 8, -3, 0, 1);
   check('계단 둘레 막힘 (폭 2.8m, 2층은 계단 자리 전체가 뚫림)', near(p0[1], STAIR.zN - 0.45) && near(p2[1], STAIR.zN - 0.3) && near(STAIR.zM1 - STAIR.zN, 2.8, 0.01), [p0, p2]);
   // 3층: 정문 쪽 복도 없음(에벤에셀홀이 창까지), 비전홀 벽을 따라 1인 기도실 9개
