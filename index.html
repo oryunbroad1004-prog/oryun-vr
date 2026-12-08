@@ -198,6 +198,7 @@
   <button id="btnSermon" class="act light">설교 영상 보기</button>
   <button id="btnLed" class="act light">전광판 만지기</button>
   <button id="btnFT" class="act">자유투 하기</button>
+  <button id="btnDesk" class="act">직원에게 말 걸기</button>
   <button id="btnSit" class="act">앉기</button>
 </div>
 <div id="info"><div class="h" id="infoTag"></div><div class="t" id="infoTitle"></div><div class="v" id="infoBody"></div></div>
@@ -304,6 +305,21 @@
   </div>
 </div>
 
+<div id="deskCard" class="overlay hidden">
+  <div class="card">
+    <div class="sub">사무국 · 무엇이든 물어보세요</div>
+    <h2 id="deskSay" style="line-height:1.5"></h2>
+    <div id="deskBtns" class="opts" style="margin-bottom:12px"></div>
+    <div id="deskForm" hidden>
+      <label class="pf" for="sgText">건의사항 <small>교회에 바라는 점, 불편했던 점, 좋은 생각 무엇이든 적어 주세요.</small>
+        <textarea id="sgText" maxlength="500" placeholder="예: 주차 안내가 더 잘 보였으면 좋겠어요"></textarea></label>
+      <label class="pf" for="sgName">이름 <small>적지 않아도 돼요.</small><input id="sgName" maxlength="10" autocomplete="off"></label>
+      <div class="row2"><button class="ghost" id="sgBack">돌아가기</button><button id="sgSend" class="primary" style="flex:1;width:auto">보내기</button></div>
+    </div>
+    <button class="primary" data-close="deskCard" style="margin-top:10px">닫기</button>
+  </div>
+</div>
+
 <div id="elev" class="overlay hidden">
   <div class="card">
     <h2 id="elevTitle">어느 층으로 갈까요?</h2>
@@ -356,6 +372,7 @@ GRACE.cx = (GRACE.x0 + GRACE.x1) / 2;
 const CORR = { x0: -23.4, x1: -16.7, z0: -39.3, zT: -35.1 };  // 화장실 옆 → 사무국 통로 (zT 북쪽은 서쪽 출구로 꺾임)
 const WC = { x0: -36, x1: -23.4, z0: -35.1, z1: LOBBY_N };    // 화장실 (남·장애인·여)
 const OFFICE = { x0: -36, x1: -17.4, z0: -50, z1: -39.3 };    // 사무국
+const OFFICE_DOOR = { x: (-23.4 + -16.7) / 2 };                 // 통로 한가운데 정면 (꺾지 않고 직진)
 const ECORR = { x0: 31.6, x1: 36, z0: -39.7 };                // 그레이스홀 동쪽 통로 (북쪽 끝 비상계단)
 const ELEV = { x0: -36, x1: -28.6, z0: -1.6, z1: 5.35 };      // 엘리베이터 (문은 동쪽을 봄, 1~4층 같은 자리)
 const BOOK = { x0: -36, x1: -28.6, z0: LOBBY_N, z1: -2.1 };   // 오륜서점
@@ -1118,13 +1135,24 @@ function buildLobby() {
   // 통로 끝: 서쪽 출구, 북쪽 사무국 문
   plane(2.4, 2.8, B(0xcfe3f2, { transparent: true, opacity: .6 }), -35.97, 1.4, (C.zT + OFFICE.z1) / 2, 'px');
   sign('출구', 1.4, 0.45, -35.96, 3.15, (C.zT + OFFICE.z1) / 2, 'px', { bg: '#1f7a3a', size: 300 });
-  texPlane(T.cream, 1.5, 1.5, -36, C.x1, y, ctop, OFFICE.z1 + 0.02, 'pz');
-  plane(2.4, 2.8, woodM, -27, 1.4, OFFICE.z1 + 0.04, 'pz');
-  plane(0.12, 0.12, B(0xd9b25a), -26.1, 1.3, OFFICE.z1 + 0.06, 'pz');
-  sign('사무국', 2.6, 0.55, -27, 3.15, OFFICE.z1 + 0.05, 'pz', { bg: '#17345c', size: 300 });
+  // 사무국: 통로를 쭉 직진하면 정면에 유리 양문 (영상처럼 OVC 띠가 붙은 유리문)
+  const OD = { x0: OFFICE_DOOR.x - 1.2, x1: OFFICE_DOOR.x + 1.2 };
+  texPlane(T.cream, 1.5, 1.5, -36, OD.x0, y, ctop, OFFICE.z1 + 0.02, 'pz');
+  texPlane(T.cream, 1.5, 1.5, OD.x1, C.x1, y, ctop, OFFICE.z1 + 0.02, 'pz');
+  box(OD.x0, OD.x1, 2.7, ctop, OFFICE.z1 - 0.1, OFFICE.z1 + 0.02, wallM);
+  const ovc = canvasTex(256, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#5fb8e8'); gr.addColorStop(.5, '#9fd8a8'); gr.addColorStop(1, '#f2d36b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#1f4f8f'; g.font = `800 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('OVC', w / 2, h / 2); });
+  for (const s of [-1, 1]) {
+    const dx = OFFICE_DOOR.x + s * 0.6;
+    plane(1.15, 2.65, B(0xcfe3f2, { transparent: true, opacity: .35, depthWrite: false }), dx + s * 0.7, 1.33, OFFICE.z1 + 0.01, 'pz');   // 열린 문짝 (옆으로 밀림)
+    plane(1.1, 0.28, B(0xffffff, { map: ovc }), dx + s * 0.7, 1.4, OFFICE.z1 + 0.02, 'pz');
+  }
+  sign('사무국', 2.6, 0.55, OFFICE_DOOR.x, 3.15, OFFICE.z1 + 0.05, 'pz', { bg: '#17345c', size: 300 });
+  sign(['건의사항 · 무엇이든 물어보세요'], 3.4, 0.42, OFFICE_DOOR.x, 2.95 - 0.5 - 0.05, OFFICE.z1 + 0.06, 'pz', { bg: '#d9b25a', fg: '#17345c', sizes: [170] });
+  buildOfficeDesk();
   sign(['오륜교회 소식', '행복한 교회 · 건강한 교회'], 3.2, 1.6, C.x1 - 0.04, 1.8, N - 16, 'nx', { bg: '#f8f6f1', fg: '#17345c', border: '#d9b25a', sizes: [150, 90] });
   region(1, C.x0, C.x1, C.z0, N + 1);
   region(1, -36, C.x1, OFFICE.z1, C.zT);
+  region(1, OFFICE_DOOR.x - 1.2, OFFICE_DOOR.x + 1.2, OFFICE.z1 - 1, OFFICE.z1 + 1);   // 사무국 문
 
   // ── 그레이스홀 동쪽 통로 (북쪽 끝 비상계단, 옆길 출구) ──
   const E = ECORR;
@@ -1143,6 +1171,46 @@ function buildLobby() {
 /* =========================================================
    4. 1층: 그레이스홀 (평일 기도 공간) — 1층 안쪽 대부분
    ========================================================= */
+// 1층 사무국 안: 문 정면에 건의사항 창구 (친절한 직원은 캐릭터를 만든 뒤 initOfficeStaff에서 세움)
+const DESK = { x0: -25.5, x1: -17.9, z0: -45.6, z1: -44.6, staffX: -21.7, staffZ: -46.6 };
+function buildOfficeDesk() {
+  const O = OFFICE, top = 3.6, wood = L(0x9a6a3e), cream = L(0xf4efe6);
+  floorRect(T.marble, 4, O.x0, O.x1, O.z0, O.z1, 0.02, { color: 0xf3efe8 });
+  plane(O.x1 - O.x0, O.z1 - O.z0, glowL(0xf6f3ee, 0.5), (O.x0 + O.x1) / 2, top, (O.z0 + O.z1) / 2, 'down');
+  texPlane(T.cream, 1.5, 1.5, O.x0, O.x1, 0, top, O.z0 + 0.02, 'pz');
+  texPlane(T.cream, 1.5, 1.5, O.z0, O.z1, 0, top, O.x0 + 0.02, 'px');
+  texPlane(T.cream, 1.5, 1.5, O.z0, O.z1, 0, top, O.x1 - 0.02, 'nx');
+  texPlane(T.cream, 1.5, 1.5, O.x0, OFFICE_DOOR.x - 1.2, 0, top, O.z1 - 0.03, 'nz');
+  texPlane(T.cream, 1.5, 1.5, OFFICE_DOOR.x + 1.2, O.x1, 0, top, O.z1 - 0.03, 'nz');
+  for (let x = O.x0 + 3; x < O.x1; x += 5) plane(1.2, 1.2, glowL(0xffffff, 1), x, top - 0.02, (O.z0 + O.z1) / 2, 'down');
+  region(1, O.x0, O.x1, O.z0, O.z1);
+  // 창구: 나무 카운터, 위에 안내판
+  box(DESK.x0, DESK.x1, 0, 0.85, DESK.z0, DESK.z1, wood); box(DESK.x0 - 0.05, DESK.x1 + 0.05, 0.85, 0.91, DESK.z0 - 0.08, DESK.z1 + 0.12, cream);
+  solid(1, DESK.x0, DESK.x1, DESK.z0, DESK.z1); solid(1, DESK.x1, O.x1, DESK.z0, DESK.z1);
+  box(DESK.x0 + 0.8, O.x1, 0, 0.55, O.z0, DESK.z0, L(0xb59a7a));   // 창구 안쪽 단
+  box(DESK.x0, DESK.x0 + 0.8, 0, 0.85, O.z0, DESK.z0, wood); solid(1, DESK.x0, DESK.x0 + 0.8, O.z0, DESK.z0);
+  sign(['무엇이든 물어보세요', '건의사항 · 궁금한 것 · 안내'], 3.6, 0.72, (DESK.x0 + DESK.x1) / 2, 0.45, DESK.z1 + 0.01, 'pz', { bg: '#17345c', fg: '#ffffff', sizes: [190, 110] });
+  // 뒤쪽: 사무 책상과 모니터, 책장, 벽 간판
+  box(-24.8, -18.6, 0, 0.75, -49.2, -48.2, L(0xd9cbb4)); box(-23.3, -22.5, 0.75, 1.3, -48.95, -48.9, L(0x222226)); box(-20.2, -19.4, 0.75, 1.3, -48.95, -48.9, L(0x222226));
+  solid(1, -24.8, -18.6, -49.2, -48.2);
+  texPlane(shelfBooks(), 1.6, 2.1, -35.5, -28.5, 0, 2.1, O.z0 + 0.04, 'pz');
+  sign(['오륜교회 사무국', 'ORYUN CHURCH OFFICE'], 5.2, 1.0, -21.7, 2.75, O.z0 + 0.05, 'pz', { bg: '#efe9df', fg: '#17345c', sizes: [200, 100] });
+  // 기다리는 자리: 서쪽 벽 나무 벤치와 화분
+  for (const z of [-48.5, -44]) { box(O.x0 + 0.3, O.x0 + 0.9, 0, 0.45, z - 1.3, z + 1.3, wood); solid(1, O.x0 + 0.3, O.x0 + 0.9, z - 1.3, z + 1.3); }
+  for (const [px, pz] of [[-26.6, -40.2], [-18.2, -40.2]]) {
+    box(px - 0.22, px + 0.22, 0, 0.5, pz - 0.22, pz + 0.22, L(0xf2f2ee)); solid(1, px - 0.25, px + 0.25, pz - 0.25, pz + 0.25);
+    const lf = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), L(0x3f8a3a)); lf.position.set(px, 1.0, pz); lf.scale.set(1, 1.5, 1); scene.add(lf);
+  }
+}
+// 책장 무늬 (사무국)
+function shelfBooks() {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#7a5a3a'; g.fillRect(0, 0, w, h);
+    const cols = ['#2f5d9c', '#e8e4da', '#c0392b', '#4f7d4a', '#e0b33a', '#34495e'];
+    for (let r = 0; r < 5; r++) { const y0 = 12 + r * 100; g.fillStyle = '#4a321e'; g.fillRect(8, y0, w - 16, 88); for (let x = 12; x < w - 16;) { const bw = 14 + rnd() * 16, bh = 60 + rnd() * 24; g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.fillRect(x, y0 + 88 - bh, bw, bh); x += bw + 2; } }
+  });
+}
+
 function buildGraceHall() {
   const top = 6.4, X0 = GRACE.x0, X1 = GRACE.x1, Z0 = GRACE.z0, Z1 = GRACE.z1, CX = GRACE.cx, SF = Z0 + 6;   // SF: 무대 앞 끝
   floorRect(T.carpet, 1, X0, X1, Z0, Z1, 0.02, { color: 0x6b6461 });
@@ -2453,12 +2521,12 @@ function disposeTree(o) {
   });
 }
 // 고른 모습대로 몸을 새로 지음
-function buildCharacter(lk) {
-  for (const c of [...ch.body.children]) { ch.body.remove(c); disposeTree(c); }
+function buildCharacter(lk, C0 = ch) {
+  for (const c of [...C0.body.children]) { C0.body.remove(c); disposeTree(c); }
   const v = k => lookVal(lk, k);
   const [sx, sy, sz] = SHAPES[v('shape')], a = sx * CH_R, b = sy * CH_R, c = sz * CH_R, C = HIP + b * 0.93;
   const bodyCol = v('body'), pt = v('point'), oc = v('outfitColor'), hc = v('hairColor');
-  const root = ch.body, add = (o, name, parent = root) => { if (name) o.name = name; parent.add(o); return o; };
+  const root = C0.body, add = (o, name, parent = root) => { if (name) o.name = name; parent.add(o); return o; };
   const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
   const grp = (...kids) => { const g = new THREE.Group(); kids.forEach(k => g.add(k)); return g; };
   const FWD = new THREE.Vector3(0, 0, -1);
@@ -2481,20 +2549,20 @@ function buildCharacter(lk) {
   const bm = add(mesh(new THREE.SphereGeometry(CH_R, 44, 30), bodyMat, 0, C, 0), 'body'); bm.scale.set(sx, sy, sz);
   const ol = add(mesh(new THREE.SphereGeometry(CH_R, 32, 22), new THREE.MeshBasicMaterial({ color: mixHex(bodyCol, 0x000000, 0.55), side: THREE.BackSide }), 0, C, 0));
   ol.scale.set(sx * 1.025, sy * 1.02, sz * 1.025);
-  ch.bodyColor = bodyCol;
+  C0.bodyColor = bodyCol;
 
   // 다리 (짧고 통통) + 신발
   const legM = toon(bodyCol), shoeM = toon(v('shoe'));
   const leg = x => { const p = add(grp(), null); p.position.set(x, HIP, 0);
     p.add(mesh(new THREE.CapsuleGeometry(0.075, 0.06, 4, 10), legM, 0, -0.08, 0));
     const f = mesh(new THREE.SphereGeometry(0.1, 16, 12), shoeM, 0, -0.2, -0.04); f.scale.set(0.9, 0.55, 1.25); p.add(f); return p; };
-  ch.legL = leg(-0.16 * sx); ch.legR = leg(0.16 * sx);
+  C0.legL = leg(-0.16 * sx); C0.legR = leg(0.16 * sx);
   // 팔 (작은 몽당팔). 티셔츠·가운은 소매 색
   const sleeve = ['tee', 'robe'].includes(v('outfit')) ? toon(oc) : toon(bodyCol);
   const arm = s => { const p = add(grp(), null); p.position.set(s * a * 0.93, C - 0.1 * b, 0);
     p.add(mesh(new THREE.CapsuleGeometry(0.068, 0.12, 4, 10), sleeve, 0, -0.1, 0));
     p.add(mesh(new THREE.SphereGeometry(0.072, 12, 10), toon(bodyCol), 0, -0.19, 0)); return p; };
-  ch.armL = arm(-1); ch.armR = arm(1);
+  C0.armL = arm(-1); C0.armR = arm(1);
 
   // 얼굴
   const dark = toon(0x23202a), white = flat(0xffffff), EY = C + 0.06 * sy, EX = 0.15 * sx, MY = C - 0.05 * sy;
@@ -2513,7 +2581,7 @@ function buildCharacter(lk) {
   const eyesOf = (kL, kR, name) => { const g = add(grp(), name); g.userData.eyes = [];
     for (const [x, k] of [[-EX, kL], [EX, kR]]) { const e = stick(eyeOf(k), x, EY); g.add(e); g.userData.eyes.push(e); } return g; };
   const ek = v('eyes');
-  const F = ch.F = {};
+  const F = C0.F = {};
   F.eyeBase = ek === 'wink' ? eyesOf('round', 'smile', 'eyes:wink') : eyesOf(ek, ek, 'eyes:' + ek);
   F.eyeClosed = eyesOf('closed', 'closed', 'eyes:closed');
   F.eyeHappy = eyesOf('smile', 'smile', 'eyes:happy');
@@ -2627,7 +2695,7 @@ function buildCharacter(lk) {
       hatTop = ht === 'bunny' ? 0.42 : 0.18;
     } else if (ht === 'halo') {
       const h = mesh(new THREE.TorusGeometry(0.2, 0.024, 10, 36), new THREE.MeshLambertMaterial({ color: 0xffe08a, emissive: 0xffd36b, emissiveIntensity: 0.9 }), 0, top + 0.2, 0);
-      h.rotation.x = PI / 2; g.add(h); ch.floaty.push([h, h.position.y]); hatTop = 0.28;
+      h.rotation.x = PI / 2; g.add(h); C0.floaty.push([h, h.position.y]); hatTop = 0.28;
     }
   }
 
@@ -2685,14 +2753,14 @@ function buildCharacter(lk) {
     } else if (it === 'balloon') {
       const bl = mesh(new THREE.SphereGeometry(0.17, 18, 14), toon(pt), a + 0.22, C + 0.95, 0.05); bl.scale.y = 1.15; bl.name = 'item:balloon';
       const str = mesh(new THREE.CylinderGeometry(0.004, 0.004, 1.0, 4), toon(0xeeeeee), a + 0.18, C + 0.33, 0.04); str.rotation.z = 0.06;
-      add(bl); add(str); ch.floaty.push([bl, bl.position.y]);
+      add(bl); add(str); C0.floaty.push([bl, bl.position.y]);
     } else if (it === 'backpack') {
       const bp = mesh(new THREE.SphereGeometry(0.2, 18, 14), toon(pt), 0, C - 0.05, c + 0.06); bp.scale.set(1.15, 1.2, 0.6); bp.name = 'item:backpack'; add(bp);
       add(mesh(new THREE.SphereGeometry(0.1, 12, 10), toon(mixHex(pt, 0xffffff, 0.35)), 0, C - 0.12, c + 0.17)).scale.set(1.3, 0.8, 0.4);
     }
-    if (hand.children.length) ch.armR.add(hand);
+    if (hand.children.length) C0.armR.add(hand);
   }
-  ch.topY = top + hatTop;
+  C0.topY = top + hatTop;
 }
 function applyLook(lk) {
   ch.floaty = [];
@@ -2715,6 +2783,58 @@ const setExpr = (kind, secs) => { ch.expr = { kind, until: performance.now() / 1
 const ch = Object.assign(makeCharacter(), { yaw: START.yaw, phase: 0, speed: 0, jumpY: 0, vy: 0 });
 let look = loadLook();
 applyLook(look);
+
+/* 1층 사무국의 친절한 직원: 가까이 가면 웃으며 손을 흔듦 */
+const staff = makeCharacter();
+buildCharacter(lookFrom({ shape: '동글', body: '복숭아', eyes: '반짝', mouth: '방긋', cheek: '분홍', hair: '단발', hairColor: '갈색', face: '동그란 안경', outfit: '티셔츠', outfitColor: '남색', shoe: '검정' }), staff);
+staff.g.position.set(DESK.staffX, 0.55, DESK.staffZ);   // 창구 안쪽은 한 단 높음 (방문자와 눈높이를 맞춤) staff.g.rotation.y = 0;   // 캐릭터 앞면이 +z(문 쪽)를 보게
+{
+  const g2 = staff.tagC.getContext('2d'), W = 512, nm = '사무국 직원'; g2.font = `700 52px ${FONT}`;
+  const w = g2.measureText(nm).width + 64; g2.fillStyle = 'rgba(248,245,239,.95)'; g2.beginPath(); g2.roundRect((W - w) / 2, 18, w, 92, 46); g2.fill();
+  g2.fillStyle = '#17345c'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(nm, W / 2, 66);
+  staff.tagT.needsUpdate = true; staff.tag.scale.set(1.2, 0.3, 1); staff.tag.position.y = staff.topY + 0.3; staff.tag.visible = true;
+}
+const nearDesk = () => player.lv === 1 && !player.seat && player.x > DESK.x0 && player.x < DESK.x1 && player.z > DESK.z1 && player.z < DESK.z1 + 3;
+function animateStaff(t) {
+  const near = nearDesk(), F = staff.F;
+  staff.armR.rotation.set(0, 0, near ? 2.2 + Math.sin(t * 8) * 0.35 : 0.5);
+  staff.armL.rotation.set(0, 0, -0.5);
+  staff.body.scale.set(1, 1 + 0.02 * Math.sin(t * 2.2), 1);
+  for (const e of F.eyeBase.userData.eyes) e.scale.y = (t % 3.7) < 0.13 ? 0.12 : 1;
+  F.eyeBase.visible = !near; F.eyeHappy.visible = near; F.eyeClosed.visible = false;
+  F.mouthBase.visible = !near; F.mouthOpen.visible = near; F.mouthO.visible = false;
+}
+const DESK_HELLO = '안녕하세요! 오륜교회 사무국이에요. 건의사항이나 궁금한 것, 무엇이든 편하게 물어보세요.';
+const DESK_FAQ = [
+  ['예배 시간이 궁금해요', "예배 시간은 오륜교회 홈페이지의 '예배 시간 및 장소'에서 가장 정확하게 보실 수 있어요."],
+  ['처음 왔어요', '환영해요! 2층 안내데스크 옆 새가족 등록처로 가시면 친절히 안내해 드려요.'],
+  ['기도제목을 나누고 싶어요', '1층 정문으로 들어와 왼쪽에 기도제목 접수처가 있어요. 적어 주시면 그레이스홀 전광판에 함께 띄워요.'],
+  ['층마다 뭐가 있나요?', null],
+  ['사무국 연락처', '사무국 전화는 02-485-4004예요.'],
+];
+const SUGGEST_KEY = 'oryun-suggest-v1';
+function deskHome(say = DESK_HELLO) {
+  $('deskSay').textContent = say; $('deskForm').hidden = true; $('deskBtns').hidden = false;
+  const bx = $('deskBtns'); bx.innerHTML = '';
+  const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = label; b.onclick = fn; bx.appendChild(b); };
+  mk('건의사항 남기기', () => { $('deskSay').textContent = '어떤 점이든 편하게 적어 주세요. 꼼꼼히 읽어 볼게요.'; $('deskBtns').hidden = true; $('deskForm').hidden = false; setTimeout(() => $('sgText').focus(), 50); });
+  for (const [q, a] of DESK_FAQ) mk(q, () => { if (a) $('deskSay').textContent = a; else { closeAll(); openFloors(false); } });
+}
+function openDesk() { closeAll(); deskHome(); $('deskCard').classList.remove('hidden'); }
+function addSuggestion(name, text) {
+  text = String(text || '').trim().slice(0, 500); if (text.length < 2) return false;
+  let list = []; try { list = JSON.parse(localStorage.getItem(SUGGEST_KEY)) || []; } catch (e) { }
+  list.push({ name: String(name || '').trim().slice(0, 10), text, at: Date.now() });
+  try { localStorage.setItem(SUGGEST_KEY, JSON.stringify(list.slice(-100))); } catch (e) { }
+  return true;
+}
+document.getElementById('btnDesk').onclick = openDesk;
+document.getElementById('sgBack').onclick = () => deskHome();
+document.getElementById('sgSend').onclick = () => {
+  if (!addSuggestion($('sgName').value, $('sgText').value)) { $('deskSay').textContent = '건의사항을 두 글자 이상 적어 주세요.'; $('sgText').focus(); return; }
+  $('sgText').value = '';
+  deskHome('소중한 의견 고마워요! 잘 받아 두었어요. (지금은 이 기기에 저장되고, 교회로 바로 전달되는 방법은 정해지는 대로 연결돼요.)');
+};
 let dressing = null;   // 꾸미는 동안 원래 카메라 상태를 보관
 const cam = { mode: 3, elev: START.elev, dist: 4.6, cur: 4.6 };
 const ray = new THREE.Raycaster(), camDir = new THREE.Vector3(), camTgt = new THREE.Vector3();
@@ -2910,7 +3030,7 @@ const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT;
 function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
-function closeAll() { ['help', 'elev', 'linkCard', 'prayForm'].forEach(id => $(id).classList.add('hidden')); }
+function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard'].forEach(id => $(id).classList.add('hidden')); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 
 function placeName() {
@@ -2927,6 +3047,7 @@ function placeName() {
   }
   if (lv === 1) {
     if (z > 10.2 || x > 38.3) return '오륜교회 앞 · 강동대로';
+    if (z < OFFICE.z1 && x < OFFICE.x1) return nearDesk() ? '1층 · 사무국 · 건의사항 창구' : '1층 · 사무국';
     if (z < LOBBY_N && x < CORR.x1 + 0.5) return '1층 · 화장실 · 사무국 가는 길';
     if (z < LOBBY_N && x > ECORR.x0 - 0.5) return '1층 · 동쪽 통로';
     if (z < LOBBY_N) return '1층 · 그레이스홀';
@@ -3411,6 +3532,7 @@ function loop() {
       elevBtn.classList.toggle('show', nearElev);
       $('btnPray').classList.toggle('show', nearPrayDesk());
       $('btnFT').classList.toggle('show', nearFT() && !ft.on);
+      $('btnDesk').classList.toggle('show', nearDesk());
       updateInfo();
       placeEl.textContent = placeName();
       updateMusic();
@@ -3420,6 +3542,7 @@ function loop() {
   }
   else animateCharacter(dt, false, false);
   updateFT(dt);
+  if (player.lv === 1) animateStaff(performance.now() / 1000);
   updateFloorVis();
   updateCamera(dt);
   updatePrayerScreen();
@@ -3452,7 +3575,7 @@ const SPOTS = {
   hall2: [2, 0, -3, 0, 0.12], hall2front: [2, 6, -30, 0.2, 0.15], stage: [2, 0, -36, 0, 0.12],
   hall3: [3, 0, -14, 0, -0.1], hall4: [4, 0, -2, 0, -0.18], rake: [4, 24, -8, 0.64, 0.05], hallback: [2, 0, -34, Math.PI, 0.75], foyer2: [2, ELEV_SPOT.x, ELEV_SPOT.z, -Math.PI / 2, 0],
   side: [1, 52, -16, Math.PI / 2 - 0.25, 0.55], upview: [2, 10, -20, -0.3, 0.55],
-  snack: [1, -24, -4.5, 0, 0.2], newfam: [2, 23, 3, -Math.PI / 2, 0.2], ebenezer: [3, 0, 8.6, 0, 0.15], ebenin: [3, 0, 5.6, 0, 0.25], prayrooms: [3, 30, 1, -Math.PI / 2, 0.15], desks4: [4, 5, 6.5, Math.PI, 0.2],
+  desk: [1, -21.7, -42.6, 0, 0.12], officedoor: [1, OFFICE_DOOR.x, -30, 0, 0.1], snack: [1, -24, -4.5, 0, 0.2], newfam: [2, 23, 3, -Math.PI / 2, 0.2], ebenezer: [3, 0, 8.6, 0, 0.15], ebenin: [3, 0, 5.6, 0, 0.25], prayrooms: [3, 30, 1, -Math.PI / 2, 0.15], desks4: [4, 5, 6.5, Math.PI, 0.2],
   f5: [5, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dept: [5, -6, -10.5, 0, 0.12], fellowship: [5, 20, 6.5, 0, 0.3], class5: [5, 4, 0, Math.PI / 2, 0.25],
   f6: [6, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], story: [6, 0, -10.5, 0, 0.1], library: [6, -6, 5.5, 0, 0.25], cafe: [6, 22, 6, 0.3, 0.3],
   f7: [7, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], chapel: [7, 3, -10.5, -Math.PI / 2, 0.15], chapelin: [7, 10, -1, -Math.PI / 2, 0.2],
@@ -3482,7 +3605,15 @@ if (location.hash.includes('selftest')) {
   p = walk(1, 0, 0, 0, -1);
   check('로비 안쪽 벽(그레이스홀 문 아닌 곳)에 막힘', near(p[1], LOBBY_N + 0.3), p);
   p = walk(1, -20, 0, 0, -1);
-  check('화장실 옆 통로로 걸어가면 끝에 사무국', near(p[1], CORR.z0 + 0.3) && placeName() === '1층 · 화장실 · 사무국 가는 길', [p, placeName()]);
+  const officeName = placeName();
+  check('화장실 옆 통로를 쭉 직진하면 정면 문으로 사무국에 들어가 건의사항 창구 앞에서 멈춤', near(p[1], DESK.z1 + 0.3) && officeName === '1층 · 사무국 · 건의사항 창구', [p, officeName]);
+  { openDesk(); const hello = $('deskSay').textContent === DESK_HELLO && $('deskBtns').children.length === 6;
+    $('deskBtns').children[0].click(); const formOpen = !$('deskForm').hidden;
+    const saved = localStorage.getItem(SUGGEST_KEY); $('sgText').value = '시험용 건의사항입니다'; $('sgSend').click(); const got = /고마워요/.test($('deskSay').textContent) && JSON.parse(localStorage.getItem(SUGGEST_KEY)).slice(-1)[0].text === '시험용 건의사항입니다';
+    if (saved === null) localStorage.removeItem(SUGGEST_KEY); else localStorage.setItem(SUGGEST_KEY, saved);
+    $('deskBtns').children[5].click(); const faq = /02-485-4004/.test($('deskSay').textContent); closeAll();
+    animateStaff(1); const wave = staff.armR.rotation.z > 1.5 && staff.F.eyeHappy.visible;
+    check('사무국 직원: 가까이 가면 손 흔들고, 건의사항 받기·자주 묻는 질문 답하기', hello && formOpen && got && faq && wave, [hello, formOpen, got, faq, wave]); }
   p = walk(1, -20, -37, -1, 0);
   check('통로 끝에서 서쪽 출구까지', p[0] < -35.5, p);
   p = walk(1, 34, -5, 0, -1);
