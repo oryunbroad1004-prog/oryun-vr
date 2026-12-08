@@ -444,7 +444,7 @@ const BOOK = { x0: -36, x1: -28.6, z0: LOBBY_N, z1: -2.1 };   // 오륜서점
 const CAFE = { x0: -25.6, x1: -18.2, z0: 5.8, z1: 10 };       // 오륜카페
 const TOBI = { x0: 26.3, x1: 36, z0: 0.9, z1: 10 };           // 토비아스커피
 // 기도제목 접수처: 정문으로 들어와서 왼쪽 (서쪽 계단과 정문 사이). 테이블은 정문 쪽(동쪽)을 봄
-const PRAYDESK = { x0: -11, x1: -10.2, z0: 5.0, z1: 8.6, board: -12.3 };
+const PRAYDESK = { x0: -8.6, x1: -7.8, z0: 0.0, z1: 3.3, board: -9.6 };   // 안내판은 왼쪽 큰 계단 층참 바로 앞
 // 엘리베이터 옆 계단실: 엘리베이터 앞에서 왼쪽(창가 쪽)으로 문1 → 오른쪽으로 돌아 문2 → ㄷ자로 10층까지
 const TOWER = { x0: -36, x1: -26.3, z0: 5.8, z1: 13.3, vx: -30.2, vz1: 9.5, d1: [-28.6, -27.0], d2: [6.0, 7.6] };
 const WELL = { x0: -35.8, x1: -30.4, z0: 6.0, z1: 13.1, zN: 7.6, zS: 11.5, dv0: -33.3, dv1: -32.9 };
@@ -456,16 +456,19 @@ const STOP_FL = [0, 1, 2, 3, 4, 0, 5, 6, 7, 8, 9, 10];   // 0 = 문 없는 층�
 const TOP_STOP = STOP_Y.length - 1;
 const stopOf = lv => STOP_FL.indexOf(lv);
 
-// 1층 → 2층 큰 계단: 정문으로 들어와 바로 오른쪽(동쪽) 하나뿐 (영상 '1층에서2층' 0~22초, '1층' 4~17초)
+// 1층 → 2층 큰 계단: 정문 양옆에 하나씩 (오른쪽 계단은 영상 '1층에서2층' 0~22초, '1층' 4~17초로 확인, 왼쪽은 좌우 대칭)
 // 영상대로 두 번 왼쪽으로 꺾는 세 구간: 1번 계단 14칸 → 층참에서 왼쪽(창 쪽) 4칸 → 층참에서 다시 왼쪽 → 3번 계단 13칸 (모두 31칸)
-// 1번 계단은 안쪽 띠(z 2~4.8)에서 정문 쪽(서쪽)으로 오르고, 3번 계단은 창가 띠(z 5.2~8)에서 동쪽으로 올라 2층 창가에 닿음
-// (2층에 닿으면 오른쪽이 창, 앞이 안내데스크). 계단 폭 2.8m, 디딤판 약 0.3m. 계단 아래쪽 끝 동쪽 창가가 간식 코너.
+// 1번 계단은 안쪽 띠(z 3.85~6.65), 3번 계단은 정문 유리에 바로 붙은 창가 띠(z 7.05~9.85)
+// 계단 폭 2.8m, 디딤판 약 0.3m. 오른쪽 계단 바깥 끝 옆 창가가 간식 코너.
 // 2층 바닥은 계단 자리 전체가 뚫려 유리 난간으로 둘러짐
 // ⚠ 실제 1→2층 높이는 31칸 × 약 16cm ≈ 5m인데, 가상 공간의 2층은 7m (비전홀 전체가 이 높이에 맞춰져 있어 아직 그대로)
-const STAIR = { run: 4.2, land: 3.0, zN: 2.0, zM1: 4.8, zM2: 5.2, zS: 8.0, cz0: 4.4, cz1: 5.6, n1: 14, nc: 4, n3: 13, top: LEVEL_Y[2] };
+const STAIR = { run: 4.2, land: 3.0, zN: 3.85, zM1: 6.65, zM2: 7.05, zS: 9.85, cz0: 6.25, cz1: 7.45, n1: 14, nc: 4, n3: 13, top: LEVEL_Y[2] };
 STAIR.h = STAIR.top / (STAIR.n1 + STAIR.nc + STAIR.n3);
 STAIR.y1 = STAIR.n1 * STAIR.h; STAIR.y2 = (STAIR.n1 + STAIR.nc) * STAIR.h;   // 첫째·둘째 층참 높이
-const STAIRS = [{ xB: 17, dir: -1 }];                          // xB: 계단 아래 입구이자 2층 도착 쪽 끝(동쪽), dir: 1번 계단이 오르는 방향(서쪽)
+// 정문 양쪽에 하나씩, 좌우 대칭 (도면 기준. 영상은 오른쪽 계단으로 올라가며 찍음)
+// 계단 아래 입구가 정문 바로 옆이라 들어오자마자 계단이 보임. 1번 계단은 바깥쪽으로 오르고, 바깥 끝 층참에서 창 쪽으로 꺾어
+// 4칸, 다시 꺾어 창가를 따라 정문 쪽으로 올라 2층에 닿음
+const STAIRS = [{ xB: -9.8, dir: -1 }, { xB: 9.8, dir: 1 }];   // xB: 계단 아래 입구이자 2층 도착 쪽 끝(정문 쪽), dir: 1번 계단이 오르는 방향(바깥쪽)
 const stairU = (s, x) => (x - s.xB) * s.dir;                  // 아래 입구에서 층참 쪽으로 간 거리
 const stairX = (s, u) => s.xB + u * s.dir;
 // 계단 자리 전체 (2층 바닥이 뚫린 곳) [x0, x1, z0, z1]
@@ -1116,8 +1119,8 @@ function buildLobby() {
   const ceilRect = (a, b, c, d) => plane(b - a, d - c, ceil, (a + b) / 2, top, (c + d) / 2, 'down');
   for (const [a, b, c, d] of cutHole(stairHoleRects(N), TOWER_HOLE)) ceilRect(a, b, c, d);
   const panel = B(0xfffaf0);
-  const [ox0, ox1] = stairOpen(STAIRS[0]);
-  for (let x = -20; x <= 30; x += 10) for (const z of [-7.5, 3.5]) if (z < STAIR.zN || x + 2.5 < ox0 || x - 2.5 > ox1) plane(5, 1.2, panel, x, top - 0.02, z, 'down');
+  const overStair = (x, z) => z > STAIR.zN && STAIRS.some(s => { const [a, b] = stairOpen(s); return x + 2.5 > a && x - 2.5 < b; });
+  for (let x = -20; x <= 30; x += 10) for (const z of [-7.5, 3.5]) if (!overStair(x, z)) plane(5, 1.2, panel, x, top - 0.02, z, 'down');
   // 남쪽 (창)
   texPlane(T.window, 8, 4, TOWER.x1, -4.2, y, top, 9.95, 'nz', { basic: true });
   texPlane(T.window, 8, 4, 4.2, 36, y, top, 9.95, 'nz', { basic: true });
@@ -1606,7 +1609,7 @@ function buildStairs() {
     const sz = (zN + zM1) / 2;
     sign(['계단 · 2층 비전홀', 'STAIRS ↑'], 2.4, 0.8, X(-0.6), 3.3, sz, s.dir < 0 ? 'px' : 'nx', { bg: '#17345c', sizes: [170, 110] });
     for (const z of [sz - 0.9, sz + 0.9]) box(X(-0.6) - 0.01, X(-0.6) + 0.01, 3.7, 6.6, z - 0.01, z + 0.01, railM);
-    sign(['2층 가는 계단', '← 입구는 안쪽 끝 (간식 코너 옆)'], 2.6, 0.8, X(RUN + land) + 0.02 * s.dir, 1.7, sz, s.dir < 0 ? 'nx' : 'px', { bg: '#17345c', sizes: [150, 90] });
+    sign(['2층 가는 계단', '입구는 정문 쪽에 있어요'], 2.6, 0.8, X(RUN + land) + 0.02 * s.dir, 1.7, (zN + cz0) / 2 - 0.4,s.dir < 0 ? 'nx' : 'px', { bg: '#17345c', sizes: [150, 90] });
     // 막힌 곳 — 1층: 계단 둘레·가운데 벽·3번 계단 위쪽 끝 / 2층: 뚫린 곳 (3번 계단 띠 말고는 바닥이 없음)
     sol(1, 1, RUN + land, zN - 0.15, zN); sol(1, RUN + land, RUN + land + 0.15, zN, zS); sol(1, -0.15, RUN + land, zS, zS + 0.15);
     sol(1, 0, RUN, zM1, zM2); sol(1, -0.15, 0, zM2, zS);
@@ -3793,13 +3796,13 @@ if (lm) liveOverride = { ...SERVICES[3], phase: lm[1] === 'on' ? 'live' : 'soon'
 /* 확인용 바로가기: 주소 끝에 #spot=hall2 등 */
 const SPOTS = {
   out: [1, START.x, START.z, START.yaw, START.pitch, START.elev],
-  lobby: [1, 0, 7, 0, 0.05], grace: [1, GRACE.cx, -14, 0, 0.02], praydesk: [1, -7.6, 6.8, Math.PI / 2, 0.1], prayscreen: [1, GRACE.cx, -24, 0, 0.12], gracefront: [1, GRACE.cx + 5, GRACE.z0 + 9, 0.1, 0.05],
+  lobby: [1, 0, 7, 0, 0.05], grace: [1, GRACE.cx, -14, 0, 0.02], praydesk: [1, -5.4, 1.65, Math.PI / 2, 0.1], prayscreen: [1, GRACE.cx, -24, 0, 0.12], gracefront: [1, GRACE.cx + 5, GRACE.z0 + 9, 0.1, 0.05],
   stairs: [1, 5, 8.6, -Math.PI / 2, 0.15], stairs2: [1, 0, -8, Math.PI, 0.2], stairsW: [1, -5, -5, 2.06, 0.3], office: [1, (CORR.x0 + CORR.x1) / 2, -12, 0, 0.05], books: [1, -22, -6, Math.PI / 2, 0.05],
   elev: [1, ELEV.x1 + 4, (ELEV.z0 + ELEV.z1) / 2, Math.PI / 2, 0.1], tower: [1, -27.8, 3.5, Math.PI, 0.1], well: [1, -31.6, 6.8, Math.PI, 0.25],
   hall2: [2, 0, -3, 0, 0.12], hall2front: [2, 6, -30, 0.2, 0.15], stage: [2, 0, -36, 0, 0.12],
   hall3: [3, 0, -14, 0, -0.1], hall4: [4, 0, -2, 0, -0.18], rake: [4, 24, -8, 0.64, 0.05], hallback: [2, 0, -34, Math.PI, 0.75], foyer2: [2, ELEV_SPOT.x, ELEV_SPOT.z, -Math.PI / 2, 0],
   side: [1, 52, -16, Math.PI / 2 - 0.25, 0.55], upview: [2, 10, -20, -0.3, 0.55],
-  desk: [1, -21.7, -42.6, 0, 0.12], officedoor: [1, OFFICE_DOOR.x, -30, 0, 0.1], snack: [1, 22.5, 2.8, Math.PI * 0.62, 0.25], stair12: [1, 21, 1.2, Math.PI * 0.6, 0.15], stairtop: [2, 20, 6.6, -Math.PI / 2, 0.1], newfam: [2, 23, 3, -Math.PI / 2, 0.2], ebenezer: [3, 0, 8.6, 0, 0.15], ebenin: [3, 0, 5.6, 0, 0.25], prayrooms: [3, 4.2, -3.2, -Math.PI / 2, 0.12], prayroom: [3, 12.7, -4.6, 0, 0.1], desks4: [4, 5, 6.5, Math.PI, 0.2],
+  desk: [1, -21.7, -42.6, 0, 0.12], officedoor: [1, OFFICE_DOOR.x, -30, 0, 0.1], snack: [1, 22.5, 2.8, Math.PI * 0.62, 0.25], stair12: [1, 4.5, 1.2, -Math.PI * 0.4, 0.15], stairtop: [2, 6.5, 6.6, -Math.PI / 2, 0.1], newfam: [2, 23, 3, -Math.PI / 2, 0.2], ebenezer: [3, 0, 8.6, 0, 0.15], ebenin: [3, 0, 5.6, 0, 0.25], prayrooms: [3, 4.2, -3.2, -Math.PI / 2, 0.12], prayroom: [3, 12.7, -4.6, 0, 0.1], desks4: [4, 5, 6.5, Math.PI, 0.2],
   f5: [5, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dept: [5, -6, -10.5, 0, 0.12], fellowship: [5, 20, 6.5, 0, 0.3], class5: [5, 4, 0, Math.PI / 2, 0.25],
   f6: [6, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], story: [6, 0, -10.5, 0, 0.1], library: [6, -6, 5.5, 0, 0.25], cafe: [6, 22, 6, 0.3, 0.3],
   f7: [7, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], chapel: [7, 3, -10.5, -Math.PI / 2, 0.15], chapelin: [7, 10, -1, -Math.PI / 2, 0.2],
@@ -3868,20 +3871,21 @@ if (location.hash.includes('selftest')) {
   check('로비에 기둥 없이 넓음 (서점 앞에서 동쪽 벽까지 막힘 없음)', walk(1, -28, -5, 1, 0)[0] > 35, walk(1, -28, -5, 1, 0));
   const mv = (dx, dz, k) => { for (let i = 0; i < k; i++) tryMove(dx, dz); };
   const fy = () => +floorY(player.lv, player.x, player.z).toFixed(2);
-  // 1→2층 큰 계단 (정문 오른쪽 하나): 아래 입구(동쪽 끝)에서 정문 쪽으로 14칸 → 층참에서 왼쪽(창 쪽) 4칸 → 다시 왼쪽 13칸 → 2층 창가
+  // 1→2층 큰 계단 (정문 양옆, 정문 유리에 붙음): 정문 바로 옆 입구에서 바깥쪽으로 14칸 → 층참에서 창 쪽 4칸 → 다시 꺾어 13칸 → 2층
   const zLo = (STAIR.zN + STAIR.zM1) / 2, zHi = (STAIR.zM2 + STAIR.zS) / 2, r2 = v => +v.toFixed(2);
-  setPlayer(1, 18.5, zLo, 0, 0); mv(-0.1, 0, 200); const land = [player.lv, r2(player.x), fy()];
-  mv(0, 0.1, 60); const turn = [r2(player.z), fy()]; mv(0.1, 0, 150); const up = [player.lv, r2(player.x), r2(player.z), fy(), placeName()];
-  check('큰 계단: 정문 쪽으로 14칸 → 층참에서 왼쪽 4칸 → 다시 왼쪽 13칸 올라 2층 창가 (도착하면 오른쪽이 창)',
-    land[0] === 1 && land[1] < 10.3 &&land[2] === r2(STAIR.y1) && turn[0] > 7.5 && turn[1] === r2(STAIR.y2) && up[0] === 2 && up[1] > 17.5 && up[2] > 7.5 && up[3] === 7 && STAIR.n1 + STAIR.nc + STAIR.n3 === 31,
+  setPlayer(1, 8.3, zLo, 0, 0); const seeIt = stairH(1, 9.9, zLo) !== null; mv(0.1, 0, 200); const land = [player.lv, r2(player.x), fy()];
+  mv(0, 0.1, 60); const turn = [r2(player.z), fy()]; mv(-0.1, 0, 150); const up = [player.lv, r2(player.x), r2(player.z), fy()];
+  check('오른쪽 큰 계단: 정문 바로 옆 입구에서 바깥쪽으로 14칸 → 층참에서 창 쪽 4칸 → 다시 꺾어 13칸 올라 2층',
+    seeIt && land[0] === 1 && land[1] > 16.4 && land[2] === r2(STAIR.y1) && turn[0] > 9.3 && turn[1] === r2(STAIR.y2) && up[0] === 2 && up[1] < 9.3 && up[2] > 9.3 && up[3] === 7 && STAIR.n1 + STAIR.nc + STAIR.n3 === 31,
     [land, turn, up]);
-  setPlayer(2, 19, zHi, 0, 0); mv(-0.1, 0, 200); const land2 = [player.lv, fy()];
-  mv(0, -0.1, 60); const turn2 = fy(); mv(0.1, 0, 150); const down = [player.lv, r2(player.x), fy()];
-  check('2층에서 내려가면 층참 두 곳 거쳐 1층 간식 코너 옆으로', land2[0] === 1 && land2[1] === r2(STAIR.y2) && turn2 === r2(STAIR.y1) && down[0] === 1 && down[1] > 18 && down[2] === 0, [land2, turn2, down]);
-  p = walk(1, 0, zLo, -1, 0); const westFlat = floorY(1, -20, zLo) === 0 && floorY(1, -20, zHi) === 0;
-  check('정문 왼쪽(서쪽)에는 큰 계단 없음: 로비가 엘리베이터 앞까지 평평함', p[0] < -28 && westFlat, [p, westFlat]);
-  p = walk(2, 14, 9.5, 0, -1); const p1 = walk(1, 14, 9.5, 0, -1); const p0 = walk(1, 14, -5, 0, 1); const p2 = walk(2, 14, -3, 0, 1);
-  check('계단 둘레 막힘 (폭 2.8m, 2층은 계단 자리 전체가 뚫림)', near(p[1], STAIR.zS + 0.45) && near(p1[1], STAIR.zS + 0.45) && near(p0[1], STAIR.zN - 0.45) && near(p2[1], STAIR.zN - 0.3) && near(STAIR.zM1 - STAIR.zN, 2.8, 0.01), [p, p1, p0, p2]);
+  setPlayer(2, 8.5, zHi, 0, 0); mv(0.1, 0, 200); const land2 = [player.lv, fy()];
+  mv(0, -0.1, 60); const turn2 = fy(); mv(-0.1, 0, 150); const down = [player.lv, r2(player.x), fy()];
+  check('2층에서 내려가면 층참 두 곳 거쳐 1층 정문 옆으로', land2[0] === 1 && land2[1] === r2(STAIR.y2) && turn2 === r2(STAIR.y1) && down[0] === 1 && down[1] < 8.5 && down[2] === 0, [land2, turn2, down]);
+  setPlayer(1, -8.3, zLo, 0, 0); mv(-0.1, 0, 200); const landW = [player.lv, r2(player.x), fy()];
+  mv(0, 0.1, 60); const turnW = fy(); mv(0.1, 0, 150); const upW = [player.lv, r2(player.x), fy()];
+  check('왼쪽 큰 계단도 좌우 대칭 (입구가 정문 바로 옆)', landW[0] === 1 && landW[1] < -16.4 && landW[2] === r2(STAIR.y1) && turnW === r2(STAIR.y2) && upW[0] === 2 && upW[1] > -9.3 && upW[2] === 7 && STAIRS.length === 2, [landW, turnW, upW]);
+  const p0 = walk(1, 14, -5, 0, 1), p2 = walk(2, 14, -3, 0, 1);
+  check('계단은 정문 유리에 붙음 (폭 2.8m, 로비 쪽은 막히고 2층은 계단 자리 전체가 뚫림)', STAIR.zS > 9.8 && near(p0[1], STAIR.zN - 0.45) && near(p2[1], STAIR.zN - 0.3) && near(STAIR.zM1 - STAIR.zN, 2.8, 0.01), [STAIR.zS, p0, p2]);
   // 3층: 정문 쪽 복도 없음(에벤에셀홀이 창까지), 비전홀 벽을 따라 1인 기도실 9개
   { p = walk(3, 20, 9.4, -1, 0); const noFront = near(p[0], EBEN.x1 + 0.4);
     const thru = walk(3, 15, -1.0, -1, 0)[0] < EBEN.x0 - 0.5;
@@ -3913,13 +3917,13 @@ if (location.hash.includes('selftest')) {
   go(-29.5, 6.8); go(-27.8, 6.8); go(-27.8, 4); const out1 = [player.lv, fy(), inWell(player.x, player.z)];
   check('계단실: 4·5층 사이는 문 없는 층계참, 5층으로 나감', mid[0] === 5 && mid[1] === 4 && mid[2] === 22 && midStuck && out5[0] === 5 && out5[1] === 27 && !out5[2], [mid, midStuck, out5]);
   check('계단실로 10층까지 올라가 체육관으로 나가고, 다시 1층까지 내려와 로비', w10[0] === TOP_STOP && w10[1] === 10 && w10[2] === LEVEL_Y[10] && stuckUp && out10[0] === 10 && out10[1] === LEVEL_Y[10] && !out10[2] && out1[0] === 1 && out1[1] === 0 && !out1[2], [w10, stuckUp, out10, out1]);
-  p = walk(2, -12, 6, 0, -1);
+  p = walk(2, -12, 0.5, 0, -1);
   check('2층 로비에서 비전홀 왼쪽 문으로 들어갈 수 있음', p[1] < -5, p);
   p = walk(1, 7, 5, 0, 1);
   check('로비 정면 유리벽에 막힘', near(p[1], 9.7), p);
   p = walk(1, 0, -6, -1, 0, 600);
   check('로비 서쪽은 오륜서점 앞에서 멈춤', near(p[0], BOOK.x1 + 0.3), p);
-  p = walk(2, -12, 6, 0, -1);
+  p = walk(2, -12, 0.5, 0, -1);
   check('2층 로비→비전홀→강단 앞에서 멈춤', near(p[1], -36.8), p);
   p = walk(2, 0, 6, 0, -1);
   check('2층 홀 벽(문 아닌 곳)에 막힘 · 로비 깊이 16m', near(p[1], HZ + 0.3), p);
@@ -4106,7 +4110,7 @@ if (location.hash.includes('selftest')) {
     if (saved === null) localStorage.removeItem(PRAYER_KEY); else localStorage.setItem(PRAYER_KEY, saved);
     prayer.list = prayerList(); prayer.idx = 0;
     setPlayer(...SPOTS.praydesk); const atDesk = nearPrayDesk() && placeName() === '1층 · 기도제목 접수처';
-    p = walk(1, -7.6, 6.8, -1, 0);
+    p = walk(1, -5.4, 1.65, -1, 0);
     const blocked = near(p[0], PRAYDESK.x1 + 0.3);
     setPlayer(1, 0, 9, 0, 0); const leftSide = PRAYDESK.x1 < 0;
     openPrayForm(); const formOpen = !$('prayForm').classList.contains('hidden'); closeAll();
