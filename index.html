@@ -402,6 +402,8 @@
   <button id="btnPray" class="act light">기도제목 적기</button>
   <button id="btnSermon" class="act light">설교 영상 보기</button>
   <button id="btnLed" class="act light">전광판 만지기</button>
+  <button id="btnLedFile" class="act light">내 컴퓨터 영상 띄우기</button>
+  <input type="file" id="ledFileIn" accept="video/*" multiple hidden>
   <button id="btnFT" class="act">자유투 하기</button>
   <button id="btnBP" class="act">풍선 터뜨리기</button>
   <button id="btnRope" class="act">줄넘기 하기</button>
@@ -3041,18 +3043,46 @@ addEventListener('message', e => {
   let d; try { d = JSON.parse(e.data); } catch (_) { return; }
   if (d && d.event === 'onError') { liveFailed = true; updateLedVideo(); }
 });
+// 이 컴퓨터에 있는 영상 파일을 전광판에 (파일은 어디에도 올리지 않고 이 브라우저 안에서만 재생, 최신 날짜부터 차례로)
+const ledLocal = { files: [], idx: 0, url: '', video: null };
+function ledFileDate(n) { const m = n.match(/(?:20\d{2})?(\d{2})(\d{2})_/); return m ? +(m[1] + m[2]) : 0; }
+function ledFileLabel(n) {
+  const m = n.match(/(?:20\d{2})?(\d{2})(\d{2})_/), base = n.replace(/\.[^.]+$/, '').replace(/^(?:20\d{2})?\d{4}_/, '').trim();
+  return m ? `${+m[1]}월 ${+m[2]}일 · ${base}` : base;
+}
+function playLocal(i) {
+  const Lc = ledLocal; if (!EMBED || !Lc.files.length) return;
+  Lc.idx = (i + Lc.files.length) % Lc.files.length;
+  if (Lc.url) URL.revokeObjectURL(Lc.url);
+  Lc.url = URL.createObjectURL(Lc.files[Lc.idx]);
+  ledMode = 'local'; ledVol = -1; ledBox.textContent = ''; ledFrame = null;
+  const v = document.createElement('video'); v.src = Lc.url; v.autoplay = true; v.muted = true; v.playsInline = true;
+  v.style.cssText = 'width:100%;height:100%;display:block;object-fit:contain;background:#000';
+  v.onended = () => playLocal(Lc.idx + 1);
+  const tag = document.createElement('div');
+  tag.style.cssText = `position:absolute;left:28px;bottom:24px;background:rgba(0,0,0,.55);color:#fff;font-family:${FONT};font-size:34px;font-weight:700;padding:10px 22px;border-radius:12px;pointer-events:none`;
+  tag.textContent = ledFileLabel(Lc.files[Lc.idx].name);
+  ledBox.append(v, tag); Lc.video = v; v.play().catch(() => { });
+}
+function stopLocal() {
+  const Lc = ledLocal; if (Lc.url) URL.revokeObjectURL(Lc.url);
+  Object.assign(Lc, { files: [], idx: 0, url: '', video: null }); ledMode = ''; ledVol = -1; updateLedVideo();
+}
 function updateLedVideo() {
   if (!EMBED || !ledStarted) return;
-  const ls = liveNow();
-  if (!ls) liveFailed = false;
-  setLedMode(ls && !liveFailed ? 'live' : 'vod', ls);
+  if (!ledLocal.files.length) {
+    const ls = liveNow();
+    if (!ls) liveFailed = false;
+    setLedMode(ls && !liveFailed ? 'live' : 'vod', ls);
+  }
   // 소리: 비전홀 안(2~4층)은 크게, 2층 로비 문 근처는 작게 새어 나옴, 그 밖은 꺼짐.
   // 들어가면 2.5초쯤 걸려 천천히 커지고(페이드 인), 나오면 천천히 작아짐(페이드 아웃)
   const target = ledTarget();
   ledVolCur += Math.max(-LED_FADE, Math.min(LED_FADE, target - ledVolCur));
   const v = Math.round(ledVolCur);
   if (v !== ledVol || ++ledTick % 20 === 0) {
-    if (v > 0) { if (ledVol <= 0 || ledTick % 20 === 0) { ytCmd('unMute'); ytCmd('playVideo'); } ytCmd('setVolume', [v]); }
+    if (ledMode === 'local') { const vd = ledLocal.video; if (vd) { vd.muted = v <= 0; vd.volume = Math.max(0, Math.min(1, v / 100)); if (vd.paused && v > 0) vd.play().catch(() => { }); } }
+    else if (v > 0) { if (ledVol <= 0 || ledTick % 20 === 0) { ytCmd('unMute'); ytCmd('playVideo'); } ytCmd('setVolume', [v]); }
     else ytCmd('mute');
     ledVol = v;
   }
@@ -4415,6 +4445,56 @@ $('bClose').onclick = () => $('blessPanel').classList.add('hidden');
 $('bSend').onclick = sendBless;
 $('prayApp').addEventListener('click', e => { if (e.target.id === 'prayApp') closePrayApp(); });
 updatePrayDot();
+// 설교 폴더 연결: 'master' 폴더를 한 번 고르면 기억해 두고, 그 안 날짜 폴더에서 7부 설교(말씀)만 골라 최신부터 계속 돌림
+// (크롬·엣지에서 됨. 다시 열 때 브라우저가 허락을 한 번 더 물을 수 있음. 다른 브라우저는 파일을 직접 고름)
+const ledDir = { handle: null, tried: false, busy: false };
+const isSermon7 = n => /7부/.test(n) && /(설교|말씀)/.test(n) && !/(뉴스|찬양)/.test(n) && /\.(mp4|mov|m4v|webm)$/i.test(n);
+function ledIdb(put) {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('oryun-led', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('h');
+      r.onsuccess = () => { try { const st = r.result.transaction('h', put ? 'readwrite' : 'readonly').objectStore('h'), q = put ? st.put(put, 'dir') : st.get('dir'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } };
+      r.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+async function scanSermons(dir, out = [], depth = 0) {
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind === 'file' && isSermon7(name)) out.push(await h.getFile());
+    else if (h.kind === 'directory' && depth < 2 && name !== '변환') await scanSermons(h, out, depth + 1);
+  }
+  return out;
+}
+async function loadSermonDir(ask) {
+  const h = ledDir.handle; if (!h || ledDir.busy) return false;
+  ledDir.busy = true;
+  try {
+    let p = await h.queryPermission({ mode: 'read' });
+    if (p !== 'granted' && ask) p = await h.requestPermission({ mode: 'read' });
+    if (p !== 'granted') return false;
+    const fs = (await scanSermons(h)).sort((a, b) => ledFileDate(b.name) - ledFileDate(a.name));
+    if (!fs.length) { if (ask) toast('이 폴더에서 7부 설교 영상을 찾지 못했어요. master 폴더를 골라 주세요'); return false; }
+    ledLocal.files = fs; startLed(); playLocal(0);
+    if (ask) toast(`7부 설교 ${fs.length}편을 전광판에서 계속 돌려요 · 이 컴퓨터에서만 보여요`, 3600);
+    return true;
+  } catch (e) { return false; } finally { ledDir.busy = false; }
+}
+ledIdb().then(h => { ledDir.handle = h; });
+$('btnLedFile').onclick = async () => {
+  if (ledLocal.files.length) { stopLocal(); toast('전광판을 유튜브 설교로 돌려놓았어요'); return; }
+  if (!('showDirectoryPicker' in window)) { $('ledFileIn').click(); return; }
+  if (ledDir.handle && await loadSermonDir(true)) return;
+  try { const h = await showDirectoryPicker({ id: 'oryun-sermon', mode: 'read' }); ledDir.handle = h; ledIdb(h); await loadSermonDir(true); } catch (e) { }
+};
+$('ledFileIn').onchange = e => {
+  const fs = [...e.target.files].filter(f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name));
+  e.target.value = '';
+  if (!fs.length) return;
+  fs.sort((a, b) => ledFileDate(b.name) - ledFileDate(a.name));
+  ledLocal.files = fs; startLed(); playLocal(0);
+  toast(`전광판에 영상 ${fs.length}개를 띄웠어요 · 이 컴퓨터에서만 보여요`, 3600);
+};
 var recNear = () => inToddler() ? 'bp' : nearRope() ? 'rope' : nearDart() ? 'dart' : nearFT() ? 'ft' : null;
 $('btnRec').onclick = () => { const g = recNear(); if (g) openRecords(g); };
 
@@ -4765,6 +4845,10 @@ function updateSermon() {
     if (!inHall && ledTouch) setLedTouch(false);
     if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
+    if (inHall && !ledLocal.files.length && ledDir.handle && !ledDir.tried) { ledDir.tried = true; loadSermonDir(false); }   // 허락돼 있으면 들어오자마자 7부 설교
+    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '유튜브 설교로 돌아가기' : ledDir.handle ? '7부 설교 띄우기' : '7부 설교 폴더 연결';
+    if (fb.textContent !== fl) fb.textContent = fl;
+    fb.classList.toggle('show', !dressing && inHall);
     return;
   }
   const ls = liveNow(), b = $('btnSermon');
@@ -5283,6 +5367,9 @@ if (location.hash.includes('selftest')) {
     if (savedG === null) localStorage.removeItem(GAMES_KEY); else localStorage.setItem(GAMES_KEY, savedG);
     check('10층 ③ 다트: 좌우·위아래 멈춰 던지기, 불스아이 50·트리플 20 60·더블 20 40·밖 0·오른쪽 6, 세 개 합계, 끝나면 점수 창이 크게 뜸',
       sc.join() === '50,60,40,0,6' && one && three && total === 110 && endOk, [sc, one, three, total, endOk]); }
+  { const names = ['1129_7부설교.mp4', '20261122_7부말씀.mp4', '1206_7부설교.mp4'].sort((a, b) => ledFileDate(b) - ledFileDate(a));
+    check('전광판 내 컴퓨터 영상: 날짜 최신부터(12/6 → 11/29 → 11/22), 화면 이름표', names.join() === '1206_7부설교.mp4,1129_7부설교.mp4,20261122_7부말씀.mp4' && ledFileLabel('20261122_7부말씀.mp4') === '11월 22일 · 7부말씀' && !!$('btnLedFile')
+      && isSermon7('1206_7부설교.mp4') && isSermon7('20261122_7부말씀.mp4') && !isSermon7('1129_7부찬양+뉴스.mp4') && !isSermon7('1206_7부찬양.mp4') && !isSermon7('1115_4부설교.mp4'), [names, ledFileLabel('20261122_7부말씀.mp4')]); }
   // 기도: 중보기도 릴레이 · 기도의 잔 · 축복 보내기 (시험용 저장소로 여러 사람을 흉내 냄)
   { let mem = null; const P = makePrayStore(() => mem, s => { mem = JSON.parse(JSON.stringify(s)); }), T0 = new Date(2026, 11, 9, 10).getTime(), D = PDAY;
     const r = P.post('a', { title: '가'.repeat(40), body: '내용', anon: true, period: '7' }, T0);
