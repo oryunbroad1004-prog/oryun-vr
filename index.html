@@ -2343,10 +2343,6 @@ const FLOOR_BUILD = {
   // 10층: 두 층 높이 체육관 (초록 아래 벽, 흡음판, 높은 띠창, 동쪽 무대), 북쪽 벽 농구 골대
   10(lv, y) {
     const top = upperTop(lv), zN = UPPER[10].zN;
-    // 줄넘기 자리: 바닥 빨간 동그라미와 세운 안내판
-    { const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.1, 40), B(0xff4d6d)); ring.rotation.x = -Math.PI / 2; ring.position.set(ROPE.x, y + 0.05, ROPE.z); addTo(ring);
-      box(ROPE.x - 0.04, ROPE.x + 0.04, y, y + 1.6, ROPE.z - 1.8, ROPE.z - 1.72, L(0x888888));
-      sign(['줄넘기', '동그라미 안에 서서 시작'], 1.5, 0.6, ROPE.x, y + 1.9, ROPE.z - 1.7, 'pz', { bg: '#ff4d6d', fg: '#ffffff', sizes: [200, 90] }); }
     const gymWood = canvasTex(256, 256, (g, w, h) => {
       g.fillStyle = '#d9a86c'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(${150 + rnd() * 40},${95 + rnd() * 30},45,.25)`; g.fillRect(0, i * 32, w, 30); g.fillStyle = 'rgba(90,55,25,.35)'; g.fillRect(0, i * 32 + 30, w, 2); }
@@ -2383,9 +2379,28 @@ const FLOOR_BUILD = {
     const net = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.15, 0.42, 14, 2, true), B(0xffffff, { wireframe: true, transparent: true, opacity: 0.7 }));
     net.position.set(FT.rim.x, FT.rim.y - 0.21, FT.rim.z); addTo(net);
     ft.ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 14), L(0xd8682a)); ft.ball.visible = false; addTo(ft.ball);
-    const o = { tag: '10층 · 체육관', title: '자유투 챌린지', body: "자유투 선에 서서 '자유투 하기'를 누르세요. 바늘이 초록 칸에 왔을 때 슛! 30초 동안 몇 골 넣을 수 있을까요?", accent: COLOR.gym };
+    const o = { tag: '10층 · 미니게임 ①', title: '자유투 챌린지', body: "자유투 선에 서서 '자유투 하기'를 누르세요. 바늘이 초록 칸에 왔을 때 슛! 30초 동안 몇 골 넣을 수 있을까요?", accent: COLOR.gym };
     panel(lv, -6, zN + 0.05, 3.0, 2.0, o, false);
     infoRect(lv, -8, -4, zN, zN + 3, o);
+    // 미니게임 존: 북쪽 벽을 따라 한 줄로 ① 자유투 챌린지(반 코트·골대) → ② 줄넘기(사각 매트). 바닥 번호, 벽 소개판, 입구 쪽 안내판
+    const floorNum = (n, x, z, col) => plane(1.3, 1.3, B(0xffffff, { transparent: true, map: textTex(256, 256, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.fillStyle = col; g.beginPath(); g.arc(w / 2, h / 2, 118, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff'; g.font = `800 150px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, w / 2, h / 2 + 8);
+    }) }), x, y + 0.03, z, 'up');
+    {
+      const P = ROPE.pad, padTex = textTex(400, 400, (g, w, h) => {
+        g.fillStyle = '#5b6cff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
+        g.strokeStyle = '#ff4d6d'; g.lineWidth = 12; g.beginPath(); g.arc(w / 2, h / 2, 88, 0, Math.PI * 2); g.stroke();
+      });
+      plane(P.x1 - P.x0, P.z1 - P.z0, L(0xffffff, { map: padTex }), (P.x0 + P.x1) / 2, y + 0.02, (P.z0 + P.z1) / 2, 'up');
+      floorNum('1', FT.x, C.z1 + 0.9, '#c0582b'); floorNum('2', ROPE.x, P.z1 + 0.9, '#5b6cff');
+      const ro = { tag: '10층 · 미니게임 ②', title: '줄넘기', body: "파란 매트 가운데 동그라미에 서서 '줄넘기 하기'. 줄이 발밑으로 올 때 Space(점프 버튼)! 다섯 번마다 빨라져요. 기록이 남아요.", accent: '#5b6cff' };
+      panel(lv, ROPE.x, zN + 0.05, 3.0, 2.0, ro, false);
+      infoRect(lv, P.x0, P.x1, zN, P.z0, ro);
+      // 입구 쪽 안내판 (체육관에 들어오면 바로 보임)
+      box(-14.05, -13.95, y, y + 1.4, -20.6, -19.4, L(0x888888)); solid(lv, -14.2, -13.8, -21.4, -18.6);
+      sign(['미니게임 존', '① 자유투 챌린지 · 골대 아래', '② 줄넘기 · 그 옆 파란 매트', '기록은 "내 기록"에서'], 2.8, 1.6, -13.9, y + 2.0, -20, 'px', { bg: '#17345c', fg: '#ffffff', sizes: [150, 95, 95, 80] });
+    }
     // 동쪽 무대: 검은 배경막, 드럼, 스피커
     box(31, 36, y, y + 0.6, -24, -4, L(0x3a2c22)); solid(lv, 31, 36, -24, -4);
     plane(14, 3.4, B(0xffffff, { map: textTex(1400, 340, (g, w, h) => {
@@ -3647,7 +3662,7 @@ $('bpQuit').onclick = () => stopBP();
 
 /* ================= 10층 체육관: 줄넘기 =================
    줄이 발밑을 지날 때 공중에 떠 있으면 1번. 다섯 번마다 줄이 빨라짐. 걸리면 끝 */
-var ROPE = { x: 12, z: -24, r: 1.05, h: 1.05, period0: 1.25, periodMin: 0.55 };
+var ROPE = { x: 19, z: -32.5, pad: { x0: 16.5, x1: 21.5, z0: -35, z1: -30 }, r: 1.05, h: 1.05, period0: 1.25, periodMin: 0.55 };
 var rope = { on: false, n: 0, ph: 0, period: ROPE.period0, mesh: null, inner: null };
 var nearRope = () => player.lv === 10 && !player.seat && Math.hypot(player.x - ROPE.x, player.z - ROPE.z) < 1.6;
 function startRope() {
@@ -4301,7 +4316,7 @@ if (location.hash.includes('selftest')) {
     check('층 이동 목록에 5~10층이 열림', fl.length === 6, fl);
     const cnt = lv => INFO.filter(s => s.lv === lv).length;
     const counts = [5, 6, 7, 8, 9, 10].map(cnt);
-    check('층마다 소개판 (5층 부서 10 · 6층 기념패 18+1 · 7층 예배당 · 8층 14 · 9층 교구 4+1 · 10층 자유투)', counts[0] === 10 && counts[1] === 19 && counts[2] === 1 && counts[3] === 14 && counts[4] === 5 && counts[5] === 1, counts);
+    check('층마다 소개판 (5층 부서 10 · 6층 기념패 18+1 · 7층 예배당 · 8층 14 · 9층 교구 4+1 · 10층 미니게임 ①자유투 ②줄넘기)', counts[0] === 10 && counts[1] === 19 && counts[2] === 1 && counts[3] === 14 && counts[4] === 5 && counts[5] === 2, counts);
     const ys = HISTORY.map(h => +h[0].slice(0, 4));
     check('연표는 홈페이지 연혁만 (1988~2024, 18장)', HISTORY.length === 18 && ys[0] === 1988 && ys[ys.length - 1] === 2024 && ys.every((y, i) => !i || y > ys[i - 1]), [HISTORY.length, ys[0], ys[ys.length - 1]]);
     const sp = INFO.find(s => s.title === '꿈을 품다');
