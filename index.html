@@ -2039,6 +2039,7 @@ function buildElevators() {
    z 방향: 뒤쪽 방들(문만) | 복도 -12~-9 | 앞쪽 방들 -9~7.2 | 창가 복도 7.2~10.  엘리베이터 홀은 x -28.6~-18
    ========================================================= */
 const UP = { hall: -18, c0: -12, c1: -9, win: 7.2 };
+const STUDIO8 = { x0: -25.4, x1: -20.6, z0: -0.8, z1: 4.8 };   // 8층 REMNANT STUDIO 부스: 엘리베이터 문 맞은편 약 3m
 // 5층 토들러랜드(아이 놀이방): 복도 북쪽 벽 문으로 들어감. 안에서 풍선 터뜨리기 미니게임
 const TODDLER = { x0: -9.5, x1: -1.8, z0: -20.5, z1: UP.c0, door: [-6.3, -4.7] };
 const UPPER = {
@@ -2057,8 +2058,10 @@ const UPPER = {
   7: { name: '벧엘홀 예배당', sub: '조용히 머무는 곳', corridor: '사물함 복도', backDoors: [[-24, -18], [32.2, 35.2]],
     north: [{ x0: -24, x1: 36, z0: -15, z1: UP.c0, name: '사물함 복도' }],
     rooms: [{ x0: -18, x1: 31, z0: UP.c0, name: '벧엘홀', toWindow: true, doors: { w: [-3] } }, { x0: 31, x1: 36, z0: UP.c0, name: '창가 복도', toWindow: true }] },
-  8: { name: 'DNA 미니스트리 · 청년국', sub: '다니엘기도회 · 램넌트 청년국', corridor: '갤러리 복도',
-    rooms: [{ x0: -18, x1: 4, name: 'DNA 미니스트리', closed: [] }, { x0: 4, x1: 22, name: 'REMNANT STUDIO', closed: [] }, { x0: 22, x1: 36, name: '청년국', closed: ['청년국'] }] },
+  8: { name: 'DNA 미니스트리 · 청년국', sub: '다니엘기도회 · 램넌트 청년국', corridor: '갤러리 복도', noHallSign: true,
+    rooms: [{ x0: -18, x1: 0, name: 'DNA실', toWindow: true, closed: [] }, { x0: 0, x1: 11, name: '교구간사실 1', toWindow: true, closed: ['교구간사실 1'] },
+      { x0: 11, x1: 22, name: '청년국', toWindow: true, closed: ['청년국'] }, { x0: 22, x1: 30, name: '램넌트 청년국', toWindow: true, closed: [] },
+      { x0: 30, x1: 36, name: '헬스장', toWindow: true, doors: { n: [33] } }] },
   9: { name: '담임목사 집무실 · 교역자실', sub: '교구 안내', corridor: '복도',
     rooms: [{ x0: -18, x1: 14, name: '목양실', closed: [] }, { x0: 14, x1: 36, name: '교역자실', closed: ['교역자실 2', '교역자실 3'] }] },
   10: { name: '체육관', sub: '자유투 챌린지', gym: true, zN: -40 },
@@ -2236,7 +2239,7 @@ function upperShell(lv) {
   box(-36, ELEV.x1, y, top, zN, ELEV.z0, cream); solid(lv, -36, ELEV.x1, zN, ELEV.z0);
   texPlane(beigeTex(), 1.2, 0.6, zN, ELEV.z0, y, top, ELEV.x1 + 0.015, 'px');
   plane(2.2, 3.0, B(0xffffff, { map: dirTex() }), ELEV.x1 + 0.03, y + 1.75, ELEV.z0 - 1.7, 'px');
-  sign([`${lv}층 · ${U.name}`, U.sub], 5.2, 1.1, -25, y + 2.95, (ELEV.z0 + ELEV.z1) / 2, 'nx', { bg: '#17345c', sizes: [200, 120] });
+  if (!U.noHallSign) sign([`${lv}층 · ${U.name}`, U.sub], 5.2, 1.1, -25, y + 2.95, (ELEV.z0 + ELEV.z1) / 2, 'nx', { bg: '#17345c', sizes: [200, 120] });
   if (U.gym) {
     region(lv, -36, UP.hall + 1, UP.c0, 10); region(lv, UP.hall - 0.2, 36, zN, 10);   // 두 구역이 겹쳐야 사이를 지나감
     wallX(lv, ELEV.x1, UP.hall, UP.c0, [], cream, top); wallZ(lv, zN, UP.c0, UP.hall, [], cream, top);
@@ -2616,34 +2619,78 @@ const FLOOR_BUILD = {
     box(C.x1 + 0.12, C.x1 + 0.62, y, y + 0.92, -11.4, 9.6, L(0xf0e6ea)); box(C.x1 + 0.1, C.x1 + 0.66, y + 0.92, y + 0.97, -11.45, 9.65, L(0xa06a3e));
     solid(lv, C.x1 + 0.12, C.x1 + 0.62, -11.4, 9.6);
   },
-  // 8층: 갤러리 복도. 앞쪽은 DNA 미니스트리 · REMNANT STUDIO · 청년국, 뒤쪽 벽엔 소개판
+  // 8층 (영상 '7층에서8층' 0~125초): 오른쪽 계단 문 → 바로 옆 헬스장(유리문) → 사진 진열 선반 → 창 없는 긴 복도
+  // (앞쪽: DNA실 나무 루버 벽·'DNA' 반투명 미닫이문, 포스터 갤러리, 교구간사실 1, 청년국, 램넌트 현판 / 뒤쪽: 소개판·방들)
+  // → 엘리베이터 홀: DNA 로고, 엘리베이터 문 바로 맞은편 약 3m에 REMNANT STUDIO 부스(#01·#02, ON AIR, 둥근 창), 홀은 바깥 창까지 열림
   8(lv, y) {
-    const top = upperTop(lv), zf = UP.c1 - 0.12, z = UP.c0 + 0.12;
-    texPlane(slatTex(), 0.6, 2, UP.hall, 4, y, top, zf, 'nz');
-    plane(1.9, 2.4, B(0xe9eef0, { transparent: true, opacity: 0.92 }), -9, y + 1.2, zf - 0.01, 'nz');
-    plane(4.4, 0.9, B(0xffffff, { map: textTex(880, 180, (g, w, h) => {
+    const top = upperTop(lv), zf = UP.c1 - 0.12, z = UP.c0 + 0.12, wood = L(0xc08a57);
+    const dnaLogo = textTex(880, 180, (g, w, h) => {
       g.fillStyle = '#f2ede2'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f2f6b'; g.textBaseline = 'middle';
       g.font = `900 120px Georgia,serif`; g.fillText('DNA', 30, h / 2 + 6); g.fillRect(290, 40, 4, 100);
       g.font = `700 30px ${FONT}`; ['DANIEL', 'NEXT GENERATION', 'ACCELERATOR'].forEach((s, i) => g.fillText(s, 315, 52 + i * 38));
-    }) }), -14, y + 2.75, zf - 0.01, 'nz');
-    texPlane(slatTex(), 0.6, 2, 4, 22, y, top, zf, 'nz', { color: 0xead2ad });
-    const roundWin = textTex(520, 280, (g, w, h) => {
-      g.clearRect(0, 0, w, h); g.fillStyle = '#c08a57'; g.beginPath(); g.roundRect(0, 0, w, h, 90); g.fill();
-      g.fillStyle = '#eef0ee'; g.beginPath(); g.roundRect(18, 18, w - 36, h - 36, 74); g.fill();
-      g.fillStyle = 'rgba(160,165,160,.35)'; for (let x = 30; x < w - 30; x += 22) g.fillRect(x, 20, 8, h - 40);
     });
-    const onAir = textTex(280, 80, (g, w, h) => { g.fillStyle = '#3a0d0d'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff4a4a'; g.font = `800 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ON AIR', w / 2, h / 2 + 2); });
-    for (const [wx, dx, n] of [[7.6, 10.9, '01'], [16.3, 19.6, '02']]) {
-      plane(2.6, 1.4, B(0xffffff, { map: roundWin, transparent: true }), wx, y + 1.55, zf - 0.01, 'nz');
-      plane(1.0, 2.3, L(0x4f6b5a), dx, y + 1.15, zf - 0.01, 'nz');
-      plane(0.7, 0.2, B(0xffffff, { map: onAir }), dx, y + 2.55, zf - 0.02, 'nz');
-      sign([n], 0.6, 0.45, dx + 0.95, y + 2.6, zf - 0.02, 'nz', { bg: '#c08a57', fg: '#ffffff', sizes: [300] });
+    // ── 앞쪽: DNA실 (나무 루버 벽 + 'DNA' 반투명 미닫이문)
+    texPlane(slatTex(), 0.6, 2, UP.hall, 0, y, top, zf, 'nz');
+    plane(2.4, 2.4, B(0xffffff, { map: textTex(240, 240, (g, w, h) => {
+      g.fillStyle = '#f1e6cf'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.55)'; for (const yy of [40, 52, 64]) g.fillRect(0, yy, w, 4);
+      g.fillStyle = '#b89a6a'; g.font = `600 30px Georgia,serif`; g.textAlign = 'center'; g.fillText('DNA', w / 2, 190);
+    }) }), -9, y + 1.2, zf - 0.01, 'nz');
+    plane(4.4, 0.9, B(0xffffff, { map: dnaLogo }), -14, y + 2.75, zf - 0.01, 'nz');
+    // ── 포스터 갤러리
+    const poster = (x, title, sub, c1, c2) => plane(0.9, 1.25, B(0xffffff, { map: textTex(180, 250, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = `900 24px ${FONT}`; title.split('\n').forEach((s, i) => g.fillText(s, w / 2, 70 + i * 28));
+      g.font = `600 14px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(sub, w / 2, h - 24);
+    }) }), x, y + 1.65, zf - 0.01, 'nz');
+    poster(1.6, 'DWELL IN\nTHE PRESENCE\nOF GOD', 'REMNANT', '#3b4a5c', '#1c2530'); poster(3.2, 'HISTORY\nMAKER', '2023', '#2e3a4f', '#111722');
+    poster(8.0, 'Hunger', 'Remnant Worship', '#1d3a63', '#0e1b33'); poster(9.6, 'BLESSING', 'REMNANT', '#c0392b', '#5a1010');
+    plane(0.8, 0.55, B(0xffffff, { map: textTex(160, 110, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0446a'; g.font = `800 20px ${FONT}`; g.textAlign = 'center'; g.fillText('Hello 2026', w / 2, 26); g.fillStyle = '#9aa0a6'; for (let i = 0; i < 12; i++) g.fillRect(12 + (i % 4) * 36, 40 + Math.floor(i / 4) * 22, 28, 14); }) }), 16.5, y + 1.4, zf - 0.02, 'nz');
+    // ── 램넌트 현판: 나무 선반, 동판, 로고
+    box(22.4, 23.6, y, y + 2.2, zf - 0.35, zf, wood); solid(lv, 22.4, 23.6, zf - 0.35, zf + 0.12);
+    for (const [px, c] of [[24.6, 0xc98a5a], [25.8, 0xb87a4a], [27.0, 0xc98a5a]]) plane(0.9, 1.3, L(c), px, y + 1.7, zf - 0.01, 'nz');
+    sign(['REMNANT', '램넌트 청년국'], 2.2, 0.6, 28.9, y + 2.2, zf - 0.02, 'nz', { bg: '#3b2e7e', fg: '#ffffff', sizes: [220, 110] });
+    // ── 헬스장 (계단 바로 옆): 유리문, 러닝머신, 운동 기구, 거울
+    const G = UPPER[8].rooms[4];
+    plane(1.9, 2.4, B(0xdfeef3, { transparent: true, opacity: 0.35, depthWrite: false }), G.doors.n[0], y + 1.2, zf - 0.02, 'nz');
+    sign(['헬스장'], 1.6, 0.4, G.doors.n[0], y + 2.95, zf - 0.02, 'nz', { bg: '#efe9df', fg: '#3b3226', sizes: [240] });
+    floorRect(T.carpet, 1, G.x0, G.x1, UP.c1, 10, y + 0.02, { color: 0x2c2f33 });
+    for (let i = 0; i < 3; i++) { const tz = 3 + i * 2.2; box(32.2, 34.6, y, y + 0.3, tz - 0.4, tz + 0.4, L(0x2a2a2e)); box(34.3, 34.6, y + 0.3, y + 1.35, tz - 0.4, tz + 0.4, L(0x3a3d42)); solid(lv, 32.2, 34.6, tz - 0.4, tz + 0.4); }
+    box(31.0, 32.4, y, y + 0.5, -6.5, -5.8, L(0x1f1f22)); box(31.1, 31.2, y, y + 1.9, -7.2, -7.1, L(0x9aa0a6)); box(32.2, 32.3, y, y + 1.9, -7.2, -7.1, L(0x9aa0a6)); solid(lv, 31.0, 32.4, -7.2, -5.8);
+    plane(5.6, 2.0, B(0xcfd8dc), G.x0 + 0.13, y + 1.4, 0.5, 'px');
+    // ── 계단 쪽 짧은 통로: 사진 진열 선반과 큰 액자, 교구간사실 2
+    box(30.6, 33.0, y, y + 2.0, UP.c0 + 0.1, UP.c0 + 0.45, wood); solid(lv, 30.6, 33.0, UP.c0 + 0.1, UP.c0 + 0.45);
+    for (let i = 0; i < 6; i++) plane(0.42, 0.32, B(0xffffff, { map: artTex(30 + i * 40) }), 31.0 + (i % 3) * 0.8, y + 1.0 + Math.floor(i / 3) * 0.55, UP.c0 + 0.46, 'pz');
+    office(lv, 34.4, z, 'pz', ['교구간사실 2']);
+    plane(1.6, 2.3, L(0x8f969e), 35.95, y + 1.15, (UP.c0 + UP.c1) / 2, 'nx');
+    sign(['방화문 · 계단'], 1.8, 0.4, 35.94, y + 2.6, (UP.c0 + UP.c1) / 2, 'nx', { bg: '#1f7a3a', sizes: [200] });
+    // ── 엘리베이터 홀: DNA 로고, 창가 화분·나무 수납장, 엘리베이터 맞은편 REMNANT STUDIO 부스
+    plane(4.4, 0.9, B(0xffffff, { map: dnaLogo }), -23.3, y + 2.0, z, 'pz');
+    box(-23.2, -20.6, y, y + 0.8, 9.3, 9.85, wood); solid(lv, -23.2, -20.6, 9.3, 9.85);
+    plant(lv, -24.0, 9.2); plant(lv, -19.6, 9.2);
+    { const S = STUDIO8, roundWin = textTex(520, 280, (g, w, h) => {
+        g.clearRect(0, 0, w, h); g.fillStyle = '#c08a57'; g.beginPath(); g.roundRect(0, 0, w, h, 90); g.fill();
+        g.fillStyle = '#eef0ee'; g.beginPath(); g.roundRect(18, 18, w - 36, h - 36, 74); g.fill();
+        g.fillStyle = 'rgba(160,165,160,.35)'; for (let x = 30; x < w - 30; x += 22) g.fillRect(x, 20, 8, h - 40);
+      });
+      const onAir = textTex(280, 80, (g, w, h) => { g.fillStyle = '#2a1a5a'; g.fillRect(0, 0, w, h); g.fillStyle = '#9d8cff'; g.font = `800 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ON AIR', w / 2, h / 2 + 2); });
+      box(S.x0, S.x1, y, top, S.z0, S.z1, wood); solid(lv, S.x0, S.x1, S.z0, S.z1);
+      texPlane(slatTex(), 0.6, 2, S.z0, S.z1, y, top, S.x0 - 0.01, 'nx');
+      texPlane(slatTex(), 0.6, 2, S.x0, S.x1, y, top, S.z0 - 0.01, 'nz'); texPlane(slatTex(), 0.6, 2, S.x0, S.x1, y, top, S.z1 + 0.01, 'pz');
+      texPlane(slatTex(), 0.6, 2, S.z0, S.z1, y, top, S.x1 + 0.01, 'px');
+      const fx = S.x0 - 0.02;
+      for (const [dz, n] of [[S.z0 + 1.0, '#01'], [S.z1 - 0.9, '#02']]) {
+        plane(1.0, 2.3, L(0x4f6b5a), fx, y + 1.15, dz, 'nx');
+        box(fx - 0.06, fx, y + 1.0, y + 1.6, dz + 0.35, dz + 0.39, L(0xd4af37));
+        plane(0.7, 0.2, B(0xffffff, { map: onAir }), fx - 0.01, y + 2.55, dz, 'nx');
+        sign([n], 0.55, 0.4, fx - 0.01, y + 2.6, dz + 0.75 * (n === '#01' ? 1 : -1), 'nx', { bg: '#c08a57', fg: '#ffffff', sizes: [260] });
+      }
+      plane(1.9, 1.2, B(0xffffff, { map: roundWin, transparent: true }), fx, y + 1.55, (S.z0 + S.z1) / 2, 'nx');
+      sign(['REMNANT STUDIO'], 3.2, 0.45, fx - 0.01, y + 2.95, (S.z0 + S.z1) / 2, 'nx', { bg: '#b07c4c', fg: '#ffffff', sizes: [220] });
+      plane(1.1, 0.75, B(0xffffff, { map: textTex(390, 255, (g, w, h) => {
+        g.fillStyle = '#28324a'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9d6ef'; g.font = `700 22px ${FONT}`; g.textAlign = 'center'; g.fillText('BE STRONG AND COURAGEOUS', w / 2, 60);
+        g.fillStyle = '#ffffff'; g.font = `900 46px ${FONT}`; g.fillText('WE ARE', w / 2, 130); g.fillText('REMNANT', w / 2, 185);
+      }) }), S.x0 + 1.4, y + 1.6, S.z0 - 0.02, 'nz');
     }
-    plane(1.3, 0.85, B(0xffffff, { map: textTex(390, 255, (g, w, h) => {
-      g.fillStyle = '#28324a'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9d6ef'; g.font = `700 22px ${FONT}`; g.textAlign = 'center'; g.fillText('BE STRONG AND COURAGEOUS', w / 2, 60);
-      g.fillStyle = '#ffffff'; g.font = `900 46px ${FONT}`; g.fillText('WE ARE', w / 2, 130); g.fillText('REMNANT', w / 2, 185);
-    }) }), 13.3, y + 1.7, zf - 0.01, 'nz');
-    sign(['REMNANT STUDIO'], 4.6, 0.55, 13.3, y + 3.25, zf - 0.02, 'nz', { bg: '#b07c4c', fg: '#ffffff', sizes: [220] });
     // 갤러리 복도: 레일 조명, 화분
     box(UP.hall, 36, top - 0.06, top, -10.55, -10.45, L(0x2b2b30));
     for (let x = -16; x < 35; x += 2.5) box(x - 0.06, x + 0.06, top - 0.28, top - 0.06, -10.56, -10.44, glowL(0xfff3d6, 1));
@@ -3886,7 +3933,7 @@ function placeName() {
 }
 
 const FLOORS = [
-  ['10F', '체육관 · 자유투 챌린지', 10], ['9F', '담임목사 집무실 · 교역자실 · 교구 안내', 9], ['8F', 'DNA 미니스트리 · 다니엘기도회 · 램넌트 청년국', 8],
+  ['10F', '체육관 · 자유투 챌린지', 10], ['9F', '담임목사 집무실 · 교역자실 · 교구 안내', 9], ['8F', 'DNA 미니스트리 · 램넌트 스튜디오 · 청년국 · 헬스장', 8],
   ['7F', '벧엘홀 예배당', 7], ['6F', '토비아스 카페 · 도서관 · 오륜교회 이야기', 6], ['5F', '부서실 · 강의실 · 친교실', 5],
   ['4F', '비전홀 발코니 · 자모실', 4], ['3F', '비전홀 발코니 · 개인기도실', 3], ['2F', '비전홀 · 안내데스크', 2],
   ['1F', '그레이스홀 · 로비', 1], ['B1', '식당 · 헤브론홀', ''],
@@ -5351,7 +5398,7 @@ if (location.hash.includes('selftest')) {
   {
     const up = [5, 6, 7, 8, 9, 10].map(lv => {
       setPlayer(lv, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0); const a = canStand(lv, player.x, player.z) && fy() === LEVEL_Y[lv] && !!floorGroups[lv];
-      const b = lv <= 7 ? walk(lv, -25, 8.6, 1, 0, 700)[0] < UP.hall : walk(lv, -25, 8.6, 1, 0, 700)[0] > 30;   // 5·6층은 창가 복도 없음(앞쪽 방이 창까지), 나머지 층은 아직 창가 복도
+      const b = lv <= 8 ? walk(lv, -25, 8.6, 1, 0, 700)[0] < UP.hall : walk(lv, -25, 8.6, 1, 0, 700)[0] > 30;   // 5·6층은 창가 복도 없음(앞쪽 방이 창까지), 나머지 층은 아직 창가 복도
       const c = lv === 10 || (lv === 7 ? walk(7, -22, -13.5, 1, 0, 700)[0] > 30 : walk(lv, -24, -10.5, 1, 0, 700)[0] > (lv === 5 ? 34 : 4));   // 엘리베이터 홀 → 복도 (5층은 끝 방화문까지)
       return [a, b, c];
     });
@@ -5376,6 +5423,8 @@ if (location.hash.includes('selftest')) {
     const dn = INFO.find(s => s.title === '다니엘기도회'), rm = INFO.find(s => s.title === '램넌트 청년국');
     setPlayer(8, -10, -10.5, 0, 0); const n1 = placeName(); setPlayer(8, dn.cx, -10.5, 0, 0); const n2 = placeName(); setPlayer(8, rm.cx, -10.5, 0, 0); const n3 = placeName();
     check('8층 갤러리 복도: DNA 미니스트리 · 다니엘기도회 · 램넌트 청년국 구역', n1 === '8층 · DNA 미니스트리 앞' && n2 === '8층 · 다니엘기도회 안내' && n3 === '8층 · 램넌트 청년국 앞', [n1, n2, n3]);
+    { const eb = walk(8, ELEV.x1 + 0.6, 2, 1, 0, 80), gy = walk(8, 33, -10.5, 0, 1, 120); const gn = placeName();
+      check('8층: 엘리베이터 문 바로 맞은편 REMNANT STUDIO 부스(약 3m), 계단 옆 헬스장은 유리문으로 들어감', near(eb[0], STUDIO8.x0 - 0.3) && STUDIO8.x0 - ELEV.x1 < 3.5 && gy[1] > -5 && gn === '8층 · 헬스장', [eb, gy, gn]); }
     p = walk(7, -22, -3, 1, 0, 100);
     const inCh = [p, placeName()];
     const cs = findNearSeat(); nearSeat = cs; toggleSit();
