@@ -1772,8 +1772,11 @@ function buildElevators() {
    ========================================================= */
 const UP = { hall: -18, c0: -12, c1: -9, win: 7.2 };
 const UPPER = {
-  5: { name: '부서실', sub: '강의실 · 친교실', corridor: '부서실 복도',
-    rooms: [{ x0: -18, x1: 6, name: '강의실', doors: { n: [-6], s: [-6] } }, { x0: 6, x1: 36, name: '친교실', doors: { n: [12, 30], s: [14, 28] } }] },
+  // 5층: 창가 복도 없음. 앞쪽 방은 모두 창까지 닿음 (에덴홀은 엘리베이터 홀 쪽 유리 양문으로 들어감)
+  5: { name: '부서실', sub: '에덴홀 · 제자훈련실', corridor: '부서실 복도',
+    rooms: [{ x0: -18, x1: 8, name: '에덴홀', toWindow: true, doors: { w: [1.5] } }, { x0: 8, x1: 15, name: '부서 사무실', toWindow: true, closed: ['부서 사무실'] },
+      { x0: 15, x1: 22, name: '제자훈련실 1', toWindow: true, closed: ['제자훈련실 1'] }, { x0: 22, x1: 29, name: '제자훈련실 2', toWindow: true, closed: ['제자훈련실 2'] },
+      { x0: 29, x1: 36, name: '제자훈련실 3', toWindow: true, closed: ['제자훈련실 3'] }] },
   6: { name: '카페 · 도서관', sub: '오륜교회 이야기 (기념패 복도)', corridor: '기념패 복도', cabinets: true,
     rooms: [{ x0: -18, x1: 6, name: '도서관', doors: { n: [-6] } }, { x0: 6, x1: 36, name: '카페', toWindow: true, doors: { n: [16, 32], w: [8.6] } }] },
   // 7층은 6층과 같은 구조. 6층 카페 자리와 그 앞 복도까지 모두 예배당
@@ -2063,34 +2066,47 @@ function plant(lv, x, z, s = 1) {
 const textTex = (w, h, draw) => { const t = canvasTex(w, h, draw); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
 
 const FLOOR_BUILD = {
-  // 5층: 복도 뒤쪽 벽에 부서 방 문 + 소개판, 앞쪽에 강의실과 친교실
+  // 5층 (영상 '4층에서5층' 0~98초): 왼쪽 계단 문 → 바로 엘리베이터 홀(주황 안내데스크, 창가 탕비 코너, 화장실·새가족 환영팀)
+  // → 'ORYUN CHURCH' 유리 양문 안 에덴홀(원탁, 긴 벽 전체 통창, 반대쪽 액자 벽·냉장고·카운터)
+  // → 창 없는 긴 내부 복도: 왼쪽 브니엘홀·'CHURCH' 유리문 방·토들러랜드·부서실 소개판, 오른쪽 부서 방·제자훈련실 1~3, 끝 방화문(오른쪽 계단)·설비실
   5(lv, y) {
-    const z = UP.c0 + 0.12;
+    const z = UP.c0 + 0.12, top = upperTop(lv);
+    // 복도 왼쪽(북쪽) 벽: 브니엘홀, 'CHURCH' 유리문 방, 토들러랜드, 그다음 부서실 문과 소개판
+    office(lv, -15.5, z, 'pz', ['브니엘홀']);
+    plane(1.8, 2.4, B(0xd8e6ec, { transparent: true, opacity: 0.75 }), -10.5, y + 1.2, z + 0.01, 'pz');
+    sign(['CHURCH'], 1.4, 0.3, -10.5, y + 1.6, z + 0.02, 'pz', { bg: '#ffffff', fg: '#17345c', sizes: [180] });
+    office(lv, -5.5, z, 'pz', ['토들러랜드']);
     DEPTS.forEach(([n, b], i) => {
-      const x = -16 + i * 5, o = { tag: '5층 · 부서실', title: n, body: b, accent: COLOR.dept };
+      const x = -1.2 + i * 3.6, o = { tag: '5층 · 부서실', title: n, body: b, accent: COLOR.dept };
       office(lv, x, z, 'pz', [n]);
-      panel(lv, x + 2.05, z, 2.0, 1.6, o, false);
-      infoRect(lv, x - 1.2, x + 3.3, UP.c0, UP.c1, o);
+      panel(lv, x + 2.0, z, 1.9, 1.6, o, false);
+      infoRect(lv, x - 1.0, x + 3.0, UP.c0, UP.c1, o);
     });
-    // 강의실: 서쪽 스크린을 보는 긴 흰 책상과 빨간 의자
-    plane(4.2, 2.3, B(0xf7f7f5), UP.hall + 0.12, y + 1.9, -1, 'px');
-    const red = [], wt = L(0xf4f4f0), leg = L(0x8a8a8e);
-    for (let r = 0; r < 7; r++) {
-      const t0 = -13.5 + r * 2.4;
-      for (const [za, zb] of [[-7.6, -1.6], [0.6, 6.2]]) {
-        box(t0, t0 + 0.5, y + 0.7, y + 0.75, za, zb, wt); box(t0 + 0.05, t0 + 0.45, y, y + 0.7, za + 0.1, za + 0.18, leg); box(t0 + 0.05, t0 + 0.45, y, y + 0.7, zb - 0.18, zb - 0.1, leg);
-        solid(lv, t0, t0 + 0.5, za, zb);
-        for (let zz = za + 0.4; zz < zb - 0.2; zz += 0.75) red.push({ x: t0 + 1.05, z: zz, yaw: Math.PI / 2 });
-      }
-    }
-    addSeats(lv, red, 0xc0392b, 0x7a1f1a);
-    sign(['강의실'], 2.2, 0.5, -6, y + 2.95, UP.c1 - 0.12, 'nz', { bg: '#efe9df', fg: '#3b3226', sizes: [260] });
-    // 친교실: 둥근 테이블 + 초록·자주 의자, 동쪽 벽에 파란 배경 스크린
-    plane(8, 2.6, B(0x8fc4e6), 35.94, y + 2.0, -1, 'nx'); plane(4.2, 2.3, B(0xf7f7f5), 35.92, y + 2.0, -1, 'nx');
+    // 복도 끝: 방화문(오른쪽 계단)과 설비실
+    plane(1.6, 2.3, L(0x8f969e), 35.95, y + 1.15, (UP.c0 + UP.c1) / 2, 'nx');
+    sign(['방화문 · 계단'], 1.8, 0.4, 35.94, y + 2.6, (UP.c0 + UP.c1) / 2, 'nx', { bg: '#1f7a3a', sizes: [200] });
+    // 엘리베이터 홀: 주황 안내데스크, 창가 탕비 코너(분리수거함·정수기·긴 테이블), 화장실·'새가족 환영팀'
+    box(-25.6, -22.4, y, y + 1.05, -6.4, -5.6, L(0xe07a2e)); box(-25.7, -22.3, y + 1.05, y + 1.1, -6.5, -5.5, L(0xf8f6f1)); solid(lv, -25.6, -22.4, -6.4, -5.6);
+    sign(['안내'], 1.0, 0.36, -24, y + 0.7, -5.58, 'pz', { bg: '#e07a2e', fg: '#ffffff', sizes: [220] });
+    { const xa = TOWER.x1 + 0.2;
+      box(xa, xa + 0.6, y, y + 1.0, 6.6, 7.9, L(0xc9cdd1)); solid(lv, xa, xa + 0.6, 6.6, 7.9);
+      box(xa, xa + 0.4, y, y + 1.2, 6.0, 6.4, L(0xf6f6f6)); solid(lv, xa, xa + 0.4, 6.0, 6.4);
+      box(xa + 1.2, UP.hall - 0.6, y + 0.72, y + 0.76, 8.9, 9.7, L(0xf4f4f0)); box(xa + 1.3, xa + 1.36, y, y + 0.72, 9.0, 9.6, L(0x555555)); box(UP.hall - 0.76, UP.hall - 0.7, y, y + 0.72, 9.0, 9.6, L(0x555555));
+      solid(lv, xa + 1.2, UP.hall - 0.6, 8.9, 9.7); }
+    plane(1.0, 2.3, L(0xd9cdb8), -26.5, y + 1.15, z + 0.01, 'pz'); sign(['화장실'], 0.9, 0.3, -26.5, y + 2.55, z + 0.02, 'pz', { bg: '#efe9df', fg: '#3b3226', sizes: [200] });
+    office(lv, -21.5, z, 'pz', ['새가족 환영팀']);
+    // 에덴홀: 'ORYUN CHURCH' 유리 양문(엘리베이터 홀 쪽 서쪽 벽), 원탁과 의자, 북쪽 벽 액자·냉장고·카운터, 창 쪽은 통창
+    const EZ = UPPER[5].rooms[0], dz = EZ.doors.w[0];
+    plane(1.9, 2.5, B(0xd8e6ec, { transparent: true, opacity: 0.5, depthWrite: false }), UP.hall - 0.11, y + 1.25, dz, 'nx');
+    sign(['ORYUN CHURCH'], 1.8, 0.3, UP.hall - 0.12, y + 1.5, dz, 'nx', { bg: '#ffffff', fg: '#17345c', sizes: [150] });
+    sign(['에덴홀', 'EDEN Hall'], 1.8, 0.45, UP.hall - 0.12, y + 2.85, dz, 'nx', { bg: '#1d2f55', sizes: [190, 80] });
+    floorRect(T.wood, 2, EZ.x0, EZ.x1, UP.c1, 10, y + 0.02, { color: 0xc39062 });
     const cols = [[], []];
-    for (const tx of [10.5, 15.5, 20.5, 25.5, 30.5]) for (const tz of [-5, 0.2, 4.6]) roundTable(lv, tx, tz, 0.75, 0xc98f55, 6, cols, 1.25);
-    addSeats(lv, cols[0], 0x6b7a3a, 0x40481f); addSeats(lv, cols[1], 0x6e2a3a, 0x3e1620);
-    sign(['친교실'], 2.2, 0.5, 12, y + 2.95, UP.c1 - 0.12, 'nz', { bg: '#efe9df', fg: '#3b3226', sizes: [260] });
+    for (const tx of [-14, -9, -4, 1, 5.5]) for (const tz of [-4.6, 0.4, 5.4]) roundTable(lv, tx, tz, 0.75, 0xf2efe8, 6, cols, 1.25);
+    addSeats(lv, cols[0], 0x2f4a6b, 0x1d2f45); addSeats(lv, cols[1], 0x6b7a3a, 0x40481f);
+    for (let i = 0; i < 6; i++) plane(1.3, 1.0, B(0xffffff, { map: artTex(20 + i * 50) }), -14 + i * 2.6, y + 1.9, UP.c1 + 0.12, 'pz');   // 액자 벽
+    box(EZ.x1 - 3.6, EZ.x1 - 0.3, y, y + 1.0, UP.c1 + 0.1, UP.c1 + 0.8, L(0x8a5a35)); box(EZ.x1 - 3.65, EZ.x1 - 0.25, y + 1.0, y + 1.05, UP.c1 + 0.05, UP.c1 + 0.85, L(0xf3ede4)); solid(lv, EZ.x1 - 3.6, EZ.x1 - 0.3, UP.c1 + 0.1, UP.c1 + 0.8);
+    box(EZ.x1 - 4.6, EZ.x1 - 3.8, y, y + 1.9, UP.c1 + 0.1, UP.c1 + 0.8, L(0xe8eaec)); solid(lv, EZ.x1 - 4.6, EZ.x1 - 3.8, UP.c1 + 0.1, UP.c1 + 0.8);   // 냉장고
   },
   // 6층: 기념패 복도(오륜교회 이야기), 도서관, 카페
   6(lv, y) {
@@ -3917,7 +3933,7 @@ const SPOTS = {
   hall3: [3, 0, -14, 0, -0.1], hall4: [4, 0, -2, 0, -0.18], rake: [4, 24, -8, 0.64, 0.05], hallback: [2, 0, -34, Math.PI, 0.75], foyer2: [2, ELEV_SPOT.x, ELEV_SPOT.z, -Math.PI / 2, 0],
   side: [1, 52, -16, Math.PI / 2 - 0.25, 0.55], upview: [2, 10, -20, -0.3, 0.55],
   desk: [1, -21.7, -42.6, 0, 0.12], officedoor: [1, OFFICE_DOOR.x, -30, 0, 0.1], snack: [1, 15, 7.6, Math.PI / 2, 0.2], cafeway: [1, -2.5, 7.6, Math.PI / 2, 0.2], stair12: [1, 2.5, 2.4, -Math.PI * 0.45, 0.15], stairtop: [2, 0, 5.6, -Math.PI / 2, 0.1], newfam: [2, 23, 3, -Math.PI / 2, 0.2], ebenezer: [3, -25.2, 1.9, -Math.PI / 2, 0.15], ebenin: [3, -14, 1.8, -Math.PI / 2, 0.2], lobby3: [3, -12, -4.2, Math.PI / 2, 0.15], prayrooms: [3, -1.5, -3.2, -Math.PI / 2, 0.12], prayroom: [3, 10.6, -5.0, 0, 0.1], desks4: [4, -18, 8.0, -Math.PI / 2, 0.15], elev4: [4, -24.5, 3.5, -Math.PI / 2, 0.15], east4: [4, 24.75, 8.3, 0, 0.15],
-  f5: [5, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dept: [5, -6, -10.5, 0, 0.12], fellowship: [5, 20, 6.5, 0, 0.3], class5: [5, 4, 0, Math.PI / 2, 0.25],
+  f5: [5, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dept: [5, 2, -10.5, 0, 0.12], fellowship: [5, -16.5, 1.5, -Math.PI / 2, 0.25], eden: [5, -16.5, 1.5, -Math.PI / 2, 0.25], hall5: [5, -22, 6, 0, 0.12],
   f6: [6, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], story: [6, 0, -10.5, 0, 0.1], library: [6, -6, 5.5, 0, 0.25], cafe: [6, 22, 6, 0.3, 0.3],
   f7: [7, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], chapel: [7, 3, -10.5, -Math.PI / 2, 0.15], chapelin: [7, 10, -1, -Math.PI / 2, 0.2],
   f8: [8, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dna: [8, -9, -10.8, Math.PI, 0.1], studio: [8, 13, -10.8, Math.PI, 0.1], daniel: [8, 5, -10.2, 0, 0.1], remnant: [8, 22, -10.2, 0, 0.1],
@@ -4085,11 +4101,11 @@ if (location.hash.includes('selftest')) {
   {
     const up = [5, 6, 7, 8, 9, 10].map(lv => {
       setPlayer(lv, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0); const a = canStand(lv, player.x, player.z) && fy() === LEVEL_Y[lv] && !!floorGroups[lv];
-      const b = walk(lv, -25, 8.6, 1, 0, 700)[0] > 30;                       // 창가 복도로 동쪽 끝 가까이
-      const c = lv === 10 || walk(lv, -24, -10.5, 1, 0, 700)[0] > 4;         // 엘리베이터 홀 → 복도
+      const b = lv === 5 ? walk(5, -25, 8.6, 1, 0, 700)[0] < UP.hall : walk(lv, -25, 8.6, 1, 0, 700)[0] > 30;   // 5층은 창가 복도 없음(에덴홀 벽에 막힘), 나머지 층은 아직 창가 복도
+      const c = lv === 10 || walk(lv, -24, -10.5, 1, 0, 700)[0] > (lv === 5 ? 34 : 4);   // 엘리베이터 홀 → 복도 (5층은 끝 방화문까지)
       return [a, b, c];
     });
-    check('5~10층: 엘리베이터 홀에 서고, 창가 복도와 안쪽 복도로 걸어갈 수 있음', up.every(r => r.every(Boolean)), up);
+    check('5~10층: 엘리베이터 홀에 서고 안쪽 복도로 걸어감 (5층은 창가 복도 없이 에덴홀이 창까지)', up.every(r => r.every(Boolean)), up);
     const fl = FLOORS.filter(f => f[2] >= 5).map(f => f[2]);
     check('층 이동 목록에 5~10층이 열림', fl.length === 6, fl);
     const cnt = lv => INFO.filter(s => s.lv === lv).length;
@@ -4118,9 +4134,9 @@ if (location.hash.includes('selftest')) {
     check('7층: 복도 끝 문으로 예배당(6층 카페+복도 자리)에 들어가 앉으면 말씀 카드, 창가 복도로도 들어감', inCh[0][0] > 8 && inCh[1] === '7층 · 예배당' && chOk && near(pw[1], UP.c1 - 0.4) && pw2[0] > 25 && seats[7].length > 600, [inCh, chOk, pw, pw2, seats[7].length]);
     const cafe = seats[6][seats[6].length - 1]; setPlayer(6, cafe.x, cafe.z - 0.3, 0, 0); nearSeat = findNearSeat(); toggleSit(); const sat6 = player.seat === cafe; standUp();
     check('6층 카페 의자에 앉기', sat6 && seats[6].length > 60, [sat6, seats[6].length]);
-    setPlayer(5, 20, 0, 0, 0); const n5 = placeName(); setPlayer(9, -20, -1, 0, 0); infoCur = null; updateInfo(); const p9 = [placeName(), $('info').classList.contains('show') && /대교구/.test($('infoTitle').textContent)];
+    setPlayer(5, -5, 0, 0, 0); const n5 = placeName(); setPlayer(9, -20, -1, 0, 0); infoCur = null; updateInfo(); const p9 = [placeName(), $('info').classList.contains('show') && /대교구/.test($('infoTitle').textContent)];
     setPlayer(10, 5, -20, 0, 0); const n10 = placeName();
-    check('5층 친교실 · 9층 엘리베이터 홀 교구 안내판 · 10층 체육관', n5 === '5층 · 친교실' && p9[0] === '9층 · 엘리베이터 홀 · 교구 안내' && p9[1] && n10 === '10층 · 체육관', [n5, p9, n10]);
+    check('5층 에덴홀 · 9층 엘리베이터 홀 교구 안내판 · 10층 체육관', n5 === '5층 · 에덴홀' && p9[0] === '9층 · 엘리베이터 홀 · 교구 안내' && p9[1] && n10 === '10층 · 체육관', [n5, p9, n10]);
     setPlayer(1, 0, 0, 0, 0); updateFloorVis(); const v1 = floorGroups[6].visible;
     setPlayer(6, 0, 0, 0, 0); updateFloorVis(); const v6 = [floorGroups[6].visible, floorGroups[9].visible];
     check('5~10층은 그 층 가까이 있을 때만 그림', !v1 && v6[0] && !v6[1], [v1, v6]);
