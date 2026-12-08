@@ -3013,7 +3013,7 @@ applyLook(look);
 const staff = makeCharacter();
 buildCharacter(lookFrom({ shape: '동글', body: '복숭아', eyes: '반짝', mouth: '방긋', cheek: '분홍', hair: '단발', hairColor: '갈색', face: '동그란 안경', outfit: '티셔츠', outfitColor: '남색', shoe: '검정' }), staff);
 staff.g.position.set(DESK.staffX, 0.55, DESK.staffZ);   // 창구 안쪽은 한 단 높음 (방문자와 눈높이를 맞춤)
-staff.g.rotation.y = 0;   // 캐릭터 앞면이 +z(문 쪽)를 보게
+staff.g.rotation.y = Math.PI;   // 캐릭터 얼굴은 기본으로 -z를 봄 → 반 바퀴 돌려 창구 앞(+z, 문 쪽) 방문자를 보게
 {
   const g2 = staff.tagC.getContext('2d'), W = 512, nm = '사무국 직원'; g2.font = `700 52px ${FONT}`;
   const w = g2.measureText(nm).width + 64; g2.fillStyle = 'rgba(248,245,239,.95)'; g2.beginPath(); g2.roundRect((W - w) / 2, 18, w, 92, 46); g2.fill();
@@ -3956,7 +3956,8 @@ if (location.hash.includes('selftest')) {
     if (saved === null) localStorage.removeItem(SUGGEST_KEY); else localStorage.setItem(SUGGEST_KEY, saved);
     $('deskBtns').children[5].click(); const faq = /02-485-4004/.test($('deskSay').textContent); closeAll();
     animateStaff(1); const wave = staff.armR.rotation.z > 1.5 && staff.F.eyeHappy.visible;
-    check('사무국 직원: 가까이 가면 손 흔들고, 건의사항 받기·자주 묻는 질문 답하기', hello && formOpen && got && faq && wave, [hello, formOpen, got, faq, wave]); }
+    const faceOk = Math.cos(staff.g.rotation.y) < -0.99;   // 얼굴이 창구 앞(+z) 방문자 쪽
+    check('사무국 직원: 창구 앞 방문자를 바라보고, 가까이 가면 손 흔들고, 건의사항 받기·자주 묻는 질문 답하기', hello && formOpen && got && faq && wave && faceOk, [hello, formOpen, got, faq, wave, faceOk]); }
   { const prevT = thought, prevS = { ...thinkStyle }, prevNick = look.nick, wasStarted = started; started = true;
     look.nick = '시험'; setPlayer(1, 0, 20, 0, 0); ch.yaw = 0; animateCharacter(0.016, false, false);
     openThink(); const barOpen = !$('thinkBar').hidden && document.body.classList.contains('thinking') && $('thinkQuick').children.length === 8;
