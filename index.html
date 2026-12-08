@@ -3216,6 +3216,11 @@ function playLocal(i) {
   const v = document.createElement('video'); v.src = Lc.url; v.autoplay = true; v.muted = true; v.playsInline = true;
   v.style.cssText = 'width:100%;height:100%;display:block;object-fit:contain;background:#000';
   v.onended = () => playLocal(Lc.idx + 1);
+  v.onerror = () => {   // 열 수 없는 파일(지워짐·옮겨짐·형식)은 건너뛰고, 하나도 안 되면 말씀 화면으로
+    const bad = Lc.files[Lc.idx]; Lc.files = Lc.files.filter(f => f !== bad);
+    toast(`${ledFileLabel(bad.name)} 영상을 재생하지 못했어요`, 3600);
+    if (Lc.files.length) playLocal(Lc.idx); else stopLocal();
+  };
   const tag = document.createElement('div');
   tag.style.cssText = `position:absolute;left:28px;bottom:24px;background:rgba(0,0,0,.55);color:#fff;font-family:${FONT};font-size:34px;font-weight:700;padding:10px 22px;border-radius:12px;pointer-events:none`;
   tag.textContent = ledFileLabel(Lc.files[Lc.idx].name);
@@ -4624,17 +4629,23 @@ function playPicked(fs, ask) {
   return true;
 }
 // 기억해 둔 파일 다시 열기 (허락이 필요하면 이 버튼을 누를 때 물어봄)
+// 허락 창이 안 뜨는 브라우저도 있어서: 기다리다 멈추지 않게 20초 제한, 실패하면 다음 클릭에 바로 파일 고르는 창을 엶
+const ledAsk = h => Promise.race([h.requestPermission({ mode: 'read' }).catch(() => 'denied'), new Promise(r => setTimeout(() => r('timeout'), 20000))]);
 async function loadSavedSermons(ask) {
   const hs = ledDir.files; if (!hs || !hs.length || ledDir.busy) return false;
   ledDir.busy = true;
   try {
     const fs = [];
     for (const h of hs) {
-      let p = await h.queryPermission({ mode: 'read' });
-      if (p !== 'granted' && ask) { try { p = await h.requestPermission({ mode: 'read' }); } catch (e) { } }
+      let p = 'denied';
+      try { p = await h.queryPermission({ mode: 'read' }); } catch (e) { }
+      if (p !== 'granted' && ask && !fs.length) p = await ledAsk(h);   // 허락 창은 한 번만 (두 번째부터는 브라우저가 막음)
       if (p === 'granted') { try { fs.push(await h.getFile()); } catch (e) { } }
     }
-    if (!fs.length) { if (ask) toast('전에 고른 파일을 열 수 없어요. 파일을 다시 골라 주세요'); return false; }
+    if (!fs.length) {
+      if (ask) { ledDir.needPick = true; toast('전에 고른 파일을 다시 열지 못했어요. 버튼을 한 번 더 누르면 파일 고르는 창이 열려요', 4200); }
+      return false;
+    }
     return playPicked(fs, ask);
   } finally { ledDir.busy = false; }
 }
@@ -4642,17 +4653,26 @@ async function pickSermons() {
   if (!('showOpenFilePicker' in window)) { $('ledFileIn').click(); return; }
   let hs;
   try {
-    hs = await showOpenFilePicker({ id: 'oryun-sermon', multiple: true, startIn: 'desktop', excludeAcceptAllOption: false,
-      types: [{ description: '영상 파일 (mp4)', accept: { 'video/*': ['.mp4', '.mov', '.m4v', '.webm'] } }] });
-  } catch (e) { if (e && e.name !== 'AbortError') toast('파일 고르는 창을 열지 못했어요'); return; }
+    const opt = { id: 'oryun-sermon', multiple: true, startIn: (ledDir.files && ledDir.files[0]) || 'desktop', excludeAcceptAllOption: false,
+      types: [{ description: '영상 파일 (mp4)', accept: { 'video/*': ['.mp4', '.mov', '.m4v', '.webm'] } }] };
+    try { hs = await showOpenFilePicker(opt); }
+    catch (e) { if (e && e.name === 'AbortError') return; if (e && e.name === 'TypeError') { delete opt.startIn; hs = await showOpenFilePicker(opt); } else throw e; }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    try { $('ledFileIn').click(); } catch (_) { toast('파일 고르는 창을 열지 못했어요. 버튼을 한 번 더 눌러 주세요'); }   // 기본 파일 창으로 대신
+    return;
+  }
   const fs = [];
   for (const h of hs) { try { fs.push(await h.getFile()); } catch (e) { } }
-  if (playPicked(fs, true)) { ledDir.files = hs; ledIdb('files', hs); }
+  if (playPicked(fs, true)) {
+    ledDir.files = hs; ledDir.needPick = false;
+    ledIdb('files', hs).then(ok => { if (!ok) setTimeout(() => toast('이 브라우저는 고른 파일을 기억하지 못해요. 다음에 들어오면 한 번 더 골라 주세요', 4200), 4400); });
+  }
 }
 ledIdb('files').then(hs => { if (Array.isArray(hs) && hs.length) ledDir.files = hs; });
 $('btnLedFile').onclick = async () => {
   if (ledLocal.files.length) { stopLocal(); toast('설교 영상을 멈추고 말씀 화면으로 돌려놓았어요'); return; }
-  if (ledDir.files && await loadSavedSermons(true)) return;
+  if (ledDir.files && !ledDir.needPick) { await loadSavedSermons(true); return; }   // 실패해도 여기서 끝 (허락 창 뒤에는 파일 창이 막힘)
   pickSermons();
 };
 $('btnLedPick').onclick = () => { if (ledLocal.files.length) stopLocal(); pickSermons(); };
@@ -5007,7 +5027,7 @@ function updateSermon() {
     if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
     if (inHall && !ledLocal.files.length && ledDir.files && !ledDir.tried) { ledDir.tried = true; loadSavedSermons(false); }   // 허락돼 있으면 들어오자마자 7부 설교
-    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '설교 영상 멈추기' : ledDir.files ? '7부 설교 띄우기' : '7부 설교 파일 고르기';
+    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '설교 영상 멈추기' : ledDir.files && !ledDir.needPick ? '7부 설교 띄우기' : '7부 설교 파일 고르기';
     if (fb.textContent !== fl) fb.textContent = fl;
     fb.classList.toggle('show', !dressing && inHall);
     $('btnLedPick').classList.toggle('show', !dressing && inHall && !!ledDir.files);
@@ -5688,6 +5708,20 @@ if (location.hash.includes('selftest')) {
     check('정문으로 들어와 정면 안쪽(안내데스크 자리)에 기도제목 접수처 (카운터에 막힘, 접수 창 열림)', atDesk && blocked && leftSide && formOpen, [atDesk, p, formOpen]);
   }
   const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = R.join('\n'); document.body.appendChild(pre);
+  // 전광판 7부 설교: 허락 창이 안 뜨거나 거절되면 멈추지 않고 '다시 고르기'로 바뀜, 못 여는 영상은 건너뛰고 말씀 화면으로 (끝나면 결과 줄이 더 붙음)
+  (async () => {
+    const keep = { ...ledDir }, fake = (perm, file) => ({ name: file.name, queryPermission: async () => perm, requestPermission: async () => { throw new DOMException('no', 'SecurityError'); }, getFile: async () => file });
+    const f = new File([new Uint8Array(64)], '1206_7부설교.mp4', { type: 'video/mp4' });
+    Object.assign(ledDir, { files: [fake('prompt', f), fake('prompt', f)], busy: false, needPick: false });
+    const r1 = await loadSavedSermons(true), deny = r1 === false && ledDir.needPick === true && !ledDir.busy && !ledLocal.files.length;
+    Object.assign(ledDir, { files: [fake('granted', f)], needPick: false });
+    const r2 = await loadSavedSermons(true), started = r2 === true && ledLocal.files.length === 1;
+    await new Promise(r => setTimeout(r, 2500));
+    const skipped = !ledLocal.files.length && ledMode !== 'local';
+    if (ledLocal.files.length) stopLocal();
+    Object.assign(ledDir, keep, { busy: false });
+    pre.textContent += `\n${deny && started && skipped ? 'PASS' : 'FAIL'} 전광판 7부 설교: 허락 안 되면 '파일 다시 고르기'로, 재생 못 하는 영상은 건너뛰고 말씀 화면으로 ${JSON.stringify([deny, started, skipped])}`;
+  })();
 }
 loop();
 </script>
