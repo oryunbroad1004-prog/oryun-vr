@@ -85,6 +85,26 @@
   #prayer .v{font-size:16px;line-height:1.6;color:var(--navy);font-weight:600}
   #prayer .r{font-size:12px;color:var(--muted);margin-top:4px}
   @keyframes rise{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+  #info{position:fixed;z-index:6;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    width:min(460px,calc(100vw - 32px));background:rgba(248,245,239,.95);border-radius:16px;padding:14px 18px 16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);display:none;pointer-events:none}
+  #info.show{display:block;animation:rise .45s ease}
+  #info .h{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.04em;margin-bottom:4px}
+  #info .t{font-size:18px;font-weight:800;color:var(--navy);margin-bottom:6px;letter-spacing:-.01em}
+  #info .v{font-size:14.5px;line-height:1.65;color:var(--ink)}
+  #ft{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
+    width:min(420px,calc(100vw - 24px));background:rgba(248,245,239,.96);border-radius:16px;padding:14px 16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  #ft[hidden]{display:none}
+  #ft .ftTop{display:flex;justify-content:space-between;font-size:14px;color:var(--ink);margin-bottom:10px}
+  #ft .ftTop b{color:var(--navy);font-size:20px}
+  #ftMsg{text-align:center;font-weight:700;color:var(--gold);min-height:1.3em;margin:8px 0 10px;font-size:15px}
+  .gauge{position:relative;height:22px;border-radius:11px;background:#e9e4da;overflow:visible}
+  .gauge .zone{position:absolute;top:0;bottom:0;border-radius:4px}
+  .gauge .rim{left:36%;width:28%;background:#f1d28a}
+  .gauge .in{left:43%;width:14%;background:#3f9d58}
+  .gauge .needle{position:absolute;top:-5px;width:5px;height:32px;margin-left:-2.5px;border-radius:3px;background:var(--navy)}
+  body.ftplay #actions, body.ftplay #info{display:none}
 
   #joy{position:fixed;z-index:4;width:120px;height:120px;border-radius:50%;margin:-60px 0 0 -60px;
     background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);display:none;pointer-events:none}
@@ -167,7 +187,15 @@
   <button id="btnPray" class="act light">기도제목 적기</button>
   <button id="btnSermon" class="act light">설교 영상 보기</button>
   <button id="btnLed" class="act light">전광판 만지기</button>
+  <button id="btnFT" class="act">자유투 하기</button>
   <button id="btnSit" class="act">앉기</button>
+</div>
+<div id="info"><div class="h" id="infoTag"></div><div class="t" id="infoTitle"></div><div class="v" id="infoBody"></div></div>
+<div id="ft" hidden>
+  <div class="ftTop"><span>남은 시간 <b id="ftTime">30</b>초</span><span><b id="ftScore">0</b>골</span><span>최고 <b id="ftBest">0</b>골</span></div>
+  <div class="gauge"><i class="zone rim"></i><i class="zone in"></i><i class="needle" id="ftNeedle"></i></div>
+  <div id="ftMsg">바늘이 초록 칸에 오면 슛!</div>
+  <div class="row2"><button id="ftQuit" class="ghost">그만하기</button><button id="ftShoot" class="primary" style="flex:2;width:auto">슛!</button></div>
 </div>
 <div id="hint"></div>
 <div id="toast"></div>
@@ -184,7 +212,7 @@
   <div class="card">
     <div class="sub">ORYUN CHURCH · VISION CENTER</div>
     <h1>오륜교회 비전센터</h1>
-    <p>강동대로에서 출발해 1층 그레이스홀과 2~4층 비전홀을 천천히 둘러보세요. 자리에 앉아 잠시 기도할 수도 있어요.</p>
+    <p>강동대로에서 출발해 1층 그레이스홀, 2~4층 비전홀, 5~10층의 사역 소개와 체육관까지 천천히 둘러보세요. 자리에 앉아 잠시 기도할 수도 있어요.</p>
     <div class="keys">
       <span class="only-mouse"><b>W A S D · 방향키</b><span>캐릭터 움직이기 (← → 는 카메라 돌리기)</span></span>
       <span class="only-mouse"><b>마우스 끌기</b><span>카메라 돌리기</span></span>
@@ -223,6 +251,8 @@
       <b>앉기</b><span>좌석 가까이 가면 버튼이 나와요</span>
       <b>음악 · 설교</b><span>1층에서는 찬송가가 흐르고, 비전홀에서는 ‘설교 영상 보기’로 오륜 TV를 열 수 있어요</span>
       <b>엘리베이터</b><span>로비 왼쪽 끝 엘리베이터 앞에서 탈 수 있어요</span>
+      <b>소개판</b><span>5~9층 소개판 앞에 서면 아래에 소개 글이 열려요</span>
+      <b>자유투</b><span>10층 체육관 자유투 선에서 ‘자유투 하기’ (Space로도 슛)</span>
     </div>
     <button class="primary" data-close="help">계속 둘러보기</button>
   </div>
@@ -279,7 +309,10 @@ import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer
 /* =========================================================
    기본 값
    ========================================================= */
-const LEVEL_Y = { 1: 0, 2: 7, 3: 12, 4: 17 };
+// 5~10층은 비전홀 지붕(26m) 위에서 시작, 층 높이 4.2m. 10층 체육관은 옥상(54m) 바로 아래까지
+const LEVEL_Y = { 1: 0, 2: 7, 3: 12, 4: 17, 5: 27, 6: 31.2, 7: 35.4, 8: 39.6, 9: 43.8, 10: 48 };
+const LEVELS = Object.keys(LEVEL_Y).map(Number);
+const isHallLv = lv => lv >= 2 && lv <= 4;               // 비전홀이 있는 층
 const EYE = 1.6, SIT_EYE = 1.15, RAD = 0.3;
 const STAGE = { x: 0, z: -46 };          // 비전홀 강단 중심 (좌석 부채꼴의 중심)
 const HZ = -6;                            // 비전홀 뒷벽 (2~4층 로비는 그 앞 z -6 ~ 10, 16m)
@@ -320,8 +353,13 @@ const PRAYDESK = { x0: -11, x1: -10.2, z0: 5.0, z1: 8.6, board: -12.3 };
 // 엘리베이터 옆 계단실: 엘리베이터 앞에서 왼쪽(창가 쪽)으로 문1 → 오른쪽으로 돌아 문2 → ㄷ자로 10층까지
 const TOWER = { x0: -36, x1: -26.3, z0: 5.8, z1: 13.3, vx: -30.2, vz1: 9.5, d1: [-28.6, -27.0], d2: [6.0, 7.6] };
 const WELL = { x0: -35.8, x1: -30.4, z0: 6.0, z1: 13.1, zN: 7.6, zS: 11.5, dv0: -33.3, dv1: -32.9 };
-const FLOOR_Y = n => n <= 4 ? LEVEL_Y[n] : 17 + (n - 4) * 5;   // 5~10층 높이 (계단실에서만 감)
+const FLOOR_Y = n => LEVEL_Y[n];
 const TOP_FLOOR = 10;
+// 계단실 층계참: 4층(17m)과 5층(27m) 사이는 10m라서 가운데(22m)에 문 없는 층계참을 하나 더 둠
+const STOP_Y = [null, 0, 7, 12, 17, 22, 27, 31.2, 35.4, 39.6, 43.8, 48];
+const STOP_FL = [0, 1, 2, 3, 4, 0, 5, 6, 7, 8, 9, 10];   // 0 = 문 없는 층계참
+const TOP_STOP = STOP_Y.length - 1;
+const stopOf = lv => STOP_FL.indexOf(lv);
 
 // 1층 로비 → 2층 로비 ㄷ자 계단 (정문 양옆, 좌우 대칭, 창가에서 타일 한 칸 떨어짐)
 // 안쪽 끝(x ±16)에서 1번 계단으로 바깥쪽을 향해 오르고, 바깥 쉼터에서 왼쪽(창가 쪽)으로 꺾어
@@ -382,18 +420,20 @@ const glowL = (color, k = 0.35) => new THREE.MeshLambertMaterial({ color, emissi
 
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const occl = [];   // 3인칭 카메라가 뚫고 지나가면 안 되는 면들
+let buildTarget = null;   // 5~10층을 지을 때는 그 층 묶음에 넣음 (그 층 가까이 있을 때만 보임)
+const addTo = m => (buildTarget || scene).add(m);
 function box(x0, x1, y0, y1, z0, z1, mat) {
   const m = new THREE.Mesh(UNIT, mat);
   m.scale.set(x1 - x0, y1 - y0, z1 - z0);
   m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  scene.add(m); occl.push(m); return m;
+  addTo(m); occl.push(m); return m;
 }
 // 방향: 'pz' +z를 바라봄, 'nz' -z, 'px' +x, 'nx' -x, 'up' 위, 'down' 아래
 const FACE = { pz: [0, 0, 0], nz: [0, Math.PI, 0], px: [0, Math.PI / 2, 0], nx: [0, -Math.PI / 2, 0], up: [-Math.PI / 2, 0, 0], down: [Math.PI / 2, 0, 0] };
 function plane(w, h, mat, x, y, z, face = 'pz') {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.set(x, y, z); m.rotation.set(...FACE[face]);
-  scene.add(m); occl.push(m); return m;
+  addTo(m); occl.push(m); return m;
 }
 // 벽처럼 무늬를 이어 붙이는 평면 (tileW×tileH 미터 단위로 반복)
 function texPlane(base, tileW, tileH, x0, x1, y0, y1, fixed, face, opt = {}) {
@@ -421,7 +461,9 @@ function signTex(lines, o = {}) {
     const sizes = o.sizes || arr.map((_, i) => i === 0 ? (o.size || h * 0.5) : h * 0.2);
     let total = sizes.reduce((a, b) => a + b * 1.15, 0), y = h / 2 - total / 2;
     arr.forEach((t, i) => {
-      g.font = `${i === 0 ? (o.weight || 800) : 500} ${sizes[i]}px ${o.font || FONT}`;
+      let s = sizes[i];
+      g.font = `${i === 0 ? (o.weight || 800) : 500} ${s}px ${o.font || FONT}`;
+      while (g.measureText(t).width > w * 0.92 && s > 24) { s -= 6; g.font = `${i === 0 ? (o.weight || 800) : 500} ${s}px ${o.font || FONT}`; }   // 넘치면 글자를 줄임
       y += sizes[i] * 1.15 / 2; g.fillText(t, w / 2, y); y += sizes[i] * 1.15 / 2;
     });
   });
@@ -718,9 +760,8 @@ T.worldmap = canvasTex(1024, 600, (g, w, h) => {
 /* =========================================================
    이동 가능한 곳 / 막힌 곳
    ========================================================= */
-const regions = { 1: [], 2: [], 3: [], 4: [] };
-const holes = { 1: [], 2: [], 3: [], 4: [] };
-const solids = { 1: [], 2: [], 3: [], 4: [] };
+const perLevel = () => Object.fromEntries(LEVELS.map(n => [n, []]));
+const regions = perLevel(), holes = perLevel(), solids = perLevel();
 const region = (lv, x0, x1, z0, z1, minR = 0) => regions[lv].push({ x0, x1, z0, z1, minR });
 const hole = (lv, x0, x1, z0, z1) => holes[lv].push({ x0, x1, z0, z1 });
 const solid = (lv, x0, x1, z0, z1) => solids[lv].push({ x0, x1, z0, z1 });
@@ -784,8 +825,8 @@ function cutHole(rects, [hx0, hx1, hz0, hz1]) {
 }// 엘리베이터 옆 계단실 (ㄷ자, 10층까지). 문 쪽 층계참(북쪽) = 그 층 높이, 동쪽 계단 → 남쪽 쉼터 → 서쪽 계단 → 다음 층
 const inWell = (x, z) => x >= WELL.x0 - 0.01 && x <= WELL.x1 + 0.01 && z >= WELL.z0 - 0.01 && z <= WELL.z1 + 0.01;
 function wellZone(x, z) { if (z <= WELL.zN) return 'N'; if (z >= WELL.zS) return 'S'; return x >= (WELL.dv0 + WELL.dv1) / 2 ? 'A' : 'B'; }
-function wellY(x, z, n) {
-  const F = FLOOR_Y(n), F2 = FLOOR_Y(Math.min(n + 1, TOP_FLOOR)), M = (F + F2) / 2, run = WELL.zS - WELL.zN;
+function wellY(x, z, n) {   // n: 층계참 번호 (STOP_Y)
+  const F = STOP_Y[n], F2 = STOP_Y[Math.min(n + 1, TOP_STOP)], M = (F + F2) / 2, run = WELL.zS - WELL.zN;
   switch (wellZone(x, z)) {
     case 'N': return F;
     case 'A': return F + (z - WELL.zN) / run * (M - F);
@@ -794,8 +835,8 @@ function wellY(x, z, n) {
   }
 }
 function floorY(lv, x, z) {
-  if (inWell(x, z)) return wellY(x, z, player.sf || lv);  // 계단실
-  if (lv >= 3 && z < HZ) return hallY(x, z);           // 3·4층 계단식 좌석
+  if (inWell(x, z)) return wellY(x, z, player.sf || stopOf(lv));  // 계단실
+  if ((lv === 3 || lv === 4) && z < HZ) return hallY(x, z);       // 3·4층 계단식 좌석
   const h = lv <= 2 ? stairH(lv, x, z) : null; return h === null ? LEVEL_Y[lv] : h;
 }
 
@@ -808,7 +849,7 @@ const seatGeo = {
   shell: new THREE.BoxGeometry(0.5, 0.56, 0.05).translate(0, 0.72, 0.3),
   base: new THREE.BoxGeometry(0.46, 0.4, 0.3).translate(0, 0.2, 0.05),
 };
-const seats = { 1: [], 2: [], 3: [], 4: [] };
+const seats = perLevel();
 function addSeats(lv, list, fabricColor, shellColor) {
   const y = LEVEL_Y[lv];
   const fabric = L(fabricColor), shell = L(shellColor), base = L(0x3a302c);
@@ -819,7 +860,7 @@ function addSeats(lv, list, fabricColor, shellColor) {
     o.position.set(s.x, s.y ?? y, s.z); o.rotation.set(0, s.yaw, 0); o.updateMatrix();
     meshes.forEach(m => m.setMatrixAt(i, o.matrix));
   });
-  meshes.forEach(m => { m.instanceMatrix.needsUpdate = true; scene.add(m); });
+  meshes.forEach(m => { m.instanceMatrix.needsUpdate = true; addTo(m); });
   seats[lv].push(...list);
 }
 const faceStage = (x, z) => Math.atan2(-(STAGE.x - x), -(STAGE.z - z));
@@ -1421,9 +1462,9 @@ function stairLevel() {
 }
 
 /* 엘리베이터 옆 계단실: 엘리베이터 앞에서 왼쪽(창가 쪽) 문1 → 작은 현관에서 오른쪽(서쪽) 문2 → ㄷ자 계단으로 10층까지
-   1~4층은 문으로 로비에 나갈 수 있고, 5~10층은 문이 닫혀 있음 */
+   층마다 문으로 나갈 수 있고, 4층과 5층 사이 층계참에는 문이 없음 */
 function buildStairTower() {
-  const T_ = TOWER, Wl = WELL, top = FLOOR_Y(TOP_FLOOR) + 3.6;
+  const T_ = TOWER, Wl = WELL, top = STOP_Y[TOP_STOP] + 3.6;
   const wallM = L(0xe7e1d6), stepM = L(0xd8d2c6), noseM = L(0x6b6f75), railM = L(0x5b6168), doorM = L(0x8f969e);
   const piece = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); scene.add(o); return o; };
   // 바깥 모습 (정문 쪽으로 튀어나온 부분) — 1층 정문 쪽 유리벽보다 앞으로 나옴
@@ -1442,8 +1483,8 @@ function buildStairTower() {
   // 계단 (층마다 동쪽 계단으로 남쪽 쉼터까지, 서쪽 계단으로 다음 층 문 쪽 층계참까지)
   const runZ = Wl.zS - Wl.zN, steps = [], noses = [];
   const add = (arr, x0, x1, y0, y1, z0, z1) => arr.push([x0, x1, y0, y1, z0, z1]);
-  for (let f = 1; f < TOP_FLOOR; f++) {
-    const F = FLOOR_Y(f), F2 = FLOOR_Y(f + 1), M = (F + F2) / 2, k = Math.max(10, Math.round((M - F) / 0.19)), dz = runZ / k, dh = (M - F) / k;
+  for (let f = 1; f < TOP_STOP; f++) {
+    const F = STOP_Y[f], F2 = STOP_Y[f + 1], M = (F + F2) / 2, k = Math.max(10, Math.round((M - F) / 0.19)), dz = runZ / k, dh = (M - F) / k;
     for (let i = 0; i < k; i++) {
       let za = Wl.zN + i * dz, y = F + (i + 1) * dh;
       add(steps, Wl.dv1, Wl.x1, y - 0.25, y, za, za + dz); add(noses, Wl.dv1, Wl.x1, y - 0.03, y + 0.005, za, za + 0.05);
@@ -1452,7 +1493,7 @@ function buildStairTower() {
     }
     add(steps, Wl.x0, Wl.x1, M - 0.25, M, Wl.zS, Wl.z1);                 // 남쪽 쉼터
   }
-  for (let f = 1; f <= TOP_FLOOR; f++) add(steps, Wl.x0, T_.vx, FLOOR_Y(f) - 0.25, FLOOR_Y(f) + 0.01, Wl.z0, Wl.zN);   // 층계참
+  for (let f = 1; f <= TOP_STOP; f++) add(steps, Wl.x0, T_.vx, STOP_Y[f] - 0.25, STOP_Y[f] + 0.01, Wl.z0, Wl.zN);   // 층계참
   const inst = (arr, m) => {
     const im = new THREE.InstancedMesh(UNIT, m, arr.length), o = new THREE.Object3D();
     arr.forEach(([x0, x1, y0, y1, z0, z1], i) => { o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); o.scale.set(x1 - x0, y1 - y0, z1 - z0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
@@ -1460,20 +1501,18 @@ function buildStairTower() {
   };
   inst(steps, stepM); inst(noses, noseM);
   box(Wl.dv0, Wl.dv1, 0, top, Wl.zN, Wl.zS, wallM);                     // 가운데 벽
-  // 층 표시, 문 (1~4층: 열린 문 / 5~10층: 닫힌 문)
-  for (let f = 1; f <= TOP_FLOOR; f++) {
-    const y = FLOOR_Y(f), dz = (T_.d2[0] + T_.d2[1]) / 2;
-    sign(`${f}F`, 1.2, 0.7, Wl.x0 + 0.03, y + 2.2, (Wl.z0 + Wl.zN) / 2, 'px', { bg: '#1f7a3a', size: 380 });
-    // 문2 벽 (계단 쪽과 현관 사이, x = vx)
-    const yTop = f < TOP_FLOOR ? FLOOR_Y(f + 1) : top;
+  // 층 표시, 문2 벽 (층계참마다. 4층과 5층 사이 층계참은 문 없이 막힌 벽)
+  for (let f = 1; f <= TOP_STOP; f++) {
+    const y = STOP_Y[f], fl = STOP_FL[f], yTop = f < TOP_STOP ? STOP_Y[f + 1] : top;
+    if (!fl) { box(T_.vx - 0.2, T_.vx, y, yTop, T_.z0, Wl.z1, wallM); continue; }
+    sign(`${fl}F`, 1.2, 0.7, Wl.x0 + 0.03, y + 2.2, (Wl.z0 + Wl.zN) / 2, 'px', { bg: '#1f7a3a', size: 380 });
     box(T_.vx - 0.2, T_.vx, y, yTop, T_.d2[1], Wl.z1, wallM);
     box(T_.vx - 0.2, T_.vx, y + 2.4, yTop, T_.d2[0], T_.d2[1], wallM);
     box(T_.vx - 0.2, T_.vx, y, yTop, T_.z0, T_.d2[0], wallM);
-    if (f > 4) { plane(T_.d2[1] - T_.d2[0], 2.4, doorM, T_.vx - 0.21, y + 1.2, dz, 'nx'); sign(`${f}층`, 1.2, 0.4, T_.vx - 0.22, y + 2.6, dz, 'nx', { bg: '#efe9df', fg: '#3b3226', size: 300 }); }
   }
-  // 1~4층 현관: 남쪽(창가) 벽, 동쪽 벽, 문1(북쪽 벽) / 표지판
-  for (let lv = 1; lv <= 4; lv++) {
-    const y = LEVEL_Y[lv], y1 = lv === 1 ? 6.6 : LEVEL_Y[lv] + 4.7;
+  // 층마다 현관: 남쪽(창가) 벽, 동쪽 벽, 문1(북쪽 벽) / 표지판
+  for (const lv of LEVELS) {
+    const y = LEVEL_Y[lv], y1 = lv === 1 ? 6.6 : lv < TOP_FLOOR ? Math.min(y + 4.7, LEVEL_Y[lv + 1]) : y + 4.7;
     box(T_.x0, T_.d1[0], y, y1, T_.z0 - 0.15, T_.z0, wallM); box(T_.d1[1], T_.x1, y, y1, T_.z0 - 0.15, T_.z0, wallM);
     box(T_.d1[0], T_.d1[1], y + 2.4, y1, T_.z0 - 0.15, T_.z0, wallM);
     box(T_.x1, T_.x1 + 0.15, y, y1, T_.z0, T_.z1, wallM);
@@ -1492,44 +1531,373 @@ function buildStairTower() {
 }
 // 계단실 안 움직임: 층계참(N)·동쪽 계단(A)·쉼터(S)·서쪽 계단(B). 서쪽 계단으로 다 오르면 다음 층
 function wellOK(x0, z0, x1, z1) {
-  const a = inWell(x0, z0), b = inWell(x1, z1), n = player.sf || player.lv;
-  if (a && !b) { if (n !== player.lv) { lockedDoor(); return false; } return true; }   // 층 문으로 나가는 것은 1~4층만
+  const a = inWell(x0, z0), b = inWell(x1, z1), n = player.sf || stopOf(player.lv);
+  if (a && !b) return STOP_FL[n] === player.lv;                       // 층계참에 문이 있는 층으로만 나감
   if (!a || !b) return true;
   const za = wellZone(x0, z0), zb = wellZone(x1, z1);
   if (za === 'N' && zb === 'B' && n <= 1) return false;               // 1층 아래로는 없음
-  if (za === 'N' && zb === 'A' && n >= TOP_FLOOR) return false;       // 10층 위로는 없음
+  if (za === 'N' && zb === 'A' && n >= TOP_STOP) return false;        // 10층 위로는 없음
   return true;
 }
 function wellUpdate(x0, z0) {
   const a = inWell(x0, z0), b = inWell(player.x, player.z);
-  if (!a && b) { player.sf = player.lv; return; }
+  if (!a && b) { player.sf = stopOf(player.lv); return; }
   if (!a || !b) return;
   const za = wellZone(x0, z0), zb = wellZone(player.x, player.z);
   if (za === 'B' && zb === 'N') player.sf++;
   else if (za === 'N' && zb === 'B') player.sf--;
   else return;
-  player.lv = Math.min(player.sf, 4);
+  if (STOP_FL[player.sf]) { player.lv = STOP_FL[player.sf]; ensureFloor(player.lv); }
 }
-let lockedToastAt = 0;
-function lockedDoor() {
-  if (performance.now() - lockedToastAt < 3000) return;
-  lockedToastAt = performance.now(); toast(`${player.sf}층 · 이 층은 아직 준비 중이에요`);
-}
+const stopName = n => STOP_FL[n] ? `${STOP_FL[n]}층` : '4층과 5층 사이';
 
 function buildElevators() {
   const frame = L(0x5b6168), core = L(0xd9d3c8);
-  for (const lv of [1, 2, 3, 4]) {
-    const y = LEVEL_Y[lv], y1 = lv === 1 ? 6.6 : y + 4.7, zc = (ELEV.z0 + ELEV.z1) / 2;
+  for (const lv of LEVELS) {
+    const y = LEVEL_Y[lv], y1 = lv === 1 ? 6.6 : lv <= 4 ? y + 4.7 : lv < TOP_FLOOR ? LEVEL_Y[lv + 1] - 0.3 : BLD.h - 0.4, zc = (ELEV.z0 + ELEV.z1) / 2;
     box(ELEV.x0, ELEV.x1, y, y1, ELEV.z0, ELEV.z1, core);
     for (const z of [zc - 1.65, zc + 1.65]) {
       plane(2.5, 3.0, frame, ELEV.x1 + 0.02, y + 1.5, z, 'px');
       plane(2.0, 2.65, L(0xffffff, { map: T.steel }), ELEV.x1 + 0.04, y + 1.33, z, 'px');
       plane(0.5, 0.18, B(0xff9a3c), ELEV.x1 + 0.04, y + 2.85, z, 'px');
     }
-    sign([`${lv}F`, '엘리베이터'], 1.6, 1.0, ELEV.x1 + 0.04, y + 3.6, zc, 'px', { bg: '#17345c', sizes: [230, 90] });
+    sign([`${lv}F`, '엘리베이터'], 1.6, lv <= 4 ? 1.0 : 0.7, ELEV.x1 + 0.04, y + (lv <= 4 ? 3.6 : 3.4), zc, 'px', { bg: '#17345c', sizes: [230, 90] });
     solid(lv, ELEV.x0, ELEV.x1, ELEV.z0, ELEV.z1);
   }
 }
+
+/* =========================================================
+   8. 5~10층 (처음 갈 때 지음. 영상을 받으면 실제 모습에 맞춰 고칠 예정)
+   ========================================================= */
+const UPPER = {
+  5: { name: '부서실', sub: '함께 섬기는 사람들', zN: -14 },
+  6: { name: '카페', sub: '오륜교회 이야기', zN: -14 },
+  7: { name: '작은 예배실', sub: '조용히 머무는 곳', zN: -14, door: [1, 3] },
+  8: { name: 'DNA 미니스트리 · 다니엘기도회', sub: '램넌트 청년국', zN: -14 },
+  9: { name: '담임목사 집무실 · 교역자실', sub: '교구 안내', zN: -14 },
+  10: { name: '체육관', sub: '자유투 챌린지', zN: -40 },
+};
+const COLOR = { dept: '#2f6f9f', story: '#b0813a', dna: '#1f6f78', daniel: '#8c2f39', remnant: '#3b2e7e', parish: '#2f6b45', gym: '#c0582b' };
+const floorGroups = {};
+const INFO = [];   // 소개판 앞 자리: 여기 서면 아래에 소개 카드가 열림
+function infoRect(lv, x0, x1, z0, z1, o) { INFO.push({ lv, x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, tag: o.tag, title: o.title, body: o.body }); }
+function upperTop(lv) { return lv < TOP_FLOOR ? LEVEL_Y[lv + 1] - 0.3 : BLD.h - 0.4; }
+function ensureFloor(lv) {
+  if (!UPPER[lv] || floorGroups[lv]) return;
+  const g = new THREE.Group(); scene.add(g); floorGroups[lv] = g;
+  buildTarget = g;
+  try { upperShell(lv); FLOOR_BUILD[lv](lv, LEVEL_Y[lv], UPPER[lv].zN); } finally { buildTarget = null; }
+}
+// 지금 있는 높이 가까운 층만 보이게
+function updateFloorVis() {
+  const cy = floorY(player.lv, player.x, player.z);
+  for (const n in floorGroups) floorGroups[n].visible = Math.abs(LEVEL_Y[n] - cy) < 8;
+}
+
+// 소개판 그림: 위에 색 띠(분류), 제목, 본문
+function panelTex(o, wm, hm) {
+  const u = 200, W = Math.round(wm * u), H = Math.round(hm * u), pad = 0.16 * u;
+  const t = canvasTex(W, H, (g) => {
+    g.fillStyle = '#fbf8f2'; g.fillRect(0, 0, W, H);
+    const band = Math.round(0.34 * u);
+    g.fillStyle = o.accent; g.fillRect(0, 0, W, band);
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = '#fff'; g.font = `700 ${Math.round(0.14 * u)}px ${FONT}`; g.fillText(o.tag, pad, band / 2);
+    let y = band + 0.14 * u; g.textBaseline = 'top';
+    if (o.year) { g.fillStyle = o.accent; g.font = `800 ${Math.round(0.34 * u)}px ${FONT}`; g.fillText(o.year, pad, y); y += 0.42 * u; }
+    const ts = Math.round((o.year ? 0.19 : 0.23) * u);
+    g.fillStyle = '#17345c'; g.font = `800 ${ts}px ${FONT}`;
+    for (const l of wrapPrayer(g, o.title, W - 2 * pad).slice(0, 2)) { g.fillText(l, pad, y); y += ts * 1.3; }
+    y += 0.06 * u;
+    const bs = Math.round(0.125 * u); g.font = `500 ${bs}px ${FONT}`; g.fillStyle = '#2b2f38';
+    const lines = wrapPrayer(g, o.body, W - 2 * pad), maxL = Math.max(0, Math.floor((H - y - 0.1 * u) / (bs * 1.5)));
+    if (lines.length > maxL && maxL > 0) lines[maxL - 1] = lines[maxL - 1].slice(0, -1) + '…';
+    lines.slice(0, maxL).forEach(l => { g.fillText(l, pad, y); y += bs * 1.5; });
+    g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W - 3, H - 3);
+  });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+// 북쪽 벽(z, 'pz')에 붙는 소개판. 앞에 서면 소개 카드
+function panel(lv, x, z, w, h, o, spot = true) {
+  plane(w, h, B(0xffffff, { map: panelTex(o, w, h) }), x, LEVEL_Y[lv] + 0.7 + h / 2, z, 'pz');
+  if (spot) infoRect(lv, x - w / 2 - 0.2, x + w / 2 + 0.2, z, z + 3, o);
+}
+// 방 문과 이름판 (안으로는 들어가지 않음)
+function office(lv, x, z, face, lines) {
+  const y = LEVEL_Y[lv];
+  plane(1.7, 2.5, L(0x7a4e2e), x, y + 1.25, z, face);
+  sign(lines, 2.2, lines.length > 1 ? 0.62 : 0.45, x, y + 2.95, z + (face === 'pz' ? 0.01 : 0), face,
+    { bg: '#efe9df', fg: '#3b3226', sizes: lines.length > 1 ? [190, 130] : [260] });
+}
+// 층 안내판 (엘리베이터 옆 벽)
+let dirTexCache = null;
+function dirTex() {
+  if (dirTexCache) return dirTexCache;
+  dirTexCache = canvasTex(520, 720, (g, w, h) => {
+    g.fillStyle = '#17345c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e2bf72'; g.font = `800 44px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('층별 안내', 34, 52);
+    g.fillStyle = 'rgba(226,191,114,.5)'; g.fillRect(34, 88, w - 68, 3);
+    FLOORS.forEach(([n, t], i) => {
+      const y = 124 + i * 54;
+      g.fillStyle = '#e2bf72'; g.font = `800 32px ${FONT}`; g.fillText(n, 34, y);
+      g.fillStyle = '#fff'; g.font = `500 22px ${FONT}`;
+      let s = t; while (g.measureText(s).width > w - 150 && s.length > 4) s = s.slice(0, -2);
+      g.fillText(s === t ? t : s + '…', 112, y);
+    });
+  });
+  dirTexCache.wrapS = dirTexCache.wrapT = THREE.ClampToEdgeWrapping;
+  return dirTexCache;
+}
+// 모든 층 공통: 바닥판, 천장, 창, 벽, 엘리베이터 옆 벽, 층 이름
+function upperShell(lv) {
+  const U = UPPER[lv], y = LEVEL_Y[lv], top = upperTop(lv), zN = U.zN, slab = L(0xeeeae2), cream = L(0xece5d8);
+  for (const [a, b, c, d] of cutHole([[-36, 36, -50, 10]], TOWER_HOLE)) box(a, b, y - 0.3, y, c, d, slab);
+  for (const [a, b, c, d] of cutHole([[-36, 36, zN, 10]], TOWER_HOLE)) {
+    if (lv !== TOP_FLOOR) floorRect(T.marble, 4, a, b, c, d, y + 0.01);
+    plane(b - a, d - c, glowL(0xf4f1ec, 0.55), (a + b) / 2, top, (c + d) / 2, 'down');
+  }
+  texPlane(T.window, 8, 4, TOWER.x1 + 0.15, 36, y, top, 9.95, 'nz', { basic: true });
+  texPlane(T.cream, 1.5, 1.5, zN, TOWER.z0 - 0.15, y, top, -35.98, 'px');
+  texPlane(T.cream, 1.5, 1.5, zN, -6, y, top, 35.98, 'nx');
+  texPlane(T.window, 8, 4, -6, 10, y, top, 35.98, 'nx', { basic: true });
+  // 안쪽(북쪽) 벽. 문이 있으면 그 자리만 뚫음
+  if (U.door) {
+    const [d0, d1] = U.door;
+    box(-36, d0, y, top, zN - 0.2, zN, cream); box(d1, 36, y, top, zN - 0.2, zN, cream); box(d0, d1, y + 2.6, top, zN - 0.2, zN, cream);
+  } else box(-36, 36, y, top, zN - 0.2, zN, cream);
+  box(-36, ELEV.x1, y, top, zN, ELEV.z0, cream); solid(lv, -36, ELEV.x1, zN, ELEV.z0);
+  region(lv, -36, 36, zN, 10);
+  plane(2.2, 3.0, B(0xffffff, { map: dirTex() }), ELEV.x1 + 0.02, y + 1.75, ELEV.z0 - 1.6, 'px');
+  sign([`${lv}층 · ${U.name}`, U.sub], 5.2, 1.1, -20, y + 2.9, (ELEV.z0 + ELEV.z1) / 2, 'nx', { bg: '#17345c', sizes: [200, 120] });
+}
+
+const DEPTS = [
+  ['새가족부', '처음 오신 분의 등록부터 4주간의 새가족 교육까지 함께하며, 교회에 잘 정착하도록 돕습니다.'],
+  ['양육훈련부', '일대일양육, 제자훈련, 사역훈련, 성경 공부 과정으로 성도가 말씀 안에서 자라도록 돕습니다.'],
+  ['예배부', '안내, 교통봉사, 성례, 예배 통역, 아가랑·토들러랜드까지 예배가 잘 드려지도록 뒤에서 섬깁니다.'],
+  ['찬양사역부', '주일과 수요 예배의 찬양팀, 그리고 매달 첫 주일을 섬기는 콰이어와 오케스트라가 있습니다.'],
+  ['전도부', '병원, 노방, 교정 전도와 전도폭발훈련, 새생명축제로 복음을 전합니다.'],
+  ['가정사역부', '아기학교, 부부행복학교, 꿈맘스쿨, 울타리 아빠학교, 상담아카데미로 건강한 가정을 세웁니다.'],
+  ['복지부', '늘푸른대학, 섬김과 나눔, 러브캔서, 주일상담으로 이웃의 필요를 돌봅니다.'],
+  ['회복사역부', '중보기도학교, 구국기도회, 릴레이 기도로 교회의 기도를 이어 갑니다.'],
+  ['문화사역부', '간증드라마, 공연, 그레이스 저널로 복음을 문화로 전합니다.'],
+  ['출판홍보부', '교회탐방, 사진, 홍보로 교회 소식을 알립니다.'],
+];
+// 홈페이지 연혁에 있는 내용만
+const HISTORY = [
+  ['1988', '꿈을 품다', '김은호 준목과 정송이 사모가 교회 개척의 꿈을 품었습니다.'],
+  ['1989', '안디옥교회 개척', '3월 25일, 강동구 길동 상가 2층에서 첫 예배를 드렸습니다.'],
+  ['1990', '오륜교회라는 이름', "송파구로 자리를 옮기고 이름을 '오륜교회'로 바꾸었습니다."],
+  ['1994–1995', '예배를 새롭게', '좁은 공간 속에서 예배 갱신을 시작하고, 40일 금식으로 준비했습니다.'],
+  ['1996', '부흥이 시작되다', '하나님께서 폭발적인 부흥을 허락하셨습니다.'],
+  ['1998', '다니엘 세이레 기도회', '12월 1일, 성도들의 기도 모임으로 다니엘기도회가 시작되었습니다.'],
+  ['2003', '제자훈련', '첫 제자훈련이 13개 반 139명으로 시작되었습니다.'],
+  ['2004', '비전센터 입당', '11월 28일 지금의 비전센터에서 첫 예배를, 12월 26일 입당 감사예배를 드렸습니다.'],
+  ['2009', '20주년', "20주년 기념예배와 '꿈만 같습니다' 출판으로 걸어온 길을 감사했습니다."],
+  ['2012', '분립 개척', '첫 분립 개척 교회인 별내오륜교회를 세웠습니다. 이후 영훈·분당·송탄오륜교회가 이어졌습니다.'],
+  ['2013', '오륜비전빌리지', '경기도 가평에 수련 공간인 오륜비전빌리지가 문을 열었습니다.'],
+  ['2015', '한국교회와 함께', '다니엘기도회가 교단과 교파를 넘어선 연합기도회가 되었습니다.'],
+  ['2017', '꿈이 있는 미래', '다음세대를 위한 사단법인 꿈이있는미래를 세웠습니다.'],
+  ['2019', '30주년 · 청년국', '30주년 감사예배를 드리고, 대학청년부를 램넌트 청년국으로 새롭게 했습니다.'],
+  ['2021', '비전홀 LED', '비전홀 앞면에 대형 LED 전광판을 설치했습니다.'],
+  ['2022', '제2교육관', '별관인 제2교육관 준공예배를 드렸습니다.'],
+  ['2023', '새로운 걸음', 'DNA 미니스트리가 출범하고, 12월 1일 김은호 설립목사 추대와 주경훈 담임목사 취임 감사예배를 드렸습니다.'],
+  ['2024', '오륜 다니엘 센터', '제2성전을 마련하고, 이름을 오륜 다니엘 센터(ODC)로 정했습니다.'],
+];
+const DNA_INFO = [
+  ['DNA 미니스트리란', "다니엘의 영적 DNA를 다음세대와 차세대 목회자, 열방의 선교사에게 이어 주어 '비전의 사람, 성령의 사람'으로 세우는 사역입니다. 2023년 10월 김은호 설립목사의 2기 사역과 함께 시작되었습니다."],
+  ['DNA 엑셀러레이터', '협력교회들이 목회 코칭을 통해 사역의 돌파를 경험하도록 돕습니다.'],
+  ['미래목회 리더십 멘토링', '한국교회를 이끌 차세대 목회자를 위한 집중 멘토링입니다.'],
+  ['해외 선교사 영성수련회', '열방의 선교사와 가족, 현지 목회자에게 쉼과 회복을 선물합니다.'],
+  ['다니엘 프로젝트', '다니엘의 21가지 영적 DNA를 세대별 눈높이로 풀어, 거룩한 습관을 가진 리더를 세웁니다.'],
+];
+const DANIEL_INFO = {
+  main: ['다니엘기도회', '1998년 오륜교회 성도들의 기도 모임에서 시작해, 매년 11월 1일부터 21일까지 열방의 교회가 생중계로 함께 드리는 연합기도회가 되었습니다.'],
+  values: ['세 가지 핵심 가치', '예배(성령의 임재가 있는 예배), 회복(치유와 변화가 있는 회복), 연합(교단과 교파를 넘어선 연합).'],
+  more: [
+    ['사랑의 헌금', '기도회 기간에 드려지는 헌금으로 어려운 이웃과 교회를 섬깁니다.'],
+    ['청년 다니엘기도회', '청년들을 믿음 위에 세우기 위해 해마다 열리는 청년 연합집회입니다.'],
+  ],
+};
+const REMNANT_INFO = [
+  ['램넌트 청년국', "세상 앞에 무릎 꿇지 않는 이 시대의 '남은 자(Remnant)'로 살아가는 청년 공동체입니다. (로마서 11:4-5)"],
+  ['세 가지 핵심가치', 'WORSHIP 예배 공동체 · TRAINING 훈련 공동체 · MISSION 선교 공동체.'],
+  ['공동체 안내', 'DM 공동체(20~27세, 청년1~4부), SM 공동체(청년5~9부), PM 공동체(청년10~11부), 엘피스(수험생부), 쀼(신혼부부), 그레이스 공동체.'],
+  ['함께하는 시간', "주일 5부 예배(오후 1:50), 주일 소그룹 모임, 화요일 저녁 램넌트 워십, 매일 아침 큐티 영상 '모닝스타'."],
+  ['여름 선교', '해마다 여름 10여 개 나라에 200~300명의 청년을 보냅니다.'],
+];
+const PARISHES = [
+  ['갈렙대교구', '#2f6b45', ['방이', '송파', '잠실', '강남', '파크리오']],
+  ['바울대교구', '#2f5d9c', ['강동1', '강동2', '강동3', '포레온', '경기북', '하남']],
+  ['다니엘대교구', '#8c2f39', ['올림픽', '오금', '가락', '거여마천위례', '경기남']],
+  ['요셉대교구', '#b0813a', ['성내1', '성내2', '풍납', '광진', '강북']],
+];
+const PARISH_ABOUT = '사는 동네를 따라 함께 예배하고 돌보는 오륜교회의 목양 공동체입니다. 교구목사와 간사, 교구장이 함께 성도를 섬깁니다.';
+
+const FLOOR_BUILD = {
+  // 5층: 부서 방 문이 늘어선 복도. 문 옆 소개판
+  5(lv, y, zN) {
+    DEPTS.forEach(([n, b], i) => {
+      const x = -21 + i * 5.6, o = { tag: '5층 · 부서실', title: n, body: b, accent: COLOR.dept };
+      office(lv, x - 1.2, zN + 0.02, 'pz', [n]);
+      panel(lv, x + 1.15, zN + 0.02, 2.2, 1.8, o, false);
+      infoRect(lv, x - 2.5, x + 2.5, zN, zN + 3, o);
+    });
+    const bench = L(0x8a5a35);
+    for (const x of [-12, 4, 20]) { box(x - 1.5, x + 1.5, y, y + 0.45, 3, 3.6, bench); solid(lv, x - 1.5, x + 1.5, 3, 3.6); }
+  },
+  // 6층: 카페 + 오륜교회 이야기 연표 벽
+  6(lv, y, zN) {
+    const wood = L(0x8a5a35), top = L(0xf4efe6), dark = L(0x3b2a20);
+    floorRect(T.wood, 2.4, -26, -2, zN, 9.9, y + 0.02, { color: 0xd9b48a });
+    box(-26, -18, y, y + 1.05, zN + 0.6, zN + 1.5, wood); box(-26.05, -17.95, y + 1.05, y + 1.12, zN + 0.55, zN + 1.55, top); solid(lv, -26, -18, zN, zN + 1.5);
+    box(-26, -18, y + 1.5, y + 1.6, zN, zN + 0.35, dark);
+    sign(['카페', 'CAFE'], 3.4, 0.85, -22, y + 2.55, zN + 0.03, 'pz', { bg: '#3b2a20', fg: '#f2dfb8', sizes: [230, 110] });
+    const list = [];
+    for (const tx of [-21, -15, -9]) for (const tz of [-3, 3]) {
+      box(tx - 0.45, tx + 0.45, y + 0.72, y + 0.77, tz - 0.45, tz + 0.45, top); box(tx - 0.05, tx + 0.05, y, y + 0.72, tz - 0.05, tz + 0.05, dark);
+      solid(lv, tx - 0.45, tx + 0.45, tz - 0.45, tz + 0.45);
+      list.push({ x: tx, z: tz + 0.85, yaw: 0 }, { x: tx, z: tz - 0.85, yaw: Math.PI });
+    }
+    addSeats(lv, list, 0x6f8a5a, 0x3e4a33);
+    const head = { tag: '6층 · 오륜교회 이야기', title: '1988 – 2024', body: '개척의 꿈에서 오늘까지, 오륜교회가 걸어온 길을 따라가 보세요.', accent: COLOR.story };
+    panel(lv, -13.6, zN + 0.02, 2.3, 2.4, head);
+    HISTORY.forEach(([yr, t, b], i) => panel(lv, -11 + i * 2.6, zN + 0.02, 2.3, 2.4, { tag: '오륜교회 이야기', year: yr, title: t, body: b, accent: COLOR.story }));
+  },
+  // 7층: 작은 예배실 (북쪽 문으로 들어가서 앉으면 말씀 카드)
+  7(lv, y, zN) {
+    const top = upperTop(lv), wall = L(0xf1ebe0), wood = L(0x8a5a35), R = { x0: -10, x1: 14, z0: -34 };
+    floorRect(T.carpet, 1, R.x0, R.x1, R.z0, zN, y + 0.01, { color: 0x6b4a3c });
+    plane(R.x1 - R.x0, zN - R.z0, L(0xf4f1ec), (R.x0 + R.x1) / 2, top, (R.z0 + zN) / 2, 'down');
+    box(R.x0 - 0.2, R.x0, y, top, R.z0 - 0.2, zN, wall); box(R.x1, R.x1 + 0.2, y, top, R.z0 - 0.2, zN, wall); box(R.x0, R.x1, y, top, R.z0 - 0.2, R.z0, wall);
+    texPlane(T.wood, 1.2, 2.4, R.x0, R.x1, y, top, R.z0 + 0.01, 'pz', { color: 0xc08a5a });
+    box(R.x0, R.x1, y, y + 0.3, R.z0, R.z0 + 3, wood); solid(lv, R.x0, R.x1, R.z0, R.z0 + 3);
+    box(1.6, 2.4, y + 0.3, y + 1.4, R.z0 + 1.6, R.z0 + 2.1, L(0x5e3d24));
+    const gl = glowL(0xf5e3b5, 0.9);
+    box(1.85, 2.15, y + 1.0, y + 3.4, R.z0 + 0.02, R.z0 + 0.1, gl); box(1.2, 2.8, y + 2.5, y + 2.8, R.z0 + 0.02, R.z0 + 0.1, gl);
+    region(lv, R.x0, R.x1, R.z0, zN - 0.2); region(lv, 1, 3, zN - 1, zN + 1);
+    const list = []; let row = 0;
+    for (let z = R.z0 + 4.5; z <= zN - 2.2 + 1e-6; z += 1.0, row++) {
+      let col = 0, num = 0;
+      for (let x = R.x0 + 1.5; x <= R.x1 - 1.5; x += 0.56, col++) {
+        if (Math.abs(x - 2) < 0.9) continue;
+        list.push({ x, z, yaw: 0, row: row + 1, num: ++num, verse: (col + 7 * row) % SEAT_VERSES.length });
+      }
+    }
+    addSeats(lv, list, 0x2f4f7a, 0x1d2f4a);
+    sign(['작은 예배실'], 3, 0.55, 2, y + 3.0, zN + 0.02, 'pz', { bg: '#efe9df', fg: '#3b3226', sizes: [260] });
+    infoRect(lv, -0.5, 4.5, zN, zN + 3, { tag: '7층', title: '작은 예배실', body: '소그룹 예배와 모임이 드려지는 작은 예배실입니다. 들어가서 자리에 앉으면 말씀 카드가 나와요. 잠시 하나님 앞에 머물러 보세요.' });
+  },
+  // 8층: 서쪽 DNA 미니스트리 · 가운데 다니엘기도회 · 동쪽 램넌트 청년국
+  8(lv, y, zN) {
+    const z = zN + 0.02;
+    DNA_INFO.forEach(([t, b], i) => panel(lv, -23.6 + i * 3.2, z, 3.0, 2.3, { tag: 'DNA 미니스트리', title: t, body: b, accent: COLOR.dna }));
+    office(lv, -7, z, 'pz', ['DNA 미니스트리']);
+    office(lv, -3.6, z, 'pz', ['설립목사 집무실', '김은호 목사']);
+    // 다니엘기도회 큰 안내판
+    const D = DANIEL_INFO, bw = 10, bh = 2.6, bx = 6.2;
+    const tex = canvasTex(2000, 520, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#5e1a23'); gr.addColorStop(1, '#a3383f');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.textBaseline = 'top'; g.textAlign = 'left';
+      g.fillStyle = '#f2d9a6'; g.font = `800 96px ${FONT}`; g.fillText('다니엘기도회', 70, 60);
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.font = `500 34px ${FONT}`;
+      wrapPrayer(g, D.main[1], 860).forEach((l, i) => g.fillText(l, 70, 200 + i * 52));
+      g.fillStyle = 'rgba(242,217,166,.5)'; g.fillRect(1000, 60, 3, h - 120);
+      g.fillStyle = '#f2d9a6'; g.font = `800 44px ${FONT}`; g.fillText('세 가지 핵심 가치', 1080, 70);
+      [['예배', '성령의 임재가 있는 예배'], ['회복', '치유와 변화가 있는 회복'], ['연합', '교단과 교파를 넘어선 연합']].forEach(([k, v], i) => {
+        const yy = 170 + i * 100;
+        g.fillStyle = '#f2d9a6'; g.beginPath(); g.arc(1102, yy + 30, 22, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.font = `800 48px ${FONT}`; g.fillText(k, 1150, yy + 4);
+        g.font = `500 32px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(v, 1290, yy + 14);
+      });
+    });
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    plane(bw, bh, B(0xffffff, { map: tex }), bx, y + 0.7 + bh / 2, z, 'pz');
+    infoRect(lv, bx - bw / 2, bx, zN, zN + 3, { tag: '다니엘기도회', title: D.main[0], body: D.main[1] });
+    infoRect(lv, bx, bx + bw / 2, zN, zN + 3, { tag: '다니엘기도회', title: D.values[0], body: D.values[1] });
+    D.more.forEach(([t, b], i) => panel(lv, 12.9 + i * 3.2, z, 2.8, 2.3, { tag: '다니엘기도회', title: t, body: b, accent: COLOR.daniel }));
+    REMNANT_INFO.forEach(([t, b], i) => panel(lv, 19.5 + i * 3.2, z, 2.8, 2.3, { tag: '램넌트 청년국', title: t, body: b, accent: COLOR.remnant }));
+    office(lv, 35.96, -10, 'nx', ['청년국 교역자실']);
+    const sofa = L(0x4a3f7a);
+    box(22, 30, y, y + 0.45, -6.3, -5.4, sofa); box(22, 30, y, y + 0.9, -5.4, -5.1, sofa); solid(lv, 22, 30, -6.3, -5.1);
+    floorRect(T.carpet, 1, 21.5, 30.5, -9, -6.3, y + 0.02, { color: 0x8a86b8 });
+  },
+  // 9층: 담임목사 집무실 · 교역자실 문, 교구 안내판
+  9(lv, y, zN) {
+    const z = zN + 0.02;
+    office(lv, -22, z, 'pz', ['담임목사 집무실', '주경훈 목사']);
+    office(lv, -18, z, 'pz', ['교역자실']);
+    const bw = 24, bh = 2.6, bx = -1, cw = bw / 4;
+    const tex = canvasTex(4000, 434, (g, w, h) => {
+      g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, w, h);
+      g.textBaseline = 'middle'; g.textAlign = 'left';
+      g.fillStyle = '#17345c'; g.font = `800 64px ${FONT}`; g.fillText('오륜교회 교구 안내', 60, 62);
+      g.fillStyle = '#6c6a66'; g.font = `500 38px ${FONT}`; g.fillText('사는 동네를 따라 함께 예배하고 돌보는 목양 공동체', 680, 66);
+      const col = w / 4;
+      PARISHES.forEach(([n, c, list], i) => {
+        const x0 = i * col + 40, cw2 = col - 80;
+        g.fillStyle = c; g.beginPath(); g.roundRect(x0, 128, cw2, 84, 18); g.fill();
+        g.fillStyle = '#fff'; g.font = `800 50px ${FONT}`; g.textAlign = 'center'; g.fillText(n, x0 + cw2 / 2, 171);
+        g.fillStyle = '#2b2f38'; g.font = `600 42px ${FONT}`;
+        wrapPrayer(g, list.join(' · '), cw2 - 20).slice(0, 3).forEach((l, k) => g.fillText(l, x0 + cw2 / 2, 260 + k * 60));
+        g.textAlign = 'left';
+      });
+    });
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    plane(bw, bh, B(0xffffff, { map: tex }), bx, y + 0.7 + bh / 2, z, 'pz');
+    PARISHES.forEach(([n, , list], i) => {
+      const x0 = bx - bw / 2 + i * cw;
+      infoRect(lv, x0, x0 + cw, zN, zN + 3, { tag: '9층 · 교구 안내', title: n, body: `${list.map(s => s + '교구').join(' · ')}가 함께합니다.` });
+    });
+    panel(lv, 13.4, z, 2.8, 2.3, { tag: '9층 · 교구 안내', title: '교구란', body: PARISH_ABOUT, accent: COLOR.parish });
+  },
+  // 10층: 체육관 (농구 골대 + 자유투 챌린지)
+  10(lv, y, zN) {
+    const gymWood = canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#d9a86c'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(${150 + rnd() * 40},${95 + rnd() * 30},45,.25)`; g.fillRect(0, i * 32, w, 30); g.fillStyle = 'rgba(90,55,25,.35)'; g.fillRect(0, i * 32 + 30, w, 2); }
+    });
+    for (const [a, b, c, d] of cutHole([[-36, 36, zN, 10]], TOWER_HOLE)) floorRect(gymWood, 3, a, b, c, d, y + 0.01);
+    texPlane(T.wood, 1.2, 2.4, -28.6, 36, y, y + 2.2, zN + 0.01, 'pz', { color: 0xb98a5a });
+    // 반 코트 (가운데 x 5, 골대는 북쪽 벽)
+    const C = { x0: -2.5, x1: 12.5, z0: zN + 0.4, z1: zN + 14.4 }, ppm = 40;
+    const court = canvasTex(15 * ppm, 14 * ppm, (g, w, h) => {
+      const P = (x, z) => [(x - C.x0) * ppm, (z - C.z0) * ppm];
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = 'rgba(192,88,43,.55)'; const [kx, kz] = P(FT.x - 2.45, C.z0); g.fillRect(kx, kz, 4.9 * ppm, 5.8 * ppm);
+      g.strokeStyle = '#fff'; g.lineWidth = 3;
+      g.strokeRect(1.5, 1.5, w - 3, h - 3); g.strokeRect(kx, kz, 4.9 * ppm, 5.8 * ppm);
+      const [fx, fz] = P(FT.x, C.z0 + 5.8); g.beginPath(); g.arc(fx, fz, 1.8 * ppm, 0, Math.PI * 2); g.stroke();
+      const [rx, rz] = P(FT.rim.x, FT.rim.z); g.beginPath(); g.arc(rx, rz, 6.75 * ppm, 0.12, Math.PI - 0.12); g.stroke();
+    });
+    court.wrapS = court.wrapT = THREE.ClampToEdgeWrapping;
+    plane(15, 14, B(0xffffff, { map: court, transparent: true }), (C.x0 + C.x1) / 2, y + 0.025, (C.z0 + C.z1) / 2, 'up');
+    // 골대
+    const bb = canvasTex(360, 210, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c0392b'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16); g.strokeRect(w / 2 - 60, h - 110, 120, 90); });
+    plane(1.8, 1.05, B(0xffffff, { map: bb }), FT.x, y + 3.35, FT.board, 'pz');
+    box(FT.x - 0.08, FT.x + 0.08, y + 3.0, y + 3.15, zN, FT.board - 0.02, L(0x5b6168));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.018, 8, 28), L(0xe0562a));
+    rim.rotation.x = Math.PI / 2; rim.position.set(FT.rim.x, FT.rim.y, FT.rim.z); addTo(rim);
+    const net = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.15, 0.42, 14, 2, true), B(0xffffff, { wireframe: true, transparent: true, opacity: 0.7 }));
+    net.position.set(FT.rim.x, FT.rim.y - 0.21, FT.rim.z); addTo(net);
+    // 공 (게임할 때만 보임)
+    ft.ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 14), L(0xd8682a)); ft.ball.visible = false; addTo(ft.ball);
+    const o = { tag: '10층 · 체육관', title: '자유투 챌린지', body: "자유투 선에 서서 '자유투 하기'를 누르세요. 바늘이 초록 칸에 왔을 때 슛! 30초 동안 몇 골 넣을 수 있을까요?", accent: COLOR.gym };
+    panel(lv, -6, zN + 0.02, 3.0, 2.0, o, false);
+    infoRect(lv, -8, -4, zN, zN + 3, o);
+    for (const x of [-20, -8, 4, 16, 28]) for (const zz of [-30, -15, 0]) box(x - 1.2, x + 1.2, upperTop(lv) - 0.08, upperTop(lv), zz - 0.3, zz + 0.3, glowL(0xfdf8ec, 0.9));
+  },
+};
+
+/* 자유투 챌린지: 바늘이 왔다 갔다, 초록 칸에서 쏘면 골 */
+const FT = { x: 5, z: -33.4, board: -38.4, secs: 30, period: 1.5, zoneIn: 0.07, zoneRim: 0.14 };
+FT.rim = { x: 5, y: LEVEL_Y[10] + 3.05, z: FT.board + 0.37 };
+const FT_KEY = 'oryun-ft-best';
+const ft = { on: false, score: 0, shots: 0, t0: 0, p: 0, best: 0, ball: null, anim: null };
+try { ft.best = +localStorage.getItem(FT_KEY) || 0; } catch (e) { }
+const nearFT = () => player.lv === 10 && !player.seat && Math.hypot(player.x - FT.x, player.z - FT.z) < 1.6;
 
 /* =========================================================
    만들기
@@ -1650,7 +2018,7 @@ function updateLedVideo() {
 const LED_FADE = 4;      // 한 번(약 0.1초)에 바뀌는 소리 크기. 0→100까지 약 2.5초
 let ledVolCur = 0;
 function ledTarget() {
-  if (player.lv >= 2 && player.z < HZ) return 100;
+  if (isHallLv(player.lv) && player.z < HZ) return 100;
   if (player.lv === 2 && player.z < HZ + 4) return Math.round(20 * (HZ + 4 - player.z) / 4);
   return 0;
 }
@@ -1769,7 +2137,7 @@ function animateCharacter(dt, moving, running) {
   ch.phase += dt * 8.5 * Math.max(ch.speed, 0.0001);
   if (ch.jumpY > 0 || ch.vy > 0) { ch.vy -= 13 * dt; ch.jumpY = Math.max(0, ch.jumpY + ch.vy * dt); if (ch.jumpY === 0) ch.vy = 0; }
   const s = player.seat, sw = Math.sin(ch.phase) * 0.75 * Math.min(1, ch.speed);
-  const praying = s && player.lv === 1;
+  const praying = s && (player.lv === 1 || player.lv === 7);
   ch.g.position.set(player.x, floorY(player.lv, player.x, player.z), player.z);
   ch.g.rotation.y = ch.yaw;
   ch.body.position.y = s ? -0.37 : ch.jumpY + Math.abs(Math.sin(ch.phase)) * 0.035 * Math.min(1, ch.speed);
@@ -1822,6 +2190,8 @@ function hintText() {
 addEventListener('keydown', e => {
   if (!started) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (ft.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); ftShoot(); return; }
+  if (ft.on && e.code === 'Escape') { stopFT(true); return; }
   keys[e.code] = true;
   if (e.code === 'KeyE') toggleSit();
   if (e.code === 'KeyV') setView(cam.mode === 3 ? 1 : 3);
@@ -1871,13 +2241,13 @@ function tryMove(dx, dz) {
 }
 // 3층 통로는 옆으로 드나들 수 없음 (앞쪽 끝, 좌석 높이와 같아지는 곳에서만)
 function vomOK(lv, x0, z0, x1, z1) {
-  if (lv < 3 || (z0 >= HZ && z1 >= HZ)) return true;
+  if (lv < 3 || lv > 4 || (z0 >= HZ && z1 >= HZ)) return true;
   if (inVom(x0, z0) === inVom(x1, z1)) return true;
   return hallPolar(x0, z0)[0] < VOM.rCross + 0.6 && hallPolar(x1, z1)[0] < VOM.rCross + 0.6;
 }
 // 계단식 좌석에서는 높이에 따라 3층/4층이 바뀜
 function hallLevel() {
-  if (player.lv < 3 || player.z >= HZ) return;
+  if (player.lv < 3 || player.lv > 4 || player.z >= HZ) return;
   const y = hallY(player.x, player.z);
   if (player.lv === 3 && y > 14.7) player.lv = 4;
   else if (player.lv === 4 && y < 14.3) player.lv = 3;
@@ -1897,7 +2267,7 @@ function walkTo(x, z) {
   marker.position.set(dest.x, LEVEL_Y[player.lv] + 0.04, dest.z); marker.visible = true; marker.material.opacity = 0.95;
 }
 function handleTap(cx, cy) {
-  if (!started || dressing) return;
+  if (!started || dressing || ft.on) return;
   ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
   tapRay.setFromCamera(ndc, camera);
   floorPlane.constant = -LEVEL_Y[player.lv];
@@ -1939,7 +2309,15 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dat
 
 function placeName() {
   const { lv, x, z } = player;
-  if (inWell(x, z)) return `계단실 · ${player.sf || lv}층`;
+  if (inWell(x, z)) return `계단실 · ${stopName(player.sf || stopOf(lv))}`;
+  if (lv >= 5) {
+    if (lv === 6) return x < -12.5 ? '6층 · 카페' : '6층 · 오륜교회 이야기';
+    if (lv === 7) return z < UPPER[7].zN ? '7층 · 작은 예배실' : '7층 · 로비';
+    if (lv === 8) return x < -5.3 ? '8층 · DNA 미니스트리' : x < -1 ? '8층 · 설립목사 집무실 앞' : x < 18.1 ? '8층 · 다니엘기도회' : '8층 · 램넌트 청년국';
+    if (lv === 9) return x < -15 ? '9층 · 담임목사 집무실 · 교역자실' : '9층 · 교구 안내';
+    if (lv === 10) return nearFT() || ft.on ? '10층 · 체육관 · 자유투 선' : '10층 · 체육관';
+    return '5층 · 부서실';
+  }
   if (lv === 1) {
     if (z > 10.2 || x > 38.3) return '오륜교회 앞 · 강동대로';
     if (z < LOBBY_N && x < CORR.x1 + 0.5) return '1층 · 화장실 · 사무국 가는 길';
@@ -1954,8 +2332,8 @@ function placeName() {
 }
 
 const FLOORS = [
-  ['10F', '체육관', ''], ['9F', '목양국 · 회의실 · 상담실', ''], ['8F', 'D.N.A Ministry · 청년국', ''],
-  ['7F', '벧엘홀 · 방송실', ''], ['6F', '도서관 · 토비아스커피', ''], ['5F', '에덴홀 · 브니엘홀 · 제자훈련실', ''],
+  ['10F', '체육관 · 자유투 챌린지', 10], ['9F', '담임목사 집무실 · 교역자실 · 교구 안내', 9], ['8F', 'DNA 미니스트리 · 다니엘기도회 · 램넌트 청년국', 8],
+  ['7F', '작은 예배실', 7], ['6F', '카페 · 오륜교회 이야기', 6], ['5F', '부서실 · 부서 소개', 5],
   ['4F', '비전홀 발코니 · 자모실', 4], ['3F', '비전홀 발코니 · 개인기도실', 3], ['2F', '비전홀 · 안내데스크', 2],
   ['1F', '그레이스홀 · 로비', 1], ['B1', '식당 · 헤브론홀', ''],
 ];
@@ -1968,7 +2346,7 @@ function openFloors(viaElevator) {
     b.innerHTML = `<span class="n">${n}</span><span class="t">${t}<small>${lv ? (lv === player.lv ? '지금 있는 층' : '갈 수 있어요') : '준비 중이에요'}</small></span>`;
     b.onclick = () => {
       if (!lv) { toast(`${n} ${t}은(는) 아직 준비 중이에요.`); return; }
-      closeAll();
+      closeAll(); stopFT(true);
       fadeTo(() => { standUp(true); setPlayer(lv, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0); toast(`${n}입니다 · ${t}`); });
     };
     list.appendChild(b);
@@ -2170,7 +2548,7 @@ function setLedHover(on) {
 }
 if (EMBED) {
   cv.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || e.buttons || lookId !== null || ledTouch || !started || !(player.lv >= 2 && player.z < HZ)) return;
+    if (e.pointerType !== 'mouse' || e.buttons || lookId !== null || ledTouch || !started || !(isHallLv(player.lv) && player.z < HZ)) return;
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ledRay.setFromCamera(ndc, camera);
     if (ledRay.intersectObject(ledMesh, false).length) setLedHover(true);
@@ -2181,7 +2559,7 @@ if (EMBED) {
 function updateSermon() {
   if (EMBED) {      // 다른 주소에서는 전광판에 영상이 바로 나오므로 링크 버튼 대신 '전광판 만지기'
     $('btnSermon').classList.remove('show');
-    const inHall = player.lv >= 2 && player.z < HZ;
+    const inHall = isHallLv(player.lv) && player.z < HZ;
     if (!inHall && ledTouch) setLedTouch(false);
     if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
@@ -2191,7 +2569,7 @@ function updateSermon() {
   const label = ls ? (ls.phase === 'live' ? `● 생방송 · ${ls.name}` : `곧 생방송 · ${ls.name}`) : '설교 영상 보기';
   if (b.textContent !== label) b.textContent = label;
   b.classList.toggle('live', !!ls); b.classList.toggle('light', !ls);
-  b.classList.toggle('show', !dressing && (player.lv >= 2 || !!ls));
+  b.classList.toggle('show', !dressing && !ft.on && (isHallLv(player.lv) || !!ls));
 }
 function openLinkCard() {
   const ls = liveNow();
@@ -2247,14 +2625,98 @@ $('btnHelp').onclick = () => $('help').classList.remove('hidden');
 $('btnOutside').onclick = () => { closeAll(); fadeTo(() => { standUp(true); setPlayer(START.lv, START.x, START.z, START.yaw, START.pitch, START.elev); toast('오륜교회 앞 · 강동대로'); }); };
 
 function setPlayer(lv, x, z, yaw, pitch, elev = 0.3) {
-  Object.assign(player, { lv, x, z, yaw, pitch, sf: lv }); ch.yaw = yaw; cam.elev = elev; cam.cur = cam.dist;
+  ensureFloor(lv);
+  Object.assign(player, { lv, x, z, yaw, pitch, sf: stopOf(lv) }); ch.yaw = yaw; cam.elev = elev; cam.cur = cam.dist;
 }
+
+/* 소개판 앞에 서면 소개 카드 */
+let infoCur = null;
+function findInfo() {
+  if (player.seat || dressing || ft.on) return null;
+  let best = null, bd = Infinity;
+  for (const s of INFO) {
+    if (s.lv !== player.lv || player.x < s.x0 || player.x > s.x1 || player.z < s.z0 || player.z > s.z1) continue;
+    const d = (player.x - s.cx) ** 2 + (player.z - s.cz) ** 2; if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+function updateInfo() {
+  const s = findInfo();
+  if (s === infoCur) return;
+  infoCur = s; const el = $('info');
+  if (!s) { el.classList.remove('show'); return; }
+  $('infoTag').textContent = s.tag; $('infoTitle').textContent = s.title; $('infoBody').textContent = s.body;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+
+/* 10층 자유투 챌린지 */
+function ftUI() {
+  $('ftTime').textContent = Math.ceil(Math.max(0, FT.secs - (performance.now() - ft.t0) / 1000));
+  $('ftScore').textContent = ft.score; $('ftBest').textContent = ft.best;
+}
+function startFT() {
+  if (ft.on) return;
+  ensureFloor(10); standUp(true); dest = null;
+  Object.assign(player, { x: FT.x, z: FT.z, yaw: 0, pitch: 0 }); ch.yaw = 0; cam.elev = 0.12;
+  Object.assign(ft, { on: true, score: 0, shots: 0, t0: performance.now(), anim: null });
+  $('ftMsg').textContent = '바늘이 초록 칸에 오면 슛!';
+  document.body.classList.add('ftplay'); $('ft').hidden = false; ftUI();
+}
+function stopFT(silent) {
+  if (!ft.on) return;
+  ft.on = false; ft.anim = null; if (ft.ball) ft.ball.visible = false;
+  document.body.classList.remove('ftplay'); $('ft').hidden = true;
+  if (ft.score > ft.best) { ft.best = ft.score; try { localStorage.setItem(FT_KEY, ft.best); } catch (e) { } }
+  if (!silent) toast(`끝! ${ft.score}골 넣었어요 · 최고 기록 ${ft.best}골`, 4200);
+}
+// p: 바늘 자리(0~1). 가운데 초록 칸이면 골, 그 옆 노란 칸이면 림에 맞고 튕김
+function ftShoot(p = ft.p) {
+  if (!ft.on || ft.anim) return null;
+  const off = p - 0.5, kind = Math.abs(off) <= FT.zoneIn ? 'in' : Math.abs(off) <= FT.zoneRim ? 'rim' : off < 0 ? 'short' : 'long';
+  ft.shots++; if (kind === 'in') ft.score++;
+  const y = LEVEL_Y[10], R = FT.rim;
+  const S = new THREE.Vector3(player.x + 0.18, y + 2.0, player.z - 0.35);
+  const E = kind === 'in' ? new THREE.Vector3(R.x, R.y + 0.12, R.z)
+    : kind === 'rim' ? new THREE.Vector3(R.x + (off < 0 ? -0.2 : 0.2), R.y + 0.05, R.z + 0.2)
+    : kind === 'short' ? new THREE.Vector3(R.x, R.y - 0.25, R.z + 1.1) : new THREE.Vector3(R.x, R.y + 0.45, FT.board + 0.13);
+  const V = { in: [0, -2.2, 0], rim: [off < 0 ? -1.3 : 1.3, 1.6, 1.0], short: [0, -1, 1.2], long: [0, -0.5, 1.6] }[kind];
+  ft.anim = { t: 0, S, E, kind, pos: E.clone(), vel: new THREE.Vector3(...V) };
+  ft.ball.visible = true; ft.ball.position.copy(S);
+  $('ftMsg').textContent = { in: '골!', rim: '아깝다! 림에 맞았어요', short: '조금 짧았어요', long: '조금 길었어요' }[kind];
+  ftUI();
+  return kind;
+}
+function updateFT(dt, now = performance.now()) {
+  if (!ft.on) return;
+  const el = (now - ft.t0) / 1000;
+  ft.p = 0.5 - 0.5 * Math.cos(2 * Math.PI * el / FT.period);
+  $('ftNeedle').style.left = (ft.p * 100).toFixed(1) + '%';
+  ftUI();
+  const a = ft.anim;
+  if (a) {
+    a.t += dt;
+    const FLY = 0.8;
+    if (a.t <= FLY) {
+      const u = a.t / FLY; ft.ball.position.lerpVectors(a.S, a.E, u); ft.ball.position.y += 1.3 * 4 * u * (1 - u);
+    } else {
+      a.vel.y -= 9.8 * dt; a.pos.addScaledVector(a.vel, dt);
+      const fl = LEVEL_Y[10] + 0.12;
+      if (a.pos.y < fl) { a.pos.y = fl; a.vel.y = Math.abs(a.vel.y) * 0.45; a.vel.x *= 0.7; a.vel.z *= 0.7; }
+      ft.ball.position.copy(a.pos);
+      if (a.t > FLY + 0.9) { ft.anim = null; ft.ball.visible = false; }
+    }
+  }
+  if (el >= FT.secs && !ft.anim) stopFT();
+}
+$('btnFT').onclick = startFT;
+$('ftShoot').onclick = () => ftShoot();
+$('ftQuit').onclick = () => { stopFT(true); toast('자유투를 그만했어요.'); };
 
 /* 앉기 */
 let nearSeat = null;
 function findNearSeat() {
   let best = null, bd = 1.3 * 1.3;
-  for (const lv of player.lv >= 3 ? [3, 4] : [player.lv])
+  for (const lv of player.lv === 3 || player.lv === 4 ? [3, 4] : [player.lv])
     for (const s of seats[lv]) { const d = (s.x - player.x) ** 2 + (s.z - player.z) ** 2; if (d < bd) { bd = d; best = s; } }
   return best;
 }
@@ -2263,13 +2725,14 @@ function toggleSit() {
   if (!nearSeat) return;
   player.seat = nearSeat; player.x = nearSeat.x; player.z = nearSeat.z; player.yaw = nearSeat.yaw; player.pitch = 0.04;
   ch.yaw = nearSeat.yaw; ch.jumpY = 0; ch.vy = 0; cam.elev = Math.max(cam.elev, 0.25);
-  if (player.lv === 1) {
+  if (player.lv === 1 || player.lv === 7) {
     const s = nearSeat, [v, ref] = SEAT_VERSES[s.verse ?? 0];
     const card = $('prayer');
     card.querySelector('.v').textContent = v;
     card.querySelector('.r').textContent = s.row ? `${ref} · ${s.row}열 ${s.num}번 자리` : ref;
     card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
   }
+  else if (player.lv === 6) toast('자리에 앉았어요. 잠시 쉬어 가세요.');
   else toast('자리에 앉았어요. 강단을 바라보며 잠시 머물러 보세요.');
 }
 function standUp(silent) {
@@ -2296,7 +2759,7 @@ function loop() {
     let fwd = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') + joy.y;
     let str = k('KeyD') - k('KeyA') + joy.x;
     const turn = dressing ? 0 : k('ArrowLeft') - k('ArrowRight');
-    if (dressing) { fwd = 0; str = 0; }
+    if (dressing || ft.on) { fwd = 0; str = 0; }
     player.yaw += turn * 1.8 * dt;
     const mag = Math.hypot(fwd, str); if (mag > 1) { fwd /= mag; str /= mag; }
     const running = !!(keys.ShiftLeft || keys.ShiftRight);
@@ -2319,6 +2782,8 @@ function loop() {
       const nearElev = !player.seat && !inWell(player.x, player.z) && player.x > ELEV.x1 && player.x < ELEV.x1 + 3.5 && player.z > ELEV.z0 && player.z < ELEV.z1;
       elevBtn.classList.toggle('show', nearElev);
       $('btnPray').classList.toggle('show', nearPrayDesk());
+      $('btnFT').classList.toggle('show', nearFT() && !ft.on);
+      updateInfo();
       placeEl.textContent = placeName();
       updateMusic();
       updateSermon();
@@ -2326,6 +2791,8 @@ function loop() {
     }
   }
   else animateCharacter(dt, false, false);
+  updateFT(dt);
+  updateFloorVis();
   updateCamera(dt);
   updatePrayerScreen();
   if (!EMBED) { updateLed(); ledMesh.material.color.setScalar(0.9 + 0.1 * Math.sin(performance.now() / 1600)); }
@@ -2357,6 +2824,12 @@ const SPOTS = {
   hall2: [2, 0, -3, 0, 0.12], hall2front: [2, 6, -30, 0.2, 0.15], stage: [2, 0, -36, 0, 0.12],
   hall3: [3, 0, -14, 0, -0.1], hall4: [4, 0, -2, 0, -0.18], rake: [4, 24, -8, 0.64, 0.05], hallback: [2, 0, -34, Math.PI, 0.75], foyer2: [2, ELEV_SPOT.x, ELEV_SPOT.z, -Math.PI / 2, 0],
   side: [1, 52, -16, Math.PI / 2 - 0.25, 0.55], upview: [2, 10, -20, -0.3, 0.55],
+  f5: [5, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dept: [5, -6, -9, 0, 0.12],
+  f6: [6, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], cafe: [6, -14, 6, 0.6, 0.25], story: [6, 4, -9, 0, 0.12],
+  f7: [7, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], chapel: [7, 2, -10, 0, 0.15], chapelin: [7, 2, -15, 0, 0.2],
+  f8: [8, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dna: [8, -17, -9, 0, 0.12], daniel: [8, 6.2, -7, 0, 0.12], remnant: [8, 26, -8, 0, 0.15],
+  f9: [9, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], parish: [9, -1, -6, 0, 0.12],
+  f10: [10, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], gym: [10, 5, -24, 0, 0.3], ft: [10, FT.x, FT.z, 0, 0.12],
 };
 const m = location.hash.match(/spot=(\w+)/);
 if (m && SPOTS[m[1]]) {
@@ -2410,13 +2883,19 @@ if (location.hash.includes('selftest')) {
   upOne(); const w2 = [player.sf, player.lv, fy()];
   go(-29.5, 6.8); go(-27.8, 6.8); go(-27.8, 4); const out2 = [player.lv, fy(), inWell(player.x, player.z), +player.z.toFixed(2)];
   check('계단실: 엘리베이터 앞에서 문 두 개 지나 계단, 한 층 오르면 2층 로비로 나감', w1[0] === 1 && w1[1] === 0 && w1[2] && w2[0] === 2 && w2[1] === 2 && w2[2] === 7 && out2[0] === 2 && out2[1] === 7 && !out2[2] && out2[3] < 5, [w1, w2, out2]);
-  go(-27.8, 6.8); go(-31.6, 6.8); for (let k = 2; k < TOP_FLOOR; k++) upOne();
-  const w10 = [player.sf, fy()];
+  go(-27.8, 6.8); go(-31.6, 6.8); upOne(); upOne();          // 2층 → 4층
+  upOne(); const mid = [player.sf, player.lv, fy()];           // 4층과 5층 사이 층계참
+  go(-28, 6.8); const midStuck = player.x < -30.3;
+  upOne(); go(-29.5, 6.8); go(-27.8, 6.8); go(-27.8, 4); const out5 = [player.lv, fy(), inWell(player.x, player.z)];
+  go(-27.8, 6.8); go(-31.6, 6.8); for (let k = stopOf(5); k < TOP_STOP; k++) upOne();
+  const w10 = [player.sf, player.lv, fy()];
   go(-31.6, 12.6); const stuckUp = player.z < 7.7;
-  go(-31.6, 6.8); go(-28, 6.8); const stuckOut = player.x < -30.3;
-  for (let k = TOP_FLOOR; k > 1; k--) downOne();
+  go(-31.6, 6.8); go(-29.5, 6.8); go(-27.8, 6.8); go(-27.8, 4); const out10 = [player.lv, fy(), inWell(player.x, player.z)];
+  go(-27.8, 6.8); go(-31.6, 6.8);
+  for (let k = TOP_STOP; k > 1; k--) downOne();
   go(-29.5, 6.8); go(-27.8, 6.8); go(-27.8, 4); const out1 = [player.lv, fy(), inWell(player.x, player.z)];
-  check('계단실로 10층까지 (위로는 끝, 5~10층 문은 닫힘), 다시 1층으로 내려와 로비', w10[0] === TOP_FLOOR && w10[1] === FLOOR_Y(TOP_FLOOR) && stuckUp && stuckOut && out1[0] === 1 && out1[1] === 0 && !out1[2], [w10, stuckUp, stuckOut, out1]);
+  check('계단실: 4·5층 사이는 문 없는 층계참, 5층으로 나감', mid[0] === 5 && mid[1] === 4 && mid[2] === 22 && midStuck && out5[0] === 5 && out5[1] === 27 && !out5[2], [mid, midStuck, out5]);
+  check('계단실로 10층까지 올라가 체육관으로 나가고, 다시 1층까지 내려와 로비', w10[0] === TOP_STOP && w10[1] === 10 && w10[2] === LEVEL_Y[10] && stuckUp && out10[0] === 10 && out10[1] === LEVEL_Y[10] && !out10[2] && out1[0] === 1 && out1[1] === 0 && !out1[2], [w10, stuckUp, out10, out1]);
   p = walk(2, -12, 6, 0, -1);
   check('2층 로비에서 비전홀 왼쪽 문으로 들어갈 수 있음', p[1] < -5, p);
   p = walk(1, 10, 5, 0, 1);
@@ -2454,6 +2933,48 @@ if (location.hash.includes('selftest')) {
   for (const a of seats[1]) for (const b of seats[1]) if (a !== b && Math.abs(a.x - b.x) < 1.2 && Math.abs(a.z - b.z) < 1.2 && a.verse === b.verse) clash++;
   check('그레이스홀 자리마다 다른 말씀 (옆·앞뒤·대각선 자리와 안 겹침)', v0 !== v1 && v1 === SEAT_VERSES[g2.verse][0] && /1열 2번 자리/.test(r1) && clash === 0 && new Set(seats[1].map(s => s.verse)).size === SEAT_VERSES.length, [v0.slice(0, 8), v1.slice(0, 8), r1, clash]);
   for (const lv of [1, 2, 3, 4]) check(`${lv}층 엘리베이터 앞에 설 수 있음`, canStand(lv, ELEV_SPOT.x, ELEV_SPOT.z), null);
+  // 5~10층
+  {
+    const up = [5, 6, 7, 8, 9, 10].map(lv => { setPlayer(lv, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0); const a = canStand(lv, player.x, player.z) && fy() === LEVEL_Y[lv] && !!floorGroups[lv]; const b = walk(lv, ELEV_SPOT.x, ELEV_SPOT.z, 1, 0, 700)[0] > 34; return [a, b]; });
+    check('5~10층: 엘리베이터로 가면 그 층에 서고, 동쪽 끝까지 걸어감', up.every(([a, b]) => a && b), up);
+    const fl = FLOORS.filter(f => f[2] >= 5).map(f => f[2]);
+    check('층 이동 목록에 5~10층이 열림', fl.length === 6, fl);
+    const cnt = lv => INFO.filter(s => s.lv === lv).length;
+    const counts = [5, 6, 7, 8, 9, 10].map(cnt);
+    check('층마다 소개판 (5층 부서 10 · 6층 연표 18+1 · 8층 14 · 9층 5)', counts[0] === 10 && counts[1] === 19 && counts[2] === 1 && counts[3] === 14 && counts[4] === 5 && counts[5] === 1, counts);
+    const ys = HISTORY.map(h => +h[0].slice(0, 4));
+    check('연표는 홈페이지 연혁만 (1988~2024, 18장)', HISTORY.length === 18 && ys[0] === 1988 && ys[ys.length - 1] === 2024 && ys.every((y, i) => !i || y > ys[i - 1]), [HISTORY.length, ys[0], ys[ys.length - 1]]);
+    setPlayer(6, -11, UPPER[6].zN + 1.5, 0, 0); infoCur = null; updateInfo();
+    const t6 = [$('info').classList.contains('show'), $('infoTitle').textContent, placeName()];
+    setPlayer(6, -11, 6, 0, 0); updateInfo(); const off6 = $('info').classList.contains('show');
+    check('소개판 앞에 서면 소개 카드가 열리고, 멀어지면 닫힘', t6[0] && t6[1] === '꿈을 품다' && t6[2] === '6층 · 오륜교회 이야기' && !off6, [t6, off6]);
+    setPlayer(8, -17, -11, 0, 0); const n1 = placeName(); setPlayer(8, 6, -11, 0, 0); const n2 = placeName(); setPlayer(8, 26, -11, 0, 0); const n3 = placeName();
+    check('8층: DNA 미니스트리 · 다니엘기도회 · 램넌트 청년국 구역', n1 === '8층 · DNA 미니스트리' && n2 === '8층 · 다니엘기도회' && n3 === '8층 · 램넌트 청년국', [n1, n2, n3]);
+    p = walk(7, 2, -11, 0, -1, 100);
+    const inCh = [p, placeName()];
+    const cs = findNearSeat(); nearSeat = cs; toggleSit();
+    const chOk = !!cs && $('prayer').classList.contains('show') && $('prayer').querySelector('.v').textContent === SEAT_VERSES[cs.verse][0];
+    standUp();
+    p = walk(7, -6, -11, 0, -1, 200);
+    check('7층: 문으로 작은 예배실에 들어가 앉으면 말씀 카드 (문 아닌 곳은 벽)', inCh[0][1] < -16 && inCh[1] === '7층 · 작은 예배실' && chOk && near(p[1], UPPER[7].zN + 0.3), [inCh, chOk, p]);
+    const cafe = seats[6][0]; setPlayer(6, cafe.x, cafe.z + 0.3, 0, 0); nearSeat = findNearSeat(); toggleSit(); const sat6 = player.seat === cafe; standUp();
+    check('6층 카페 의자에 앉기', sat6 && seats[6].length === 12, [sat6, seats[6].length]);
+    setPlayer(1, 0, 0, 0, 0); updateFloorVis(); const v1 = floorGroups[6].visible;
+    setPlayer(6, 0, 0, 0, 0); updateFloorVis(); const v6 = [floorGroups[6].visible, floorGroups[9].visible];
+    check('5~10층은 그 층 가까이 있을 때만 그림', !v1 && v6[0] && !v6[1], [v1, v6]);
+    setPlayer(8, 0, -10, 0, 0); const lt8 = ledTarget(); updateSermon(); const sb8 = $('btnSermon').classList.contains('show') || $('btnLed').classList.contains('show');
+    check('5층 위에서는 비전홀 소리·버튼이 꺼짐', lt8 === 0 && (!sb8 || !!liveNow()), [lt8, sb8]);
+    // 자유투
+    const savedBest = localStorage.getItem(FT_KEY), bestBefore = ft.best;
+    setPlayer(10, FT.x, FT.z + 0.5, 0, 0); const canFT = nearFT();
+    startFT(); const r1 = ftShoot(0.5); const busy = ftShoot(0.5); ft.anim = null;
+    const r2 = ftShoot(0.05); ft.anim = null; const r3 = ftShoot(0.6); ft.anim = null; const r4 = ftShoot(0.97); ft.anim = null;
+    const sc = ft.score;
+    ft.t0 = performance.now() - (FT.secs + 1) * 1000; updateFT(0.016);
+    const ended = !ft.on && $('ft').hidden && ft.best === Math.max(bestBefore, 1);
+    check('10층 자유투: 초록 칸은 골, 노란 칸은 림, 밖은 짧거나 김, 30초 지나면 끝', canFT && r1 === 'in' && busy === null && r2 === 'short' && r3 === 'rim' && r4 === 'long' && sc === 1 && ended, [canFT, r1, busy, r2, r3, r4, sc, ended]);
+    ft.best = bestBefore; if (savedBest === null) localStorage.removeItem(FT_KEY); else localStorage.setItem(FT_KEY, savedBest);
+  }
   scene.updateMatrixWorld(true);   // 첫 화면을 그리기 전이라 위치 정보를 먼저 갱신
   setPlayer(1, 10, 8.5, 0, 0); updateCamera(0.016);
   check('3인칭 카메라가 로비 유리벽을 뚫지 않음', camera.position.z < 9.95, +camera.position.z.toFixed(2));
