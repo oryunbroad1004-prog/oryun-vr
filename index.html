@@ -665,6 +665,7 @@ const LEVELS = Object.keys(LEVEL_Y).map(Number);
 const isHallLv = lv => lv >= 2 && lv <= 4;               // 비전홀이 있는 층
 const EYE = 1.6, SIT_EYE = 1.15, RAD = 0.3;
 const STAGE = { x: 0, z: -46 };          // 비전홀 강단 중심 (좌석 부채꼴의 중심)
+const DOORS2 = [[-14, -10], [-2, 2], [10, 14]], DOOR2_H = 3.6;   // 2층 본당 큰 문 3개: 양쪽 문 + 가운데 문 (사용자 확인)
 const HZ = -6;                            // 비전홀 뒷벽 (2~4층 로비는 그 앞 z -6 ~ 10, 16m)
 const RIN3 = 28;                          // 3·4층 발코니 앞 끝(유리 난간) 반지름
 // 3·4층은 한 덩어리 계단식 좌석: 앞 통로(r 28~29.5, 3층 높이 12m)에서 뒤로 한 줄(1m)마다 높아져
@@ -1615,16 +1616,16 @@ function buildGraceHall() {
 function westWall(lv, z0, y0, y1) { texPlane(T.cream, 1.5, 1.5, z0, 10, y0, y1, -36, 'px'); }
 // 비전홀 문: 나무 살 양문(안쪽으로 활짝 열림), 은색 긴 손잡이, 문 위 작은 남색 '비전홀' 명판 (영상 3·4층)
 let slatM = null;
-function hallDoor(y, a, b) {
+function hallDoor(y, a, b, h = 2.95, big = false) {
   if (!slatM) slatM = L(0xffffff, { map: canvasTex(256, 512, (g, w, h) => {
     g.fillStyle = '#c98a4b'; g.fillRect(0, 0, w, h);
     for (let yy = 0; yy < h; yy += 28) { g.fillStyle = 'rgba(92,52,22,.55)'; g.fillRect(0, yy, w, 3); g.fillStyle = 'rgba(255,232,196,.2)'; g.fillRect(0, yy + 3, w, 2); }
   }) });
-  const fr = L(0xe6cfa6), steel = L(0xc7ccd1), w = (b - a) / 2, z = HZ;
-  box(a - 0.14, a, y, y + 2.95, z - 0.05, z + 0.26, fr); box(b, b + 0.14, y, y + 2.95, z - 0.05, z + 0.26, fr); box(a - 0.14, b + 0.14, y + 2.8, y + 2.95, z - 0.05, z + 0.26, fr);
-  box(a, a + 0.05, y, y + 2.78, z - w, z, slatM); box(b - 0.05, b, y, y + 2.78, z - w, z, slatM);
-  box(a + 0.05, a + 0.08, y + 0.5, y + 2.2, z - w + 0.12, z - w + 0.16, steel); box(b - 0.08, b - 0.05, y + 0.5, y + 2.2, z - w + 0.12, z - w + 0.16, steel);
-  sign(['비전홀', 'VISION Hall'], 1.3, 0.42, (a + b) / 2, y + 3.25, z + 0.27, 'pz', { bg: '#1d2f55', sizes: [190, 80] });
+  const fr = L(big ? 0x1c1c1e : 0xe6cfa6), steel = L(0xc7ccd1), w = (b - a) / 2, z = HZ, t = big ? 0.32 : 0.14;
+  box(a - t, a, y, y + h, z - 0.05, z + 0.26, fr); box(b, b + t, y, y + h, z - 0.05, z + 0.26, fr); box(a - t, b + t, y + h - 0.15, y + h + (big ? 0.17 : 0), z - 0.05, z + 0.26, fr);
+  box(a, a + 0.05, y, y + h - 0.17, z - w, z, slatM); box(b - 0.05, b, y, y + h - 0.17, z - w, z, slatM);
+  box(a + 0.05, a + 0.08, y + 0.5, y + h - 0.75, z - w + 0.12, z - w + 0.16, steel); box(b - 0.08, b - 0.05, y + 0.5, y + h - 0.75, z - w + 0.12, z - w + 0.16, steel);
+  sign(['비전홀', 'VISION Hall'], 1.3, 0.42, (a + b) / 2, y + h + (big ? 0.55 : 0.3), z + 0.27, 'pz', { bg: '#1d2f55', sizes: [190, 80] });
 }
 function buildFoyers() {
   const slab = L(0xeeeae2);
@@ -1642,18 +1643,21 @@ function buildFoyers() {
     texPlane(T.cream, 1.5, 1.5, HZ, 10, y0, y1, 36, 'nx');
     // 비전홀 문: 2·4층은 x ±10~14, 3층은 좌석 사이 통로로 이어지는 x ±20.5~23.5
     const [da, db] = lv === 3 ? DOOR3 : lv === 4 ? DOOR4 : [10, 14];
-    for (const [a, b] of [[-db, -da], [da, db]]) hallDoor(y0, a, b);
+    const doors = lv === 2 ? DOORS2 : [[-db, -da], [da, db]];
+    for (const [a, b] of doors) hallDoor(y0, a, b, lv === 2 ? DOOR2_H : 2.95, lv === 2);
     region(lv, -36, 36, HZ, 10);
-    region(lv, -db, -da, HZ - 1, HZ + 1); region(lv, da, db, HZ - 1, HZ + 1);
+    for (const [a, b] of doors) region(lv, a, b, HZ - 1, HZ + 1);
   }
   for (const [a, b, c, d] of cutHole([[-36, 36, HZ, 10]], TOWER_HOLE)) box(a, b, 23.7, 24, c, d, slab);
   // 홀과 로비 사이 벽 (홀 쪽 짙은 나무색, 로비 쪽 크림색)
   const dark = L(0x4b3322), cream = L(0xece5d8);
-  const wallBand = (y0, y1, [da, db]) => {
-    for (const [a, b] of [[-36, -db], [-da, da], [db, 36]]) { box(a, b, y0, y1, HZ - .2, HZ, dark); box(a, b, y0, y1, HZ, HZ + .2, cream); }
-    for (const [a, b] of [[-db, -da], [da, db]]) { box(a, b, y0 + 2.8, y1, HZ - .2, HZ, dark); box(a, b, y0 + 2.8, y1, HZ, HZ + .2, cream); }
+  const wallBand = (y0, y1, doors, dh = 2.8) => {
+    let x = -36;
+    for (const [a, b] of doors) { box(x, a, y0, y1, HZ - .2, HZ, dark); box(x, a, y0, y1, HZ, HZ + .2, cream); box(a, b, y0 + dh, y1, HZ - .2, HZ, dark); box(a, b, y0 + dh, y1, HZ, HZ + .2, cream); x = b; }
+    box(x, 36, y0, y1, HZ - .2, HZ, dark); box(x, 36, y0, y1, HZ, HZ + .2, cream);
   };
-  wallBand(7, 12, [10, 14]); wallBand(12, 17, DOOR3); wallBand(17, 24, DOOR4);
+  const pair = ([da, db]) => [[-db, -da], [da, db]];
+  wallBand(7, 12, DOORS2, DOOR2_H - 0.15); wallBand(12, 17, pair(DOOR3)); wallBand(17, 24, pair(DOOR4));
   box(-36, 36, 24, 26, HZ - .2, HZ + .2, dark);
 
   // 층마다 다른 시설
@@ -2768,6 +2772,14 @@ function buildLowerExtras() {
   addSeats(2, w2, 0xd23a3a, 0xf2f2f2);
   box(24.96, 25.04, 7, 9.6, 2.76, 2.84, L(0x555555));
   sign(['새가족 등록처'], 2.6, 0.6, 24.9, 9.3, 2.8, 'nx', { bg: '#8a2f5a', fg: '#ffffff', sizes: [220] });
+  { const Y = LEVEL_Y[2], wood = L(0xd29a5a), cols = [0x9fd8c8, 0xf6e27a, 0xf2a7b8, 0xa8c8f0, 0xffffff];
+    for (const s of [-1, 1]) {
+      const x0 = s > 0 ? 3.2 : -7.2, x1 = s > 0 ? 7.2 : -3.2;
+      box(x0, x1, Y, Y + 0.95, HZ + 0.25, HZ + 0.85, wood); box(x0 - 0.03, x1 + 0.03, Y + 0.95, Y + 1.0, HZ + 0.22, HZ + 0.88, L(0xf3ede4)); solid(2, x0, x1, HZ + 0.25, HZ + 0.85);
+      for (let i = 0; i < 9; i++) box(x0 + 0.2 + i * 0.42, x0 + 0.5 + i * 0.42, Y + 1.0, Y + 1.18, HZ + 0.4, HZ + 0.7, L(cols[i % cols.length]));
+      const red = L(0xb3202a), post = L(0xc9cdd1);
+      for (const px of [s * 2.35, s * 9.65]) box(px - 0.04, px + 0.04, Y, Y + 0.95, HZ + 0.5, HZ + 0.58, post);
+    } }
   const offer = L(0xd9b07a);
   for (const lv of [2]) for (const s of [-1, 1]) {
     const Y = LEVEL_Y[lv], x = s * 14.8;
@@ -5156,8 +5168,10 @@ if (location.hash.includes('selftest')) {
   check('로비 서쪽은 오륜서점 앞에서 멈춤', near(p[0], BOOK.x1 + 0.3), p);
   p = walk(2, -12, 0.5, 0, -1);
   check('2층 로비→비전홀→강단 앞에서 멈춤', near(p[1], -36.8), p);
-  p = walk(2, 0, 6, 0, -1);
+  p = walk(2, 8.5, 0.5, 0, -1);
   check('2층 홀 벽(문 아닌 곳)에 막힘 · 로비 깊이 16m', near(p[1], HZ + 0.3), p);
+  p = walk(2, 0, 0.5, 0, -1); const pR = walk(2, 12, 0.5, 0, -1);
+  check('2층 본당 큰 문 3개: 양쪽 문과 가운데 문으로 다 들어감', p[1] < -8 && pR[1] < -8 && DOORS2.length === 3, [p, pR]);
   // 3층 문 → 좌석 사이 통로로 올라가 → 계단식 좌석을 내려와 → 앞 유리 난간
   { const ux = -Math.sin(VOM.th), uz = -Math.cos(VOM.th); setPlayer(3, 22 + (-3.2 - HZ) * Math.tan(VOM.th), -3.2, 0, 0); let topY = 0, sawLv4 = false;
     for (let i = 0; i < 500; i++) { tryMove(ux * 0.1, uz * 0.1); topY = Math.max(topY, floorY(player.lv, player.x, player.z)); if (player.lv === 4) sawLv4 = true; }
