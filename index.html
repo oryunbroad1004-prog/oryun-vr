@@ -104,6 +104,12 @@
   .ghint{text-align:center;font-weight:700;color:var(--gold);margin:4px 0 10px;font-size:15px}
   #recList{margin:0 0 14px;padding-left:22px;font-size:14px;line-height:1.9;color:var(--ink)}
   #recList li.new{font-weight:700;color:var(--navy)}
+  #endScore{font-size:64px;font-weight:800;color:var(--navy);line-height:1.1;margin:10px 0 6px}
+  #endScore small{font-size:26px;margin-left:4px}
+  #endBest{font-weight:700;margin:0 0 16px;color:var(--ink)}
+  #endBest.new{color:#e0446a}
+  #endCard .card{animation:endPop .35s ease-out}
+  @keyframes endPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
   #ft .ftTop{display:flex;justify-content:space-between;font-size:14px;color:var(--ink);margin-bottom:10px}
   #ft .ftTop b{color:var(--navy);font-size:20px}
   #ftMsg{text-align:center;font-weight:700;color:var(--gold);min-height:1.3em;margin:8px 0 10px;font-size:15px}
@@ -288,6 +294,14 @@
     <p id="recBest" style="font-weight:700;color:var(--navy)"></p>
     <ol id="recList"></ol>
     <button class="primary" data-close="recCard">닫기</button>
+  </div>
+</div>
+<div id="endCard" class="overlay hidden">
+  <div class="card" style="text-align:center;max-width:360px">
+    <div class="sub" id="endGame"></div>
+    <div id="endScore"></div>
+    <p id="endBest"></p>
+    <div class="row2"><button class="ghost" id="endRec">기록 보기</button><button class="primary" data-close="endCard" style="flex:2;width:auto">확인</button></div>
   </div>
 </div>
 <div id="ft" hidden>
@@ -3441,7 +3455,7 @@ const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT;
 function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
-function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard'].forEach(id => $(id).classList.add('hidden')); closeThink(); }
+function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard'].forEach(id => $(id).classList.add('hidden')); closeThink(); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 
 function placeName() {
@@ -3696,6 +3710,18 @@ function openRecords(game) {
   });
   $('recCard').classList.remove('hidden');
 }
+// 게임이 끝나면 점수를 화면 가운데 크게 보여 줌 (기록도 여기서 저장)
+function showResult(game, score) {
+  const g = GAME_INFO[game], r = saveRecord(game, score);
+  closeAll();
+  $('endGame').textContent = `${g.name} 끝!`;
+  $('endScore').innerHTML = ''; $('endScore').append(String(score)); const u = document.createElement('small'); u.textContent = g.unit; $('endScore').append(u);
+  $('endBest').textContent = r.isBest ? '🎉 새 최고 기록!' : `최고 기록 ${r.best}${g.unit}`;
+  $('endBest').classList.toggle('new', r.isBest);
+  $('endRec').onclick = () => openRecords(game);
+  $('endCard').classList.remove('hidden');
+  return r;
+}
 var recNear = () => inToddler() ? 'bp' : nearRope() ? 'rope' : nearDart() ? 'dart' : nearFT() ? 'ft' : null;
 $('btnRec').onclick = () => { const g = recNear(); if (g) openRecords(g); };
 
@@ -3726,7 +3752,7 @@ function stopBP(silent) {
   if (!bp.on) return;
   bp.on = false; bp.balls.forEach(b => b.mesh.visible = false);
   $('bp').hidden = true; document.body.classList.remove('ftplay');
-  if (!silent) { const r = saveRecord('bp', bp.score); toast(`끝! 풍선 ${bp.score}개 · ${r.isBest ? '새 최고 기록!' : `최고 기록 ${r.best}개`}`, 4200); }
+  if (!silent) showResult('bp', bp.score);
 }
 function bpUI() {
   const left = Math.max(0, BP.secs - (performance.now() - bp.t0) / 1000), best = (loadGames().bp || {}).best || 0;
@@ -3768,7 +3794,7 @@ function stopRope(silent) {
   if (!rope.on) return;
   rope.on = false; rope.mesh.visible = false;
   $('rope').hidden = true; document.body.classList.remove('ftplay');
-  if (!silent) { const r = saveRecord('rope', rope.n); toast(`끝! 줄넘기 ${rope.n}번 · ${r.isBest ? '새 최고 기록!' : `최고 기록 ${r.best}번`}`, 4200); }
+  if (!silent) showResult('rope', rope.n);
 }
 function ropeUI() { $('ropeN').textContent = rope.n; $('ropeBest').textContent = (loadGames().rope || {}).best || 0; }
 function ropeJump() { if (rope.on && ch.jumpY === 0 && ch.vy === 0) ch.vy = 4.2; }
@@ -3838,7 +3864,7 @@ function stopDart(silent) {
   if (!dart.on) return;
   dart.on = false; dart.cross.visible = false; $('dartHud').hidden = true; document.body.classList.remove('ftplay');
   if (dart.prevMode === 3) setView(3);
-  if (!silent && dart.thrown >= DART.n) { const r = saveRecord('dart', dart.total); toast(`끝! 다트 ${dart.total}점 · ${r.isBest ? '새 최고 기록!' : `최고 기록 ${r.best}점`}`, 4200); }
+  if (!silent && dart.thrown >= DART.n) showResult('dart', dart.total);
 }
 function dartUI() {
   $('dartLeft').textContent = DART.n - dart.thrown; $('dartScore').textContent = dart.total; $('dartBest').textContent = (loadGames().dart || {}).best || 0;
@@ -4150,7 +4176,7 @@ function stopFT(silent) {
   ft.on = false; ft.anim = null; if (ft.ball) ft.ball.visible = false;
   document.body.classList.remove('ftplay'); $('ft').hidden = true;
   if (ft.score > ft.best) { ft.best = ft.score; try { localStorage.setItem(FT_KEY, ft.best); } catch (e) { } }
-  if (!silent) { saveRecord('ft', ft.score); toast(`끝! ${ft.score}골 넣었어요 · 최고 기록 ${ft.best}골`, 4200); }
+  if (!silent) showResult('ft', ft.score);
 }
 // p: 바늘 자리(0~1). 가운데 초록 칸이면 골, 그 옆 노란 칸이면 림에 맞고 튕김
 function ftShoot(p = ft.p) {
@@ -4555,10 +4581,11 @@ if (location.hash.includes('selftest')) {
     const fly = () => { for (let i = 0; i < 30; i++) updateDart(0.02); };
     dartTap(); dartTap([0, 0]); fly(); const one = dart.total === 50 && dart.thrown === 1;
     dartTap(); dartTap([0, Rs * 0.6]); fly(); dartTap(); dartTap([DART.R, DART.R]); fly();
-    const total = dart.total, three = dart.thrown === 3 && dart.darts.length === 3; stopDart(true);
+    const total = dart.total, three = dart.thrown === 3 && dart.darts.length === 3; stopDart();
+    const endOk = !$('endCard').classList.contains('hidden') && $('endScore').textContent === '110점' && /다트 끝/.test($('endGame').textContent); closeAll();
     if (savedG === null) localStorage.removeItem(GAMES_KEY); else localStorage.setItem(GAMES_KEY, savedG);
-    check('10층 ③ 다트: 좌우·위아래 멈춰 던지기, 불스아이 50·트리플 20 60·더블 20 40·밖 0·오른쪽 6, 세 개 합계',
-      sc.join() === '50,60,40,0,6' && one && three && total === 110, [sc, one, three, total]); }
+    check('10층 ③ 다트: 좌우·위아래 멈춰 던지기, 불스아이 50·트리플 20 60·더블 20 40·밖 0·오른쪽 6, 세 개 합계, 끝나면 점수 창이 크게 뜸',
+      sc.join() === '50,60,40,0,6' && one && three && total === 110 && endOk, [sc, one, three, total, endOk]); }
   scene.updateMatrixWorld(true);   // 첫 화면을 그리기 전이라 위치 정보를 먼저 갱신
   setPlayer(1, 10, 8.5, 0, 0); updateCamera(0.016);
   check('3인칭 카메라가 로비 유리벽을 뚫지 않음', camera.position.z < 9.95, +camera.position.z.toFixed(2));
