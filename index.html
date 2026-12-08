@@ -431,7 +431,7 @@ function vomY(r) { return Math.max(RAKE.y0, RAKE.y0 + VOM.slope * (VOM.rBack - r
 function hallY(x, z) { return inVom(x, z) ? vomY(hallPolar(x, z)[0]) : rakeY(hallPolar(x, z)[0]); }
 const BLD = { x0: -38.3, x1: 38.3, z0: -50.3, z1: 10.3, h: 54 };
 /* 1층 배치 (교회 평면도 기준. 평면도 왼쪽 = 강동대로 정문 = 남쪽 +z, 평면도 위쪽 = 서쪽 -x, 오른쪽 = 북쪽 -z)
-   로비: 정문 쪽 띠(z -10.2 ~ 10). 서쪽에 엘리베이터·오륜서점, 남서쪽 구석에 10층까지 가는 계단실과 오륜카페,
+   로비: 정문 쪽 띠(z -10.2 ~ 10). 서쪽에 엘리베이터·오륜서점, 남서쪽 구석에 10층까지 가는 계단실과 그 앞벽의 오륜카페테리아,
    남동쪽에 토비아스커피. 로비 안쪽은 큰 그레이스홀, 그 서쪽에 화장실과 사무국 가는 통로, 동쪽에 통로와 비상계단 */
 const LOBBY_N = -10.2;                                        // 로비 안쪽 벽 (그레이스홀 남쪽 벽)
 const GRACE = { x0: -16.7, x1: 31.6, z0: -50, z1: LOBBY_N };  // 그레이스홀
@@ -443,7 +443,7 @@ const OFFICE_DOOR = { x: (-23.4 + -16.7) / 2 };                 // 통로 한가
 const ECORR = { x0: 31.6, x1: 36, z0: -39.7 };                // 그레이스홀 동쪽 통로 (북쪽 끝 비상계단)
 const ELEV = { x0: -36, x1: -28.6, z0: -1.6, z1: 5.35 };      // 엘리베이터 (문은 동쪽을 봄, 1~4층 같은 자리)
 const BOOK = { x0: -36, x1: -28.6, z0: LOBBY_N, z1: -2.1 };   // 오륜서점
-const CAFE = { x0: -25.6, x1: -18.2, z0: 5.8, z1: 10 };       // 오륜카페
+const CAFE = { x0: -26.15, x1: -25.3, z0: 7.2, z1: 9.8 };      // 오륜카페테리아 (창가 통로 서쪽 끝 정면)
 const TOBI = { x0: 26.3, x1: 36, z0: 0.9, z1: 10 };           // 토비아스커피
 // 기도제목 접수처: 정문으로 들어와 정면 안쪽 그레이스홀 벽 앞 (안내데스크 자리). 카운터는 정문 쪽(남쪽)을 봄
 const PRAYDESK = { x0: -12, x1: -4, z0: -8.0, z1: -7.0 };
@@ -1152,12 +1152,18 @@ function buildLobby() {
   plane(BOOK.z1 - BOOK.z0 - 1.4, 2.7, B(0xd8e8f0, { transparent: true, opacity: .5 }), BOOK.x1 + 0.08, 1.5, (BOOK.z0 + BOOK.z1) / 2, 'px');
   sign('오륜서점', 5, 0.8, BOOK.x1 + 0.03, 3.8, (BOOK.z0 + BOOK.z1) / 2, 'px', { bg: '#2c4a3a', size: 300 });
   solid(1, BOOK.x0, BOOK.x1, BOOK.z0, BOOK.z1);
-  // 오륜카페: 로비 서쪽 창가 (카운터와 뒤 선반)
-  const cafeM = L(0x6b4a2e);
-  box(-22.5, -17.5, 0, 1.05, 6.0, 6.6, woodM); box(-22.6, -17.4, 1.05, 1.12, 5.9, 6.7, L(0xf8f6f1));
-  box(-22.5, -17.5, 0, 2.4, 4.6, 5.0, cafeM);
-  sign('오륜카페', 3.4, 0.7, -20, 2.9, 5.02, 'pz', { bg: '#5a3d2b', size: 300 });
-  solid(1, -22.5, -17.5, 4.6, 6.6);
+  // 오륜카페테리아: 정문으로 들어와 왼쪽 창가 통로를 따라 걸어가면 바로 정면 끝 벽에 붙어 있음 (영상 '1층' 13초)
+  {
+    const X0 = TOWER.x1 + 0.15, zc = (STAIR.zS + 9.95) / 2 - 0.1;
+    plane(2.7, 2.4, glowL(0xfff0d2, 0.85), X0 + 0.01, 1.45, zc, 'px');                     // 밝은 가게 유리창
+    for (const z of [zc - 1.38, zc + 1.38]) box(X0, X0 + 0.08, 0, 2.7, z - 0.04, z + 0.04, L(0x4a3324));
+    box(X0, X0 + 0.08, 2.65, 2.75, zc - 1.42, zc + 1.42, L(0x4a3324));
+    box(X0, X0 + 0.85, 0, 1.0, zc - 1.2, zc + 1.2, woodM); box(X0 - 0.03, X0 + 0.9, 1.0, 1.06, zc - 1.25, zc + 1.25, L(0xf8f6f1));
+    for (let i = 0; i < 4; i++) box(X0 + 0.15, X0 + 0.65, 1.06, 1.24, zc - 0.9 + i * 0.6, zc - 0.5 + i * 0.6, L([0xe9c46a, 0xd4a373, 0xf4a261, 0xcdb4db][i]));   // 진열 빵·음료
+    sign('오륜카페테리아', 3.4, 0.6, X0 + 0.02, 3.3, zc, 'px', { bg: '#5a3d2b', size: 250 });
+    plane(1.6, 0.22, glowL(0xff3b30, 1.0), X0 + 0.03, 2.95, zc, 'px');                     // 빨간 전광 글씨 띠
+    solid(1, X0, X0 + 0.85, zc - 1.2, zc + 1.2);
+  }
   // 토비아스커피: 동쪽 ㄷ자 계단 옆(쉼터 동쪽)의 유리 가게, 북쪽에 출입구. 2번 계단이 가게 앞쪽 위로 지나감
   const tg = B(0xd8e8f0, { transparent: true, opacity: .35, depthWrite: false });
   box(TOBI.x0, TOBI.x0 + 0.08, 0, 3.2, TOBI.z0, TOBI.z1, tg);
@@ -1588,10 +1594,13 @@ function buildStairs() {
     const t1 = RUN / S.n1;
     for (let i = 0; i < S.n1; i++) { const u = i * t1, y = (i + 1) * h; bx(u, u + t1, 0, y, zN, zM1, stepM); nose(u, u + 0.05, y, zN, zM1); }
     // 층참 1 (안쪽), 왼쪽으로 꺾어 4칸, 층참 2 (창 쪽)
-    bx(RUN, RUN + land, 0, Y1, zN, cz0, stepM);
+    bx(RUN, RUN + land, Y1 - 0.3, Y1, zN, cz0, stepM);
     const tc = (cz1 - cz0) / S.nc;
-    for (let j = 0; j < S.nc; j++) { const z = cz0 + j * tc, y = Y1 + (j + 1) * h; bx(RUN, RUN + land, 0, y, z, z + tc, stepM); nose(RUN, RUN + land, y, z, z + 0.05); }
-    bx(RUN, RUN + land, 0, Y2, cz1, zS, stepM);
+    for (let j = 0; j < S.nc; j++) { const z = cz0 + j * tc, y = Y1 + (j + 1) * h; bx(RUN, RUN + land, y - 0.3, y, z, z + tc, stepM); nose(RUN, RUN + land, y, z, z + 0.05); }
+    bx(RUN, RUN + land, Y2 - 0.3, Y2, cz1, zS, stepM);
+    // 정문 쪽(창가 통로 쪽) 면은 1층 바닥부터 2층 난간 높이까지 통유리 (기둥 없음)
+    { const [a, b] = sx(-0.15, RUN + land); piece(new THREE.BoxGeometry(b - a, TOP + 1.0, 0.03), glassM, (a + b) / 2, (TOP + 1.0) / 2, zS + 0.06);
+      bx(-0.15, RUN + land, TOP + 0.97, TOP + 1.03, zS + 0.02, zS + 0.1, railM); }
     // 3번 계단: 창가 띠, 층참 2에서 아래 입구 쪽으로 13칸 올라 2층 (아래는 비어 있음)
     const t3 = RUN / S.n3;
     for (let k = 0; k < S.n3; k++) { const u1 = RUN - k * t3, u0 = u1 - t3, y = Y2 + (k + 1) * h; bx(u0, u1, y - 0.3, y, zM2, zS, stepM); nose(u1 - 0.05, u1, y, zM2, zS); }
@@ -1616,11 +1625,6 @@ function buildStairs() {
       const g = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.95, len), glassM); g.position.set(x, (Y1 + Y2) / 2 + 0.5, zc); g.rotation.x = rx; scene.add(g); }
     // 2층: 뚫린 곳 둘레 유리 난간 (3번 계단이 닿는 곳만 열림)
     railZ(0, RUN + land, zN - 0.1, TOP); railZ(0, RUN + land, zS + 0.1, TOP); railX(RUN + land + 0.1, zN, zS, TOP); railX(-0.05, zN, zM2, TOP);
-    // 계단 입구 표지판: 아래 입구(동쪽 끝) 위와 정문 쪽(층참 서쪽 끝) 두 곳
-    const sz = (zN + zM1) / 2;
-    sign(['계단 · 2층 비전홀', 'STAIRS ↑'], 2.4, 0.8, X(-0.6), 3.3, sz, s.dir < 0 ? 'px' : 'nx', { bg: '#17345c', sizes: [170, 110] });
-    for (const z of [sz - 0.9, sz + 0.9]) box(X(-0.6) - 0.01, X(-0.6) + 0.01, 3.7, 6.6, z - 0.01, z + 0.01, railM);
-    sign(['2층 가는 계단', '입구는 정문 쪽에 있어요'], 2.6, 0.8, X(RUN + land) + 0.02 * s.dir, 1.7, (zN + cz0) / 2 - 0.4,s.dir < 0 ? 'nx' : 'px', { bg: '#17345c', sizes: [150, 90] });
     // 막힌 곳 — 1층: 계단 둘레·가운데 벽·3번 계단 위쪽 끝 / 2층: 뚫린 곳 (3번 계단 띠 말고는 바닥이 없음)
     sol(1, 1, RUN + land, zN - 0.15, zN); sol(1, RUN + land, RUN + land + 0.15, zN, zS); sol(1, -0.15, RUN + land, zS, zS + 0.15);
     sol(1, 0, RUN, zM1, zM2); sol(1, -0.15, 0, zM2, zS);
@@ -2323,7 +2327,7 @@ function buildLowerExtras() {
     for (const s of [-1, 1]) { const st = new THREE.Mesh(stoolG, stoolM); st.position.set(tx + s * 0.95, 0.2, tz); scene.add(st); solid(1, tx + s * 0.95 - 0.2, tx + s * 0.95 + 0.2, tz - 0.2, tz + 0.2); }
   }
   sign(['간식 코너'], 2.2, 0.5, 9.3, 3.4, STAIR.zS + 0.25, 'pz', { bg: '#e07a2e', fg: '#ffffff', sizes: [250] });
-  sign(['창가 쉼터 · 엘리베이터 →'], 3.0, 0.5, -9.3, 3.4, STAIR.zS + 0.25, 'pz', { bg: '#5a3d2b', fg: '#ffffff', sizes: [200] });
+  sign(['← 오륜카페테리아'], 3.0, 0.5, -9.3, 3.4, STAIR.zS + 0.25, 'pz', { bg: '#5a3d2b', fg: '#ffffff', sizes: [210] });
   // 간식 코너 판매대 (오른쪽 계단 옆)
   box(13.4, 14.6, 0, 1.0, 7.9, 9.5, L(0xb98a5a)); box(13.35, 14.65, 1.0, 1.05, 7.85, 9.55, L(0xf3ede4)); solid(1, 13.4, 14.6, 7.9, 9.5);
   const benchM = L(0x9a6a3e);
@@ -3204,7 +3208,8 @@ function placeName() {
     if (nearPrayDesk()) return '1층 · 기도제목 접수처';
     if (stairH(1, x, z) !== null) return '1층 → 2층 큰 계단';
     if (z > STAIR.zS && x > 4.2 && x < TOBI.x0) return '1층 · 간식 코너 (계단 옆 창가)';
-    if (z > STAIR.zS && x < -4.2) return '1층 · 창가 쉼터 · 엘리베이터 가는 길';
+    if (z > STAIR.zS && x < -21) return '1층 · 오륜카페테리아';
+    if (z > STAIR.zS && x < -4.2) return '1층 · 창가 쉼터 · 오륜카페테리아 가는 길';
     return '1층 · 로비';
   }
   if (lv === 3 && z > HZ) {
@@ -3917,8 +3922,8 @@ if (location.hash.includes('selftest')) {
   mv(0, 0.1, 60); const turnW = fy(); mv(0.1, 0, 150); const upW = [player.lv, r2(player.x), fy()];
   check('왼쪽 큰 계단도 좌우 대칭 (입구가 정문 유리문 바로 옆)', landW[0] === 1 && landW[1] < -11.2 && landW[2] === r2(STAIR.y1) && turnW === r2(STAIR.y2) && upW[0] === 2 && upW[1] > -4.0 && upW[2] === 7 && STAIRS.length === 2, [landW, turnW, upW]);
   const lane = STAIR.zS + 0.5, cw = walk(1, 0, lane, -1, 0), ce = walk(1, 0, lane, 1, 0);
-  check('계단과 정문 창 사이는 카페처럼 앉는 창가 통로: 왼쪽은 엘리베이터 쪽 계단실까지, 오른쪽은 간식 코너 지나 토비아스커피까지',
-    cw[0] < -25.5 && ce[0] > 25.5, [cw, ce]);
+  check('계단과 정문 창 사이는 카페처럼 앉는 창가 통로: 왼쪽으로 걸어가면 정면 끝 벽에 오륜카페테리아, 오른쪽은 간식 코너 지나 토비아스커피까지',
+    near(cw[0], CAFE.x1 + 0.3, 0.12) && placeName() !== '' && ce[0] > 25.5, [cw, ce]);
   const p0 = walk(1, 8, -5, 0, 1), p2 = walk(2, 8, -3, 0, 1);
   check('계단 둘레 막힘 (폭 2.8m, 2층은 계단 자리 전체가 뚫림)', near(p0[1], STAIR.zN - 0.45) && near(p2[1], STAIR.zN - 0.3) && near(STAIR.zM1 - STAIR.zN, 2.8, 0.01), [p0, p2]);
   // 3층: 정문 쪽 복도 없음(에벤에셀홀이 창까지), 비전홀 벽을 따라 1인 기도실 9개
