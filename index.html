@@ -234,9 +234,147 @@
     #place{font-size:13px;top:calc(58px + env(safe-area-inset-top))}
     #music{top:calc(100px + env(safe-area-inset-top))}
     #toast{top:calc(142px + env(safe-area-inset-top))}
-    #tools button{padding:7px 9px;font-size:13px}
+    #tools{left:10px;right:10px;justify-content:space-between;gap:0;overflow-x:auto;scrollbar-width:none}
+    #tools button{padding:7px 5px;font-size:12.5px;white-space:nowrap;flex:none}
     .act{padding:11px 16px;font-size:14px}
   }
+  /* ===== 기도 (함께 기도 · 중보기도 릴레이 · 나의 기도실) ===== */
+  #btnPrayApp{position:relative}
+  #btnPrayApp.dot::after{content:'';position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:#e0446a}
+  #prayApp{position:fixed;inset:0;z-index:11;display:flex;align-items:center;justify-content:center;background:rgba(10,14,22,.55);padding:20px;
+    user-select:text;-webkit-user-select:text;touch-action:pan-y}
+  #prayApp.hidden{display:none}
+  .papp{position:relative;background:var(--paper);width:min(480px,100%);height:min(800px,100%);border-radius:18px;display:flex;flex-direction:column;
+    overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  @media (max-width:560px){#prayApp{padding:0}.papp{border-radius:0;width:100%;height:100%}}
+  .papp-h{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 8px}
+  .papp-h h1{font-size:20px;margin:0;color:var(--navy);letter-spacing:-.02em}
+  .papp-x{border:1px solid var(--line);background:#fff;width:38px;height:38px;border-radius:50%;font-size:17px;color:var(--navy);flex:none}
+  .ptabs{display:flex;gap:4px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+  .ptabs button{flex:1;border:0;background:transparent;padding:10px 2px;border-radius:10px;font-weight:700;color:var(--muted);font-size:14.5px;white-space:nowrap}
+  .ptabs button.on{background:var(--navy);color:#fff}
+  .ptest{font-size:11.5px;color:var(--muted);text-align:center;padding:7px 12px 0}
+  .pbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
+  .psec{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:.06em;margin:18px 2px 8px}
+  .pbtn{border:0;border-radius:12px;background:var(--navy);color:#fff;font-weight:700;padding:12px 14px;font-size:15px}
+  .pbtn.ghost2{background:#fff;color:var(--navy);border:1px solid var(--line)}
+  .pbtn.gold{background:linear-gradient(135deg,#e7b94a,#c8922e);color:#fff}
+  .pbtn.wide{width:100%}
+  .pbtn:disabled{opacity:.5;cursor:default}
+  /* 지금 함께 기도 중 */
+  .together{position:relative;border-radius:16px;padding:16px;background:linear-gradient(160deg,#14244a,#0d1730 65%,#241d44);color:#fff;overflow:hidden;min-height:138px}
+  .together .lights{position:absolute;inset:0;pointer-events:none}
+  .together .ltw{position:absolute;transition:opacity 1.2s ease}
+  .together .ltw.gone{opacity:0}
+  .together .lt{display:block;width:6px;height:6px;border-radius:50%;background:#ffe7a8;box-shadow:0 0 8px 3px rgba(255,210,120,.55);animation:twinkle 3.4s ease-in-out infinite}
+  .together .ltw.me .lt{width:8px;height:8px;background:#fff3cf;box-shadow:0 0 12px 5px rgba(255,214,120,.75)}
+  @keyframes twinkle{0%,100%{opacity:.25;transform:scale(.75)}50%{opacity:1;transform:scale(1.15)}}
+  .together .tsub{position:relative;font-size:12px;font-weight:700;letter-spacing:.1em;color:#c9b98e}
+  .together .msg{position:relative;font-size:17px;font-weight:700;line-height:1.55;text-align:center;margin-top:44px;text-shadow:0 1px 8px rgba(0,0,0,.5);transition:opacity .45s}
+  .together .msg.fade{opacity:0}
+  .together .msg b{color:#ffd97a;font-size:24px;display:inline-block;min-width:1.1em;font-variant-numeric:tabular-nums}
+  .candle{display:flex;flex-direction:column;align-items:center;margin:20px 0 6px}
+  .candle .fl{width:18px;height:30px;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;transform-origin:50% 100%;
+    background:radial-gradient(circle at 50% 72%,#fffbe0,#ffd25a 50%,rgba(255,150,40,0) 74%);animation:flick 1.7s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,190,80,.85))}
+  .candle .wax{width:32px;height:64px;border-radius:6px 6px 4px 4px;background:linear-gradient(90deg,#eee4d2,#fffaf0 45%,#e3d8c5);margin-top:2px}
+  @keyframes flick{0%,100%{transform:scale(1) rotate(-1.5deg)}50%{transform:scale(1.06,1.14) rotate(1.5deg)}}
+  .ptimer{text-align:center;font-size:34px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .pguide{text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6;margin:4px 0 14px}
+  .minicup{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:12px}
+  .minicup .cupwrap{width:78px;height:92px;margin:0;flex:none}
+  .minicup .cupprog{font-size:20px;text-align:left}
+  .minicup .cupsub{text-align:left}
+  /* 기도의 잔 */
+  .cupbox{background:linear-gradient(180deg,#fff,#f6f1e7);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+  .cupwrap{width:170px;height:198px;margin:0 auto;position:relative}
+  .cupwrap svg{width:100%;height:100%;overflow:visible;display:block}
+  .cupprog{font-size:24px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;margin-top:2px}
+  .cupsub{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .liq{transition:transform 1.1s cubic-bezier(.3,.7,.3,1)}
+  .wave{animation:wave 3.2s linear infinite}
+  @keyframes wave{from{transform:translateX(0)}to{transform:translateX(30px)}}
+  .drop{animation:dropfall .7s cubic-bezier(.55,0,1,.6) forwards}
+  @keyframes dropfall{0%{transform:translateY(-80px);opacity:0}15%{opacity:1}100%{transform:translateY(0);opacity:1}}
+  .ripple{transform-box:fill-box;transform-origin:center;opacity:0;animation:ripple 1.3s ease-out forwards}
+  @keyframes ripple{0%{transform:scale(.2);opacity:.95}100%{transform:scale(2.6);opacity:0}}
+  .cupwrap.full svg{animation:cupglow 1.8s ease-in-out infinite}
+  @keyframes cupglow{0%,100%{filter:drop-shadow(0 0 6px rgba(255,214,110,.6))}50%{filter:drop-shadow(0 0 24px rgba(255,214,110,1))}}
+  .spill{stroke-dasharray:130;stroke-dashoffset:130;animation:spill 1.8s .3s ease-in forwards}
+  @keyframes spill{to{stroke-dashoffset:0}}
+  .pool{transform-box:fill-box;transform-origin:center;transform:scaleX(0);animation:pool 1.6s 1.4s ease-out forwards}
+  @keyframes pool{to{transform:scaleX(1)}}
+  .starbox{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px}
+  .starbox .big{font-size:30px;color:#f2c230;text-shadow:0 0 10px rgba(255,200,60,.8)}
+  .starbox .t{flex:1;min-width:0;font-size:14px;line-height:1.5;word-break:keep-all}
+  .starbox .pbtn{flex:none;white-space:nowrap;padding:11px 12px}
+  .starbox .t small{display:block;color:var(--muted);font-size:12px}
+  .shelf{display:flex;gap:0;overflow-x:auto;padding:12px 8px 10px;background:#fbf7ef;border:1px solid var(--line);border-radius:12px;min-height:128px;align-items:flex-start}
+  .shelf .sc{flex:none;width:76px;text-align:center;font-size:11px;color:var(--muted);line-height:1.35;padding-bottom:4px}
+  .shelf .sc .cupwrap{width:100%;height:76px;padding:0 9px 2px;border-bottom:7px solid #c9a87f}
+  .shelf .sc b{display:block;color:var(--navy);font-size:11.5px;margin-top:6px}
+  .shelf .empty{font-size:13px;color:var(--muted);padding:40px 8px 0;width:100%;text-align:center}
+  .pnote{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;margin-bottom:6px}
+  .pnote.new{border-color:#e0b84a;background:#fffaf0}
+  .pnote small{display:block;color:var(--muted);font-size:11.5px}
+  .pempty{text-align:center;color:var(--muted);font-size:14px;line-height:1.6;padding:22px 10px}
+  /* 기도 제목 올리기 */
+  .pform{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 14px 14px;margin:12px 0}
+  .pform label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin:12px 0 6px}
+  .pform input[type=text],.pform textarea,.cheerbox input,.blessmsg input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:var(--paper);color:var(--ink)}
+  .pform textarea{height:120px;resize:none;line-height:1.5}
+  .pcount{font-size:11.5px;color:var(--muted);text-align:right;margin-top:3px}
+  .pwarn{background:#fff6e6;border:1px solid #f0d9a8;color:#7a5a1e;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;margin-top:12px}
+  .pchoices{display:flex;gap:6px}
+  .pchoices button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 0;font-weight:700;color:var(--ink)}
+  .pchoices button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .pform .pcheck{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}
+  .pform .pcheck input{width:20px;height:20px;accent-color:var(--navy)}
+  .pform .row2{margin-top:14px}
+  /* 기도 제목 카드 */
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-bottom:12px;transition:background .8s,border-color .8s,box-shadow .8s}
+  .pcard.gold{background:linear-gradient(160deg,#fffaeb,#f7e3a6);border-color:#e0b84a;box-shadow:0 6px 22px rgba(224,184,74,.4)}
+  .pcard.off{opacity:.7}
+  .pcard .top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .pcard .badge{display:inline-block;background:#d9a531;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;margin-bottom:6px}
+  .pcard h3{font-size:16.5px;margin:0 0 6px;color:var(--navy);word-break:keep-all;overflow-wrap:anywhere}
+  .pcard p{font-size:14.5px;line-height:1.6;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .stars{display:flex;flex-wrap:wrap;gap:3px;align-items:center;min-height:16px;margin-bottom:8px}
+  .stars i{font-style:normal;color:#e8b93a;font-size:13px;line-height:1}
+  .stars i.new{animation:starpop 1s ease}
+  .stars .gs{font-size:26px;line-height:1;color:#f5c62f;text-shadow:0 0 6px #fff3b0,0 0 14px rgba(255,196,40,.95);animation:shine 2.4s ease-in-out infinite;margin:0 2px}
+  .stars .gs.new{animation:starpop 1s ease,shine 2.4s 1s ease-in-out infinite}
+  .stars .more{font-size:12px;color:var(--muted);margin-left:4px}
+  @keyframes starpop{0%{transform:translateY(-16px) scale(1.9);opacity:0}60%{transform:translateY(0) scale(1.25);opacity:1}100%{transform:scale(1)}}
+  @keyframes shine{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.18) rotate(10deg)}}
+  .cheers{font-size:13px;color:#5b4a2e;background:var(--paper);border-radius:10px;padding:7px 10px;margin-bottom:8px;line-height:1.55}
+  .pcard.gold .cheers{background:rgba(255,255,255,.6)}
+  .pacts{display:flex;gap:8px;align-items:center}
+  .pacts .pray{flex:1}
+  .pacts .pmine{flex:1;font-size:13.5px;font-weight:700;color:var(--navy)}
+  .pacts .rep{border:0;background:transparent;color:var(--muted);font-size:12.5px;padding:8px 2px;text-decoration:underline;flex:none}
+  .cheerbox{margin-top:10px}
+  .cheerbox .row2{margin-top:8px}
+  /* 넘치는 잔 · 축복 보내기 (기도 창 안에 겹쳐 뜸) */
+  .psub{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column}
+  .psub.hidden{display:none}
+  #cupOver{background:radial-gradient(circle at 50% 35%,#2a2350,#0e1428 70%);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px 22px calc(24px + env(safe-area-inset-bottom))}
+  #cupOver .cupwrap{width:190px;height:220px}
+  #cupOver .overse{font-size:24px;font-weight:800;color:#ffd97a;margin-top:18px;opacity:0;animation:fadeup 1s 1.4s forwards}
+  #cupOver .oref{font-size:14px;color:#e8d9b0;opacity:0;animation:fadeup 1s 1.7s forwards}
+  #cupOver .ostar{margin-top:18px;font-weight:800;font-size:16px;opacity:0;animation:fadeup 1s 2.3s forwards}
+  #cupOver .oguide{margin:8px 0 22px;font-size:14.5px;line-height:1.6;color:#e9e4d6;opacity:0;animation:fadeup 1s 2.6s forwards}
+  #cupOver .row2{width:100%;max-width:340px;opacity:0;animation:fadeup 1s 2.9s forwards}
+  @keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  #blessPanel{background:var(--paper)}
+  .bnote{font-size:13.5px;color:var(--muted);line-height:1.55;margin:0 0 6px}
+  .bitem{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+  .bitem b{display:block;color:var(--navy);font-size:15px;margin-bottom:2px;overflow-wrap:anywhere}
+  .bitem small{color:var(--muted);font-size:12px}
+  .bitem.on{border-color:#e0b84a;box-shadow:0 0 0 2px #f2d27a inset;background:#fffaf0}
+  .blessmsg{border-top:1px solid var(--line);padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--paper)}
+  .blessmsg label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px}
+  .blessmsg .pbtn{margin-top:8px}
+  .pempty{white-space:pre-line}
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -251,6 +389,7 @@
   <button id="btnMute">소리 끄기</button>
 </div>
 <div id="tools" class="chip">
+  <button id="btnPrayApp">기도</button>
   <button id="btnThink">말풍선</button>
   <button id="btnEmote">표정</button>
   <button id="btnDress">꾸미기</button>
@@ -302,6 +441,72 @@
     <div id="endScore"></div>
     <p id="endBest"></p>
     <div class="row2"><button class="ghost" id="endRec">기록 보기</button><button class="primary" data-close="endCard" style="flex:2;width:auto">확인</button></div>
+  </div>
+</div>
+<div id="prayApp" class="hidden" role="dialog" aria-label="기도">
+  <div class="papp">
+    <div class="papp-h"><h1>기도</h1><button class="papp-x" id="pClose" aria-label="닫기">✕</button></div>
+    <div class="ptabs" id="ptabs"><button data-pt="pray" class="on">기도하기</button><button data-pt="relay">중보기도 릴레이</button><button data-pt="room">나의 기도실</button></div>
+    <div class="ptest">시험판 · 지금은 이 기기에만 저장돼요</div>
+    <div class="pbody" id="pbody">
+      <section id="pt-pray">
+        <div class="together" id="ptog"><div class="lights" id="ptogL"></div><div class="tsub">함께 기도</div><div class="msg" id="ptogMsg"></div></div>
+        <div class="candle" aria-hidden="true"><div class="fl"></div><div class="wax"></div></div>
+        <div class="ptimer" id="ptimer">00:00</div>
+        <div class="pguide">조용히 마음을 모아 기도해요.<br>1분 이상 머물면 기도의 잔에 한 방울이 채워져요 (하루 세 방울까지)</div>
+        <div class="minicup"><div class="cupwrap" id="pcupMini"></div><div><div class="cupprog" id="pcupProg"></div><div class="cupsub" id="pdropMsg"></div></div></div>
+        <button class="pbtn ghost2 wide" id="pGoRelay">함께 기도할 제목 보기 →</button>
+      </section>
+      <section id="pt-relay" hidden>
+        <button class="pbtn wide" id="pNew">＋ 기도 제목 올리기</button>
+        <form class="pform" id="pform" hidden>
+          <label for="pfTitle">제목</label>
+          <input type="text" id="pfTitle" maxlength="30" placeholder="기도 제목을 짧게 적어 주세요" autocomplete="off">
+          <div class="pcount" id="pfTitleN">0 / 30</div>
+          <label for="pfBody">내용</label>
+          <textarea id="pfBody" maxlength="300" placeholder="함께 기도해 주었으면 하는 내용을 적어 주세요"></textarea>
+          <div class="pcount" id="pfBodyN">0 / 300</div>
+          <div class="pwarn">다른 사람의 실명이나 자세한 병명 등 개인정보는 적지 말아 주세요</div>
+          <label>기도 기간</label>
+          <div class="pchoices" id="pfPeriod"><button type="button" data-v="7" class="on">7일</button><button type="button" data-v="30">30일</button><button type="button" data-v="forever">계속</button></div>
+          <label class="pcheck"><input type="checkbox" id="pfAnon" checked> 익명으로 올리기</label>
+          <div id="pfNameRow" hidden><label for="pfName">보여 줄 이름</label><input type="text" id="pfName" maxlength="10" placeholder="예: 송파 집사" autocomplete="off"></div>
+          <div class="row2"><button type="button" class="pbtn ghost2" id="pfCancel" style="flex:1">취소</button><button type="submit" class="pbtn" style="flex:2">올리기</button></div>
+        </form>
+        <div id="plist"></div>
+      </section>
+      <section id="pt-room" hidden>
+        <div class="psec" style="margin-top:4px">기도의 잔</div>
+        <div class="cupbox"><div class="cupwrap" id="rcup"></div><div class="cupprog" id="rcupProg"></div><div class="cupsub" id="rcupSub"></div></div>
+        <div class="starbox"><span class="big" aria-hidden="true">★</span><div class="t">축복의 별 <b id="rstars">0</b>개 보관 중<small>받은 축복의 별 <b id="rgot">0</b>개 · 나만 볼 수 있어요</small></div><button class="pbtn gold" id="rbless">축복 보내기</button></div>
+        <div class="psec">잔 선반</div>
+        <div class="shelf" id="rshelf"></div>
+        <div class="psec">알림</div>
+        <div id="rnotes"></div>
+        <div class="psec">내 기도 제목</div>
+        <div id="rmine"></div>
+      </section>
+    </div>
+    <div id="cupOver" class="psub hidden">
+      <div class="cupwrap full" id="ocup"></div>
+      <div class="overse">내 잔이 넘치나이다</div>
+      <div class="oref">[시23:5]</div>
+      <div class="ostar">✨ 축복의 별 1개를 받았어요</div>
+      <p class="oguide">당신의 기도가 넘쳐 흘러요.<br>누군가에게 축복을 보내 보세요</p>
+      <div class="row2"><button class="pbtn ghost2" id="oLater" style="flex:1">나중에 보내기</button><button class="pbtn gold" id="oBless" style="flex:1">축복 보내기</button></div>
+    </div>
+    <div id="blessPanel" class="psub hidden">
+      <div class="papp-h"><h1>축복 보내기</h1><button class="papp-x" id="bClose" aria-label="닫기">✕</button></div>
+      <div class="pbody">
+        <p class="bnote">보관 중인 축복의 별 <b id="bStars">0</b>개 · 받는 사람에게 보낸 사람은 익명으로 보여요</p>
+        <div id="bList"></div>
+      </div>
+      <div class="blessmsg" id="bMsgRow" hidden>
+        <label for="bMsg">축복 한마디 (선택 · 50자)</label>
+        <input type="text" id="bMsg" maxlength="50" placeholder="예: 평안이 함께하길 기도해요" autocomplete="off">
+        <button class="pbtn gold wide" id="bSend">축복의 별 보내기</button>
+      </div>
+    </div>
   </div>
 </div>
 <div id="ft" hidden>
@@ -3418,6 +3623,7 @@ function hintText() {
 addEventListener('keydown', e => {
   if (!started) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (prayOpen()) { if (e.key === 'Escape') closePrayApp(); return; }
   if (ft.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); ftShoot(); return; }
   if (dart.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); dartTap(); return; }
   if (ft.on && e.code === 'Escape') { stopFT(true); return; }
@@ -3534,7 +3740,7 @@ const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT;
 function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
-function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard'].forEach(id => $(id).classList.add('hidden')); closeThink(); }
+function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard'].forEach(id => $(id).classList.add('hidden')); closeThink(); if (prayOpen()) closePrayApp(); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 
 function placeName() {
@@ -3802,6 +4008,401 @@ function showResult(game, score) {
   $('endCard').classList.remove('hidden');
   return r;
 }
+/* ================= 기도: 지금 함께 기도 중 · 중보기도 릴레이 · 기도의 잔 · 축복 보내기 =================
+   시험판: 모든 내용은 이 기기(localStorage)에만 저장. 서버를 붙일 때는 makePrayStore의 load/save와
+   PRESENCE(접속 신호)만 서버 호출로 바꾸면 됨. 랭킹·비교는 일부러 만들지 않음 (받은 별 수는 본인만 봄) */
+var PRAY_DEMO = /praydemo/.test(location.hash);                  // 화면 확인용: #praydemo 로 열면 예시 사람·예시 기도 제목 (따로 저장)
+var PRAY_KEY = PRAY_DEMO ? 'oryun-pray-demo' : 'oryun-pray-v1', PRESENCE_KEY = 'oryun-pray-presence';
+var PDAY = 86400000, PRAY_PERIODS = { '7': 7, '30': 30, forever: 0 };
+var CUP_FULL = 30, DROPS_PER_DAY = 3, REPORT_HIDE = 3, PRAY_MIN_MS = 60000;
+function dayKey(t) { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+// 절기 (교회력): 대림절·성탄절(대림절 첫 주일 ~ 1월 6일), 사순절(재의 수요일 ~ 부활 전날), 부활절(부활절 ~ 오순절), 추수감사절(11월 ~ 대림절 전), 나머지는 평상시
+function easterOf(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114; return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+function adventOf(y) { const x = new Date(y, 11, 25), dw = x.getDay(); return new Date(y, 11, 25 - (dw === 0 ? 7 : dw) - 21); }
+function seasonOf(t) {
+  const d0 = new Date(t), d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()), y = d.getFullYear();
+  if (d >= adventOf(y) || (d.getMonth() === 0 && d.getDate() <= 6)) return 'advent';
+  const e = easterOf(y), ash = new Date(y, e.getMonth(), e.getDate() - 46), pent = new Date(y, e.getMonth(), e.getDate() + 49);
+  if (d >= ash && d < e) return 'lent';
+  if (d >= e && d <= pent) return 'easter';
+  if (d.getMonth() === 10) return 'thanks';
+  return 'normal';
+}
+
+// 데이터: 기도 제목(함께 기도·응원·축복·신고), 사람마다 잔·알림. uid = 기기마다 만든 익명 번호
+function makePrayStore(load, save) {
+  const S = load() || {};
+  S.requests = S.requests || []; S.cups = S.cups || {}; S.notes = S.notes || {}; S.digest = S.digest || {};
+  const put = () => save(S), find = id => S.requests.find(q => q.id === id);
+  const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const api = {
+    get state() { return S; },
+    newId,
+    expired: (r, now) => { const n = PRAY_PERIODS[r.period]; return n > 0 && now - r.created >= n * PDAY; },
+    hidden: r => r.reports.length >= REPORT_HIDE,
+    // 목록: 숨겨진 글·기간 끝난 글은 내려감, 최신순
+    list: now => S.requests.filter(r => !api.hidden(r) && !api.expired(r, now)).sort((a, b) => b.created - a.created),
+    // 나의 기도실: 내 글은 기간이 끝나도 남음
+    mine: uid => S.requests.filter(r => r.owner === uid).sort((a, b) => b.created - a.created),
+    people: r => new Set(r.prayers.map(p => p.by)).size,
+    post(uid, o, now) {
+      const title = String(o.title || '').trim().slice(0, 30), body = String(o.body || '').trim().slice(0, 300);
+      if (!title || !body || !(o.period in PRAY_PERIODS)) return null;
+      const r = { id: newId(), owner: uid, title, body, anon: !!o.anon, name: o.anon ? '' : String(o.name || '').trim().slice(0, 10), period: o.period,
+        created: now, prayers: [], blessings: [], reports: [], answered: 0 };
+      S.requests.push(r); put(); return r;
+    },
+    prayedToday: (r, uid, now) => r.prayers.some(p => p.by === uid && p.day === dayKey(now)),
+    // 함께 기도했어요: 한 사람이 같은 제목에 하루 한 번, 응원 한마디는 선택(50자)
+    pray(uid, id, msg, now) {
+      const r = find(id);
+      if (!r || r.owner === uid || r.answered || api.hidden(r) || api.expired(r, now) || api.prayedToday(r, uid, now)) return false;
+      r.prayers.push({ by: uid, day: dayKey(now), at: now, msg: String(msg || '').trim().slice(0, 50) }); put(); return true;
+    },
+    answer(uid, id, now) {
+      const r = find(id); if (!r || r.owner !== uid || r.answered) return false;
+      r.answered = now;
+      for (const by of new Set(r.prayers.map(p => p.by))) api.notify(by, `함께 기도한 제목이 응답되었어요 · ${r.title}`, now, 'answer');
+      put(); return true;
+    },
+    report(uid, id) { const r = find(id); if (!r || r.owner === uid || r.reports.includes(uid)) return false; r.reports.push(uid); put(); return true; },
+    notify(uid, text, now, kind) { const l = S.notes[uid] = S.notes[uid] || []; l.unshift({ text, at: now, kind, read: false }); if (l.length > 50) l.length = 50; },
+    notes: uid => S.notes[uid] || [],
+    unread: uid => (S.notes[uid] || []).filter(n => !n.read).length,
+    markRead(uid) { (S.notes[uid] || []).forEach(n => n.read = true); put(); },
+    // 하루 한 번 모아서: 지난번 뒤로 내 기도 제목에 함께 기도한 사람 수
+    digest(uid, now) {
+      const g = S.digest[uid] || { day: '', at: 0 }, d = dayKey(now);
+      if (g.day === d) return 0;
+      const who = new Set();
+      for (const r of api.mine(uid)) for (const p of r.prayers) if (p.at > g.at) who.add(p.by);
+      if (who.size) api.notify(uid, `${who.size}명이 당신을 위해 기도했어요`, now, 'digest');
+      S.digest[uid] = { day: d, at: now }; put(); return who.size;
+    },
+    cup(uid) { return S.cups[uid] = S.cups[uid] || { drops: 0, day: '', today: 0, stars: 0, got: 0, shelf: [] }; },
+    // 기도 한 번(1분 이상) = 한 방울, 하루 세 방울까지, 서른 방울이면 넘치는 잔 → 선반에 진열 + 축복의 별 1개 + 새 빈 잔
+    addDrop(uid, now) {
+      const c = api.cup(uid), d = dayKey(now);
+      if (c.day !== d) { c.day = d; c.today = 0; }
+      if (c.today >= DROPS_PER_DAY) return { ok: false, c };
+      c.today++; c.drops++;
+      let full = null;
+      if (c.drops >= CUP_FULL) { full = { date: d, season: seasonOf(now) }; c.shelf.push(full); c.drops = 0; c.stars++; }
+      put(); return { ok: true, full, c };
+    },
+    // 축복 보낼 곳: 내 글 빼고, 아직 함께 기도한 사람이 적은 제목 3개를 위에 추천
+    blessTargets(uid, now) {
+      const list = api.list(now).filter(r => r.owner !== uid);
+      const rec = list.filter(r => !r.answered).sort((a, b) => api.people(a) - api.people(b) || b.created - a.created).slice(0, 3);
+      return { rec, rest: list.filter(r => !rec.includes(r)) };
+    },
+    // 보낸 사람은 저장하지 않음 (받는 사람에게 익명)
+    bless(uid, id, msg, now) {
+      const c = api.cup(uid), r = find(id);
+      if (!r || r.owner === uid || c.stars < 1 || !api.list(now).includes(r)) return false;
+      c.stars--; r.blessings.push({ at: now, msg: String(msg || '').trim().slice(0, 50) });
+      api.cup(r.owner).got++;
+      api.notify(r.owner, '누군가의 넘치는 기도가 당신에게 흘러왔어요 ✨', now, 'bless');
+      put(); return true;
+    },
+  };
+  return api;
+}
+var PRAYS = makePrayStore(
+  () => { try { return JSON.parse(localStorage.getItem(PRAY_KEY)); } catch (e) { return null; } },
+  s => { try { localStorage.setItem(PRAY_KEY, JSON.stringify(s)); } catch (e) { } });
+var PRAY_ME = (() => { try { let id = localStorage.getItem('oryun-pray-me'); if (!id) { id = PRAYS.newId(); localStorage.setItem('oryun-pray-me', id); } return id; } catch (e) { return 'me'; } })();
+if (PRAY_DEMO && !PRAYS.state.requests.length) {   // 화면 확인용 예시 (실제 저장소와 따로)
+  const now = Date.now(), ex = [['예시 · 새 직장에 잘 적응하도록', '이번 달부터 새 일을 시작했어요. 지혜와 좋은 관계를 위해 기도 부탁드려요.', '30', 2],
+    ['예시 · 가족의 건강 회복', '가족이 회복 중이에요. 평안과 빠른 회복을 위해 함께 기도해 주세요.', '7', 6], ['예시 · 수험생 아이를 위해', '시험을 앞둔 아이가 지치지 않도록 기도해 주세요.', 'forever', 0]];
+  ex.forEach(([t, b, p, n], i) => { const r = PRAYS.post('demo' + i, { title: t, body: b, anon: true, period: p }, now - (i + 1) * 3600e3); for (let k = 0; k < n; k++) PRAYS.pray('demop' + k, r.id, k === 0 ? '함께 기도해요!' : '', now - k * 600e3); });
+}
+
+// 지금 함께 기도 중: 기도하기 화면에 들어오면 등록, 30초마다 신호, 60초 동안 신호가 없으면 빠짐 (시험판은 이 기기에서 연 창끼리)
+function presenceCount(map, now) { let n = 0; for (const k in map) if (now - map[k] < 60000) n++; return n; }
+var PRESENCE = {
+  tab: Math.random().toString(36).slice(2), on: false, beatT: null, pollT: null, cb: null,
+  read() { try { return JSON.parse(localStorage.getItem(PRESENCE_KEY)) || {}; } catch (e) { return {}; } },
+  write(m) { try { localStorage.setItem(PRESENCE_KEY, JSON.stringify(m)); } catch (e) { } },
+  count() { return presenceCount(this.read(), Date.now()) + (PRAY_DEMO ? 6 : 0); },
+  beat() { const m = this.read(), now = Date.now(); for (const k in m) if (now - m[k] >= 60000) delete m[k]; m[this.tab] = now; this.write(m); this.emit(); },
+  emit() { if (this.on && this.cb) this.cb(Math.max(1, this.count())); },
+  join(cb) { this.cb = cb; this.on = true; this.beat(); this.beatT = setInterval(() => this.beat(), 30000); this.pollT = setInterval(() => this.emit(), 5000); },
+  leave() { if (!this.on) return; this.on = false; clearInterval(this.beatT); clearInterval(this.pollT); const m = this.read(); delete m[this.tab]; this.write(m); },
+};
+addEventListener('storage', e => { if (e.key === PRESENCE_KEY) PRESENCE.emit(); });
+addEventListener('pagehide', () => PRESENCE.leave());
+
+/* ---- 잔 그림 (절기마다 다른 잔) ---- */
+var CUP_STYLE = {
+  normal: { name: '평상시', glass: '#e8f3f8', rim: '#8fb3c9', liquid: '#7cc0e8', deep: '#3f8fc4' },
+  advent: { name: '대림절·성탄절', glass: '#f8eef2', rim: '#c9a24a', liquid: '#c25a7c', deep: '#7e2f4c' },
+  lent: { name: '사순절', glass: '#f0ebf7', rim: '#6f55a0', liquid: '#a58cd2', deep: '#5e4794' },
+  easter: { name: '부활절', glass: '#fffaf0', rim: '#d9ad3c', liquid: '#ffe28f', deep: '#f0b93e' },
+  thanks: { name: '추수감사절', glass: '#fbf1e2', rim: '#b8732e', liquid: '#eaa752', deep: '#bf6f1f' },
+};
+var cupSeq = 0;
+var cupTop = level => 94 - 70 * Math.max(0, Math.min(1, level));            // 액체 윗면 높이 (잔 바닥 94 ~ 입구 24)
+function cupSVG(season, level, full) {
+  const s = CUP_STYLE[season] || CUP_STYLE.normal, id = 'pc' + (++cupSeq), bowl = 'M18 22 C18 70 34 92 60 94 C86 92 102 70 102 22 Z';
+  const deco = {
+    advent: '<path d="M60 50l3.6 7.6 8.2.9-6.1 5.5 1.8 8-7.5-4.3-7.5 4.3 1.8-8-6.1-5.5 8.2-.9z" fill="#f0cd62" opacity=".95"/>',
+    lent: '<path d="M57 44h6v11h10v6H63v18h-6V61H47v-6h10z" fill="#fff" opacity=".55"/>',
+    easter: `<g stroke="#fff" stroke-width="2.2" opacity=".75">${[0, 1, 2, 3, 4, 5, 6].map(i => { const a = Math.PI * i / 6; return `<line x1="${(60 + Math.cos(a) * 11).toFixed(1)}" y1="${(68 - Math.sin(a) * 11).toFixed(1)}" x2="${(60 + Math.cos(a) * 19).toFixed(1)}" y2="${(68 - Math.sin(a) * 19).toFixed(1)}"/>`; }).join('')}</g><circle cx="60" cy="68" r="7" fill="#fff" opacity=".8"/>`,
+    thanks: `<g opacity=".7"><path d="M60 84V48" stroke="#fff" stroke-width="2"/>${[0, 1, 2, 3].map(i => `<ellipse cx="55" cy="${54 + i * 7}" rx="5" ry="2.6" fill="#fff" transform="rotate(-32 55 ${54 + i * 7})"/><ellipse cx="65" cy="${54 + i * 7}" rx="5" ry="2.6" fill="#fff" transform="rotate(32 65 ${54 + i * 7})"/>`).join('')}</g>`,
+    normal: '',
+  }[season] || '';
+  const wave = 'M-60 0 ' + 'q7.5 -3.5 15 0 t15 0 '.repeat(8) + 'v10 h-240 z';
+  const spill = full ? `<path class="spill" d="M20 24 C8 34 10 64 14 96 S18 124 22 130" fill="none" stroke="${s.liquid}" stroke-width="4" stroke-linecap="round"/>
+    <path class="spill" d="M100 24 C112 34 110 64 106 96 S102 124 98 130" fill="none" stroke="${s.liquid}" stroke-width="4" stroke-linecap="round" style="animation-delay:.6s"/>
+    <ellipse class="pool" cx="60" cy="131" rx="46" ry="5" fill="${s.liquid}" opacity=".75"/>` : '';
+  return `<svg viewBox="0 0 120 140" aria-hidden="true">
+    <defs><clipPath id="${id}c"><path d="${bowl}"/></clipPath>
+      <linearGradient id="${id}g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${s.liquid}"/><stop offset="1" stop-color="${s.deep}"/></linearGradient></defs>
+    <ellipse cx="60" cy="131" rx="30" ry="5" fill="#000" opacity=".08"/>
+    <path d="M55 93h10v25c0 4 12 6 15 11H40c3-5 15-7 15-11z" fill="${s.rim}"/>
+    <path d="${bowl}" fill="${s.glass}"/>
+    <g clip-path="url(#${id}c)">
+      <g class="liq" style="transform:translateY(${cupTop(level).toFixed(1)}px)"><rect x="-10" y="2" width="140" height="110" fill="url(#${id}g)"/><path class="wave" d="${wave}" fill="${s.liquid}"/></g>
+      ${deco}
+    </g>
+    <path d="${bowl}" fill="none" stroke="${s.rim}" stroke-width="3"/>
+    <ellipse cx="60" cy="22" rx="42" ry="4.5" fill="none" stroke="${s.rim}" stroke-width="3"/>
+    <path d="M28 32C28 58 35 74 46 84" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+    ${spill}
+  </svg>`;
+}
+// 방울이 떨어지고 물결이 퍼진 뒤 액체가 차오름
+function animateDrop(wrap, fromLevel, toLevel, season) {
+  const svg = wrap.querySelector('svg'); if (!svg) return;
+  const s = CUP_STYLE[season] || CUP_STYLE.normal, y0 = cupTop(fromLevel), y1 = cupTop(toLevel), NS = 'http://www.w3.org/2000/svg';
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = `<path class="drop" d="M60 ${(y0 - 13).toFixed(1)}c-3.5 5.5-5.5 8.5-5.5 11a5.5 5.5 0 0 0 11 0c0-2.5-2-5.5-5.5-11z" fill="${s.liquid}" stroke="#fff" stroke-width="1"/>
+    <ellipse class="ripple" cx="60" cy="${y0.toFixed(1)}" rx="9" ry="2.2" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:.62s"/>
+    <ellipse class="ripple" cx="60" cy="${y0.toFixed(1)}" rx="9" ry="2.2" fill="none" stroke="#fff" stroke-width="1.2" style="animation-delay:.9s"/>`;
+  svg.appendChild(g);
+  setTimeout(() => { const d = g.querySelector('.drop'); if (d) d.style.opacity = '0'; const l = svg.querySelector('.liq'); if (l) l.style.transform = `translateY(${y1.toFixed(1)}px)`; }, 700);
+  setTimeout(() => g.remove(), 2400);
+}
+
+/* ---- 화면 ---- */
+var PA = { tab: 'pray', timer: null, elapsed: 0, last: 0, counted: false, shown: 0, solo: null, period: '7', newStar: {}, newGold: {}, sel: null, lights: [] };
+function pEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function prayOpen() { return !$('prayApp').classList.contains('hidden'); }
+function openPrayApp(tab) {
+  closeAll(); $('prayApp').classList.remove('hidden');
+  PRAYS.digest(PRAY_ME, Date.now());
+  showPrayTab(tab || 'pray');
+}
+function closePrayApp() {
+  leavePrayTab(); $('prayApp').classList.add('hidden'); $('cupOver').classList.add('hidden'); $('blessPanel').classList.add('hidden'); updatePrayDot();
+}
+function showPrayTab(t) {
+  if (PA.tab === 'pray' && t !== 'pray') leavePrayTab();
+  PA.tab = t;
+  document.querySelectorAll('#ptabs button').forEach(b => b.classList.toggle('on', b.dataset.pt === t));
+  for (const k of ['pray', 'relay', 'room']) $('pt-' + k).hidden = k !== t;
+  $('pbody').scrollTop = 0;
+  if (t === 'pray') enterPrayTab(); else if (t === 'relay') renderRelay(); else renderRoom();
+}
+function enterPrayTab() {
+  if (PA.timer) return;
+  PA.elapsed = 0; PA.last = Date.now(); PA.counted = false; PA.solo = null;
+  renderMiniCup(); $('pdropMsg').textContent = `오늘 ${todayDrops()} / ${DROPS_PER_DAY}방울`;
+  PRESENCE.join(setTogether);
+  PA.timer = setInterval(prayTick, 1000); prayTick();
+}
+function leavePrayTab() { clearInterval(PA.timer); PA.timer = null; PRESENCE.leave(); }
+function prayTick() {
+  const now = Date.now();
+  if (document.visibilityState === 'visible') PA.elapsed += now - PA.last;
+  PA.last = now;
+  const s = Math.floor(PA.elapsed / 1000); $('ptimer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  if (!PA.counted && PA.elapsed >= PRAY_MIN_MS) { PA.counted = true; giveDrop(now); }
+}
+function todayDrops() { const c = PRAYS.cup(PRAY_ME); return c.day === dayKey(Date.now()) ? c.today : 0; }
+function renderMiniCup() { const c = PRAYS.cup(PRAY_ME); $('pcupMini').innerHTML = cupSVG(seasonOf(Date.now()), c.drops / CUP_FULL); $('pcupProg').textContent = `${c.drops} / ${CUP_FULL}`; }
+function giveDrop(now) {
+  const before = PRAYS.cup(PRAY_ME).drops, r = PRAYS.addDrop(PRAY_ME, now), season = seasonOf(now);
+  if (!r.ok) { $('pdropMsg').textContent = '오늘은 세 방울을 다 채웠어요. 내일 또 채워져요'; return r; }
+  const to = r.full ? CUP_FULL : r.c.drops;
+  animateDrop($('pcupMini'), before / CUP_FULL, to / CUP_FULL, season);
+  $('pcupProg').textContent = `${to} / ${CUP_FULL}`;
+  $('pdropMsg').textContent = r.full ? '잔이 가득 찼어요!' : `기도 한 방울이 채워졌어요 · 오늘 ${r.c.today} / ${DROPS_PER_DAY}방울`;
+  if (r.full) setTimeout(() => showOverflow(r.full), 1500);
+  return r;
+}
+// 사람 수만큼 작은 빛, 숫자는 부드럽게
+function setTogether(n) {
+  const msg = $('ptogMsg'), solo = n <= 1;
+  if (PA.solo !== solo) {
+    const first = PA.solo === null; PA.solo = solo;
+    const paint = () => {
+      msg.textContent = '';
+      if (solo) msg.append('지금 이 시간, 당신의 기도가', document.createElement('br'), '첫 불빛이 됩니다');
+      else { const b = pEl('b', '', String(n)); b.id = 'ptogN'; msg.append('지금 ', b, '명이 함께 기도하고 있어요'); }
+      msg.classList.remove('fade'); PA.shown = n;
+    };
+    if (first) paint(); else { msg.classList.add('fade'); setTimeout(paint, 450); }
+  } else if (!solo && n !== PA.shown) {
+    const from = PA.shown, t0 = performance.now(); PA.shown = n;
+    const step = t => { const k = Math.min(1, (t - t0) / 700), b = $('ptogN'); if (b) b.textContent = String(Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  // 빛: 첫 빛(나)은 조금 크게, 많아도 40개까지
+  const want = Math.min(n, 40), box = $('ptogL');
+  PA.lights = PA.lights.filter(w => w.isConnected && !w.classList.contains('gone'));
+  while (PA.lights.length < want) {
+    const i = PA.lights.length, w = pEl('span', 'ltw' + (i === 0 ? ' me' : '')), l = pEl('span', 'lt');
+    const r1 = Math.sin(i * 12.9898 + 1) * 43758.5453, r2 = Math.sin(i * 78.233 + 2) * 12543.1234;
+    w.style.left = (6 + (r1 - Math.floor(r1)) * 88) + '%'; w.style.top = (8 + (r2 - Math.floor(r2)) * 34) + '%';
+    l.style.animationDelay = -((i * 0.73) % 3.4) + 's'; w.style.opacity = '0';
+    w.append(l); box.append(w); PA.lights.push(w); requestAnimationFrame(() => requestAnimationFrame(() => { w.style.opacity = ''; }));
+  }
+  while (PA.lights.length > want) { const w = PA.lights.pop(); w.classList.add('gone'); setTimeout(() => w.remove(), 1300); }
+}
+function periodText(r, now) {
+  if (PRAYS.hidden(r)) return '신고가 모여 숨겨졌어요';
+  const n = PRAY_PERIODS[r.period];
+  if (!n) return '계속 기도';
+  if (PRAYS.expired(r, now)) return `${n}일 기도 · 기간 끝남`;
+  return `${n}일 기도 · D-${Math.max(1, Math.ceil((r.created + n * PDAY - now) / PDAY))}`;
+}
+function cardEl(r, where) {
+  const now = Date.now(), mine = r.owner === PRAY_ME, people = PRAYS.people(r);
+  const off = where === 'room' && (PRAYS.expired(r, now) || PRAYS.hidden(r));
+  const c = pEl('div', 'pcard' + (r.answered ? ' gold' : '') + (off ? ' off' : ''));
+  const top = pEl('div', 'top');
+  top.append(pEl('span', '', mine ? (r.anon ? '내 기도 제목 · 익명' : `내 기도 제목 · ${r.name || '이름 공개'}`) : (r.anon ? '익명' : (r.name || '성도'))), pEl('span', '', periodText(r, now)));
+  c.append(top);
+  if (r.answered) c.append(pEl('span', 'badge', '🙌 응답됐어요'));
+  c.append(pEl('h3', '', r.title), pEl('p', '', r.body));
+  // 별: 함께 기도할 때마다 하나씩. 축복의 금빛 별은 올린 사람만 봄
+  const st = pEl('div', 'stars'), n = r.prayers.length, shown = Math.min(n, 30);
+  for (let i = 0; i < shown; i++) st.append(pEl('i', PA.newStar[r.id] && i === shown - 1 ? 'new' : '', '★'));
+  if (n > 30) st.append(pEl('span', 'more', `+${n - 30}`));
+  if (mine) r.blessings.forEach((b, i) => { const g = pEl('span', 'gs' + (PA.newGold[r.id] && i === r.blessings.length - 1 ? ' new' : ''), '★'); g.title = '축복의 별'; st.append(g); });
+  if (st.children.length) c.append(st);
+  const words = r.prayers.filter(p => p.msg).slice(-2).reverse().map(p => '“' + p.msg + '”');
+  if (mine) r.blessings.filter(b => b.msg).slice(-2).reverse().forEach(b => words.unshift('✨ “' + b.msg + '”'));
+  if (words.length) { const box = pEl('div', 'cheers'); words.slice(0, 3).forEach(w => box.append(pEl('div', '', w))); c.append(box); }
+  const acts = pEl('div', 'pacts');
+  if (mine) {
+    acts.append(pEl('span', 'pmine', people ? `${people}명이 당신을 위해 기도했어요` : '함께 기도할 사람을 기다리고 있어요'));
+    if (!r.answered) {
+      const b = pEl('button', 'pbtn ghost2', '응답됐어요');
+      b.onclick = () => { if (!confirm('이 기도 제목이 응답되었나요?\n함께 기도한 분들에게 알려 드려요.')) return; PRAYS.answer(PRAY_ME, r.id, Date.now()); rerenderPray(); toast('응답을 함께 기뻐해요 🙌'); };
+      acts.append(b);
+    }
+  } else {
+    const done = PRAYS.prayedToday(r, PRAY_ME, now);
+    const b = pEl('button', 'pbtn pray', r.answered ? `🙌 ${people}명이 함께 기도했어요` : done ? `✓ 오늘 함께 기도했어요 · ${people}명` : `🙏 함께 기도했어요 · ${people}명`);
+    b.disabled = done || !!r.answered;
+    b.onclick = () => openCheer(c, r);
+    const rep = pEl('button', 'rep', r.reports.includes(PRAY_ME) ? '신고함' : '신고'); rep.disabled = r.reports.includes(PRAY_ME);
+    rep.onclick = () => { if (!confirm('이 글을 부적절한 글로 신고할까요?\n신고가 3건 이상 모이면 자동으로 숨겨져요.')) return; PRAYS.report(PRAY_ME, r.id); rerenderPray(); toast('신고했어요'); };
+    acts.append(b, rep);
+  }
+  c.append(acts);
+  return c;
+}
+function openCheer(card, r) {
+  if (card.querySelector('.cheerbox')) return;
+  const box = pEl('div', 'cheerbox'), inp = pEl('input'); inp.type = 'text'; inp.maxLength = 50; inp.placeholder = '응원 한마디 (선택 · 50자)';
+  const row = pEl('div', 'row2'), no = pEl('button', 'pbtn ghost2', '취소'), ok = pEl('button', 'pbtn', '🙏 함께 기도하기');
+  no.style.flex = '1'; ok.style.flex = '2';
+  no.onclick = () => box.remove();
+  ok.onclick = () => { if (PRAYS.pray(PRAY_ME, r.id, inp.value, Date.now())) { PA.newStar[r.id] = 1; rerenderPray(); PA.newStar = {}; toast('함께 기도했어요 🙏'); } };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) ok.onclick(); });
+  row.append(no, ok); box.append(inp, row); card.append(box); inp.focus();
+}
+function rerenderPray() { if (PA.tab === 'relay') renderRelay(); else if (PA.tab === 'room') renderRoom(); updatePrayDot(); }
+function renderRelay() {
+  const list = PRAYS.list(Date.now()), box = $('plist'); box.textContent = '';
+  if (!list.length) box.append(pEl('div', 'pempty', '아직 올라온 기도 제목이 없어요.\n첫 기도 제목을 올려 함께 기도해 보세요.'));
+  list.forEach(r => box.append(cardEl(r, 'list')));
+}
+function renderRoom() {
+  const now = Date.now(), c = PRAYS.cup(PRAY_ME), season = seasonOf(now);
+  $('rcup').innerHTML = cupSVG(season, c.drops / CUP_FULL);
+  $('rcupProg').textContent = `${c.drops} / ${CUP_FULL}`;
+  $('rcupSub').textContent = `${CUP_STYLE[season].name} 잔 · 오늘 ${todayDrops()} / ${DROPS_PER_DAY}방울`;
+  $('rstars').textContent = c.stars; $('rgot').textContent = c.got; $('rbless').disabled = c.stars < 1;
+  const sh = $('rshelf'); sh.textContent = '';
+  if (!c.shelf.length) sh.append(pEl('div', 'empty', '잔을 가득 채우면 여기에 진열돼요'));
+  c.shelf.slice().reverse().forEach(e => {
+    const it = pEl('div', 'sc'), w = pEl('div', 'cupwrap'); w.innerHTML = cupSVG(e.season, 1);
+    const [y, m, d] = e.date.split('-').map(Number);
+    it.append(w, pEl('b', '', `${y}. ${m}. ${d}.`), pEl('div', '', CUP_STYLE[e.season].name)); sh.append(it);
+  });
+  const nb = $('rnotes'); nb.textContent = '';
+  const notes = PRAYS.notes(PRAY_ME).slice(0, 10);
+  if (!notes.length) nb.append(pEl('div', 'pempty', '아직 알림이 없어요'));
+  notes.forEach(n => { const d = new Date(n.at), it = pEl('div', 'pnote' + (n.read ? '' : ' new'), n.text); it.append(pEl('small', '', `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)); nb.append(it); });
+  PRAYS.markRead(PRAY_ME);
+  const mb = $('rmine'); mb.textContent = '';
+  const mine = PRAYS.mine(PRAY_ME);
+  if (!mine.length) mb.append(pEl('div', 'pempty', '아직 올린 기도 제목이 없어요'));
+  mine.forEach(r => mb.append(cardEl(r, 'room')));
+  updatePrayDot();
+}
+function showOverflow(entry) {
+  const o = $('cupOver'); $('ocup').innerHTML = cupSVG(entry.season, 1, true);
+  o.classList.remove('hidden');
+  o.querySelectorAll('.overse,.oref,.ostar,.oguide,.row2').forEach(e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });
+}
+function closeOverflow() { $('cupOver').classList.add('hidden'); renderMiniCup(); if (PA.tab === 'room') renderRoom(); }
+function openBless() {
+  const now = Date.now(), { rec, rest } = PRAYS.blessTargets(PRAY_ME, now), box = $('bList');
+  PA.sel = null; $('bMsg').value = ''; $('bMsgRow').hidden = true; box.textContent = '';
+  $('bStars').textContent = PRAYS.cup(PRAY_ME).stars;
+  const item = r => {
+    const b = pEl('button', 'bitem'), p = PRAYS.people(r); b.append(pEl('b', '', r.title), pEl('small', '', p ? `함께 기도한 사람 ${p}명` : '아직 함께 기도한 사람이 없어요'));
+    b.onclick = () => { box.querySelectorAll('.bitem').forEach(x => x.classList.toggle('on', x === b)); PA.sel = r.id; $('bMsgRow').hidden = false; };
+    return b;
+  };
+  if (!rec.length && !rest.length) box.append(pEl('div', 'pempty', '지금은 축복을 보낼 수 있는 기도 제목이 없어요.\n축복의 별은 보관해 둘게요.'));
+  if (rec.length) { box.append(pEl('div', 'psec', '아직 함께 기도한 사람이 적은 제목')); rec.forEach(r => box.append(item(r))); }
+  if (rest.length) { box.append(pEl('div', 'psec', '다른 기도 제목')); rest.forEach(r => box.append(item(r))); }
+  $('blessPanel').classList.remove('hidden');
+}
+function sendBless() {
+  if (!PA.sel) return;
+  if (!PRAYS.bless(PRAY_ME, PA.sel, $('bMsg').value, Date.now())) { toast('보내지 못했어요. 다시 골라 주세요'); return; }
+  $('blessPanel').classList.add('hidden'); toast('축복의 별을 보냈어요 ✨'); rerenderPray();
+}
+function updatePrayDot() { $('btnPrayApp').classList.toggle('dot', PRAYS.unread(PRAY_ME) > 0); }
+function submitPrayForm(e) {
+  e.preventDefault();
+  const anon = $('pfAnon').checked, r = PRAYS.post(PRAY_ME, { title: $('pfTitle').value, body: $('pfBody').value, anon, name: $('pfName').value, period: PA.period }, Date.now());
+  if (!r) { toast('제목과 내용을 적어 주세요'); return; }
+  $('pform').reset(); $('pform').hidden = true; $('pNew').hidden = false; $('pfNameRow').hidden = true; setPeriod('7'); countPF();
+  renderRelay(); toast('기도 제목을 올렸어요. 함께 기도할게요 🙏');
+}
+function setPeriod(v) { PA.period = v; document.querySelectorAll('#pfPeriod button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function countPF() { $('pfTitleN').textContent = `${$('pfTitle').value.length} / 30`; $('pfBodyN').textContent = `${$('pfBody').value.length} / 300`; }
+$('btnPrayApp').onclick = () => openPrayApp('pray');
+$('pClose').onclick = closePrayApp;
+document.querySelectorAll('#ptabs button').forEach(b => b.onclick = () => showPrayTab(b.dataset.pt));
+$('pGoRelay').onclick = () => showPrayTab('relay');
+$('pNew').onclick = () => { $('pform').hidden = false; $('pNew').hidden = true; $('pfTitle').focus(); };
+$('pfCancel').onclick = () => { $('pform').hidden = true; $('pNew').hidden = false; };
+$('pform').addEventListener('submit', submitPrayForm);
+$('pfTitle').oninput = $('pfBody').oninput = countPF;
+$('pfAnon').onchange = () => { $('pfNameRow').hidden = $('pfAnon').checked; };
+document.querySelectorAll('#pfPeriod button').forEach(b => b.onclick = () => setPeriod(b.dataset.v));
+$('rbless').onclick = openBless;
+$('oBless').onclick = () => { closeOverflow(); openBless(); };
+$('oLater').onclick = () => { closeOverflow(); toast('축복의 별을 보관해 둘게요. 나의 기도실에서 언제든 보낼 수 있어요'); };
+$('bClose').onclick = () => $('blessPanel').classList.add('hidden');
+$('bSend').onclick = sendBless;
+$('prayApp').addEventListener('click', e => { if (e.target.id === 'prayApp') closePrayApp(); });
+updatePrayDot();
 var recNear = () => inToddler() ? 'bp' : nearRope() ? 'rope' : nearDart() ? 'dart' : nearFT() ? 'ft' : null;
 $('btnRec').onclick = () => { const g = recNear(); if (g) openRecords(g); };
 
@@ -4668,6 +5269,46 @@ if (location.hash.includes('selftest')) {
     if (savedG === null) localStorage.removeItem(GAMES_KEY); else localStorage.setItem(GAMES_KEY, savedG);
     check('10층 ③ 다트: 좌우·위아래 멈춰 던지기, 불스아이 50·트리플 20 60·더블 20 40·밖 0·오른쪽 6, 세 개 합계, 끝나면 점수 창이 크게 뜸',
       sc.join() === '50,60,40,0,6' && one && three && total === 110 && endOk, [sc, one, three, total, endOk]); }
+  // 기도: 중보기도 릴레이 · 기도의 잔 · 축복 보내기 (시험용 저장소로 여러 사람을 흉내 냄)
+  { let mem = null; const P = makePrayStore(() => mem, s => { mem = JSON.parse(JSON.stringify(s)); }), T0 = new Date(2026, 11, 9, 10).getTime(), D = PDAY;
+    const r = P.post('a', { title: '가'.repeat(40), body: '내용', anon: true, period: '7' }, T0);
+    const t1 = r.title.length === 30 && P.post('a', { title: '', body: 'x', period: '7' }, T0) === null;
+    const own = P.pray('a', r.id, '', T0);
+    const b1 = P.pray('b', r.id, '힘내세요', T0 + 1000), b2 = P.pray('b', r.id, '', T0 + 2000), b3 = P.pray('b', r.id, '', T0 + D), c1 = P.pray('c', r.id, '', T0 + 3000);
+    const once = !own && b1 && !b2 && b3 && c1 && r.prayers.length === 3 && P.people(r) === 2 && r.prayers[0].msg === '힘내세요';
+    const g1 = P.digest('a', T0 + D + 5000), g2 = P.digest('a', T0 + D + 9000);
+    const dg = g1 === 2 && g2 === 0 && P.notes('a').filter(n => n.kind === 'digest').length === 1 && /2명이 당신을 위해 기도했어요/.test(P.notes('a')[0].text);
+    P.answer('a', r.id, T0 + D + 10000);
+    const ans = !!r.answered && P.notes('b').some(n => /함께 기도한 제목이 응답되었어요/.test(n.text)) && P.notes('c').length === 1 && !P.pray('d', r.id, '', T0 + D + 11000);
+    const r2 = P.post('a', { title: '신고 시험', body: 'x', anon: false, name: '나', period: 'forever' }, T0);
+    P.report('b', r2.id); P.report('c', r2.id); const vis2 = P.list(T0).includes(r2);
+    P.report('b', r2.id); P.report('a', r2.id); const still = P.list(T0).includes(r2);
+    P.report('d', r2.id);
+    const rep = vis2 && still && !P.list(T0).includes(r2) && P.mine('a').includes(r2);
+    const exp = !P.list(T0 + 7 * D).includes(r) && P.list(T0 + 6 * D).includes(r) && P.mine('a').includes(r);
+    let res, limit = false, fullAt = -1;
+    for (let k = 0; k < 4; k++) { res = P.addDrop('e', T0 + k * 1000); if (k === 3) limit = !res.ok && P.cup('e').drops === 3; }
+    for (let day = 1; fullAt < 0 && day < 20; day++) for (let k = 0; k < 3; k++) { res = P.addDrop('e', T0 + day * D + k * 1000); if (res.full) fullAt = day; }
+    const ce = P.cup('e'), cupOk = limit && fullAt === 9 && ce.drops === 0 && ce.stars === 1 && ce.shelf.length === 1 && ce.shelf[0].season === 'advent' && ce.shelf[0].date === dayKey(T0 + 9 * D);
+    const r3 = P.post('b', { title: '축복 시험', body: 'x', anon: true, period: '30' }, T0), r4 = P.post('c', { title: '추천 시험', body: 'x', anon: true, period: '30' }, T0 + 1);
+    P.pray('d', r3.id, '', T0 + 5);
+    const tg = P.blessTargets('e', T0 + 10), recOk = tg.rec[0] === r4 && tg.rec[1] === r3 && !tg.rec.includes(r) && tg.rest.includes(r);
+    const r5 = P.post('e', { title: '내 글', body: 'x', anon: true, period: '7' }, T0 + 20), tg2 = P.blessTargets('e', T0 + 30);
+    const selfNo = !P.bless('e', r5.id, '', T0 + 30) && !tg2.rec.includes(r5) && !tg2.rest.includes(r5);
+    const sent = P.bless('e', r4.id, '평안을 빌어요', T0 + 40), noMore = !P.bless('e', r3.id, '', T0 + 50);
+    const blessOk = selfNo && sent && noMore && P.cup('e').stars === 0 && r4.blessings.length === 1 && !('by' in r4.blessings[0]) && P.cup('c').got === 1 && /넘치는 기도가 당신에게 흘러왔어요/.test(P.notes('c')[0].text);
+    const ss = [[2026, 11, 9], [2026, 11, 25], [2027, 0, 5], [2027, 1, 20], [2027, 2, 29], [2026, 10, 15], [2026, 6, 1], [2027, 0, 10]].map(([y, m, d]) => seasonOf(new Date(y, m, d).getTime()));
+    const seasonOk = ss.join() === 'advent,advent,advent,lent,easter,thanks,normal,normal';
+    const tn = Date.now(), pres = presenceCount({ x: tn - 10000, y: tn - 59000, z: tn - 61000 }, tn) === 2;
+    check('기도 릴레이: 하루 한 번 함께 기도·응원, 하루 한 번 모은 알림, 응답 알림, 신고 3건이면 숨김, 기간 끝나면 목록에서 내려가고 나의 기도실엔 남음',
+      t1 && once && dg && ans && rep && exp, [t1, once, dg, ans, rep, exp]);
+    check('기도의 잔: 하루 세 방울, 서른 방울이면 넘쳐서 선반(절기 잔) + 축복의 별, 축복은 내 글엔 못 보내고 익명, 추천은 함께 기도한 사람이 적은 순, 접속은 60초',
+      cupOk && recOk && blessOk && seasonOk && pres, [cupOk, recOk, blessOk, ss, pres]); }
+  { openPrayApp('pray'); const open1 = prayOpen() && PRESENCE.on && $('ptogMsg').textContent.length > 5 && $('ptogL').children.length >= 1;
+    showPrayTab('relay'); const rel = !$('pt-relay').hidden && !PRESENCE.on;
+    showPrayTab('room'); const room = !$('pt-room').hidden && !!$('rcup').querySelector('svg') && /\d+ \/ 30/.test($('rcupProg').textContent);
+    closePrayApp();
+    check('기도 화면: 함께 기도 문구와 빛, 기도하기·중보기도 릴레이·나의 기도실 탭, 닫으면 접속 해제', open1 && rel && room && !prayOpen() && !PRESENCE.on, [open1, rel, room]); }
   scene.updateMatrixWorld(true);   // 첫 화면을 그리기 전이라 위치 정보를 먼저 갱신
   setPlayer(1, 10, 8.5, 0, 0); updateCamera(0.016);
   check('3인칭 카메라가 로비 유리벽을 뚫지 않음', camera.position.z < 9.95, +camera.position.z.toFixed(2));
