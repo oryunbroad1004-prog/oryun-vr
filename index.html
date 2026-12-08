@@ -2039,7 +2039,10 @@ function buildElevators() {
    z 방향: 뒤쪽 방들(문만) | 복도 -12~-9 | 앞쪽 방들 -9~7.2 | 창가 복도 7.2~10.  엘리베이터 홀은 x -28.6~-18
    ========================================================= */
 const UP = { hall: -18, c0: -12, c1: -9, win: 7.2 };
-const STUDIO8 = { x0: -25.4, x1: -20.6, z0: -0.8, z1: 4.8 };   // 8층 REMNANT STUDIO 부스: 엘리베이터 문 맞은편 약 3m
+const STUDIO8 = { x0: -25.4, x1: -20.6, z0: -0.8, z1: 4.8 };
+// 9층 유리 부스 2개: 엘리베이터 홀을 사이에 두고 마주 봄 (face = 유리 앞면 방향)
+const BOOTHS9 = [{ x0: -28.6, x1: -24.2, z0: -10.5, z1: -4.6, face: 'pz', words: 'GOD IS LOVE', door: -25.4 },
+  { x0: -26.2, x1: -21.0, z0: 6.0, z1: 9.9, face: 'nz', words: 'THE TRUTH WILL SET YOU FREE', door: -22.2 }];   // 8층 REMNANT STUDIO 부스: 엘리베이터 문 맞은편 약 3m
 // 5층 토들러랜드(아이 놀이방): 복도 북쪽 벽 문으로 들어감. 안에서 풍선 터뜨리기 미니게임
 const TODDLER = { x0: -9.5, x1: -1.8, z0: -20.5, z1: UP.c0, door: [-6.3, -4.7] };
 const UPPER = {
@@ -2062,8 +2065,9 @@ const UPPER = {
     rooms: [{ x0: -18, x1: 0, name: 'DNA실', toWindow: true, closed: [] }, { x0: 0, x1: 11, name: '교구간사실 1', toWindow: true, closed: ['교구간사실 1'] },
       { x0: 11, x1: 22, name: '청년국', toWindow: true, closed: ['청년국'] }, { x0: 22, x1: 30, name: '램넌트 청년국', toWindow: true, closed: [] },
       { x0: 30, x1: 36, name: '헬스장', toWindow: true, doors: { n: [33] } }] },
-  9: { name: '담임목사 집무실 · 교역자실', sub: '교구 안내', corridor: '복도',
-    rooms: [{ x0: -18, x1: 14, name: '목양실', closed: [] }, { x0: 14, x1: 36, name: '교역자실', closed: ['교역자실 2', '교역자실 3'] }] },
+  9: { name: '담임목사 집무실 · 교역자실', sub: '목양국 · 회의실 · 교구목사실 · 상담실', corridor: '복도',
+    rooms: [{ x0: -18, x1: -4, name: '목양실', toWindow: true, closed: ['목양실'] }, { x0: -4, x1: 8, name: '교역자실 2', toWindow: true, closed: ['교역자실 2'] },
+      { x0: 8, x1: 20, name: '교역자실 3', toWindow: true, closed: ['교역자실 3'] }, { x0: 20, x1: 36, name: '상담실', toWindow: true, closed: ['상담실'] }] },
   10: { name: '체육관', sub: '자유투 챌린지', gym: true, zN: -40 },
 };
 const roomZ = r => [r.z0 ?? UP.c1, r.toWindow ? 10 : UP.win];
@@ -2725,12 +2729,26 @@ const FLOOR_BUILD = {
   // 9층: 나무 살 틀 + 별 무늬 유리 사무실 앞면, 담임목사 집무실, 엘리베이터 홀에 교구 안내판
   9(lv, y) {
     const top = upperTop(lv), zf = UP.c1 - 0.12, z = UP.c0 + 0.12;
-    texPlane(slatTex(), 0.6, 2, UP.hall, 14, y, top, zf, 'nz', { color: 0xf0d2a8 });
-    for (const [gx, words] of [[-10, 'GOD IS LOVE'], [5, 'THE TRUTH WILL SET YOU FREE']]) {
-      texPlane(frostTex(), 1.4, 1.4, gx - 3.2, gx + 3.2, y + 0.3, y + 2.7, zf - 0.01, 'nz');
-      sign([words], 6.4, 0.5, gx, y + 3.15, zf - 0.02, 'nz', { bg: '#b07c4c', fg: '#ffffff', sizes: [200] });
+    // 계단 문을 나오면 바로 엘리베이터 홀을 사이에 두고 마주 보는 유리 부스 2개 (영상 14~20초):
+    // 천장까지 통유리, 위에 나무 루버 머리판과 흰 영문 글자, 기하학 무늬 반투명 유리문, 아래 0.9m 흰 판
+    const glassM = B(0xcfe3ea, { transparent: true, opacity: 0.45, depthWrite: false }), whiteM = L(0xf4f4f2), woodM = L(0xc08a57);
+    for (const Bt of BOOTHS9) {
+      const f = Bt.face, fz = f === 'pz' ? Bt.z1 + 0.01 : Bt.z0 - 0.01, w = Bt.x1 - Bt.x0, cx = (Bt.x0 + Bt.x1) / 2;
+      box(Bt.x0, Bt.x0 + 0.12, y, top, Bt.z0, Bt.z1, woodM); box(Bt.x1 - 0.12, Bt.x1, y, top, Bt.z0, Bt.z1, woodM);
+      box(Bt.x0, Bt.x1, y, top, f === 'pz' ? Bt.z0 : Bt.z1 - 0.12, f === 'pz' ? Bt.z0 + 0.12 : Bt.z1, L(0xf0ebe2));
+      box(Bt.x0, Bt.x1, y + 2.7, top, f === 'pz' ? Bt.z1 - 0.15 : Bt.z0, f === 'pz' ? Bt.z1 : Bt.z0 + 0.15, woodM);
+      texPlane(slatTex(), 0.6, 1.2, Bt.x0, Bt.x1, y + 2.7, top, fz, f);
+      sign([Bt.words], Math.min(w - 0.4, Bt.words.length * 0.16 + 0.6), 0.45, cx, y + 3.05, fz + (f === 'pz' ? 0.01 : -0.01), f, { bg: '#b07c4c', fg: '#ffffff', sizes: [200] });
+      plane(w - 0.24, 0.9, whiteM, cx, y + 0.45, fz, f);
+      plane(w - 0.24, 1.8, glassM, cx, y + 1.8, fz, f);
+      texPlane(frostTex(), 1.4, 1.4, Bt.door - 0.5, Bt.door + 0.5, y, y + 2.6, fz + (f === 'pz' ? 0.005 : -0.005), f);
+      box(Bt.x0, Bt.x1, y + 0.02, y + 0.03, Bt.z0, Bt.z1, L(0xe8e2d6));
+      solid(lv, Bt.x0, Bt.x1, Bt.z0, Bt.z1);
     }
-    plane(1.6, 2.4, B(0xe9eef0, { transparent: true, opacity: 0.9 }), -2.5, y + 1.2, zf - 0.01, 'nz');
+    plane(1.1, 1.4, B(0xffffff, { map: artTex(330) }), BOOTHS9[1].x1 + 0.9, y + 1.8, BOOTHS9[1].z0 - 0.02, 'nz');   // 꽃을 든 사람 그림
+    // 복도 남쪽(앞쪽) 방들: 목양실 · 교역자실 2 · 교역자실 3 · 상담실, 끝은 막힌 벽의 EPS실
+    plane(1.0, 2.3, L(0xf2f2f0), 35.95, y + 1.15, (UP.c0 + UP.c1) / 2, 'nx');
+    sign(['EPS실'], 1.0, 0.3, 35.94, y + 2.55, (UP.c0 + UP.c1) / 2, 'nx', { bg: '#efe9df', fg: '#3b3226', sizes: [220] });
     office(lv, -14, z, 'pz', ['담임목사 집무실', '주경훈 목사']); office(lv, -8, z, 'pz', ['교역자실 1']); office(lv, -2, z, 'pz', ['회의실']);
     panel(lv, 4, z, 2.8, 2.3, { tag: '9층 · 교구 안내', title: '교구란', body: PARISH_ABOUT, accent: COLOR.parish });
     for (const x of [10, 22, 34]) plant(lv, x, UP.c0 + 0.45);
@@ -2751,9 +2769,11 @@ const FLOOR_BUILD = {
       });
     }) }), UP.hall - 0.12, y + 0.7 + 1.2, z0 + bw / 2, 'nx');
     PARISHES.forEach(([n, , list], i) => infoRect(lv, UP.hall - 3, UP.hall, z0 + i * 3, z0 + (i + 1) * 3, { tag: '9층 · 교구 안내', title: n, body: `${list.map(s => s + '교구').join(' · ')}가 함께합니다.` }));
-    box(ELEV.x1 + 0.05, ELEV.x1 + 0.65, y, y + 0.45, -10.8, -8.6, L(0x6b3a22)); box(ELEV.x1 + 0.02, ELEV.x1 + 0.18, y, y + 1.0, -10.8, -8.6, L(0x5a2f1a));
-    solid(lv, ELEV.x1, ELEV.x1 + 0.65, -10.8, -8.6);
-    plane(1.8, 1.3, B(0xffffff, { map: artTex(205) }), ELEV.x1 + 0.04, y + 2.1, -9.7, 'px');
+    // 엘리베이터 홀: 조각 나무 벤치와 큰 그림, 분리수거함 (영상 22~24초)
+    box(-23.0, -20.6, y, y + 0.45, UP.c0 + 0.12, UP.c0 + 0.72, L(0x6b3a22)); box(-23.0, -20.6, y, y + 1.0, UP.c0 + 0.1, UP.c0 + 0.26, L(0x5a2f1a));
+    solid(lv, -23.0, -20.6, UP.c0 + 0.1, UP.c0 + 0.72);
+    plane(1.8, 1.3, B(0xffffff, { map: artTex(205) }), -21.8, y + 2.1, UP.c0 + 0.13, 'pz');
+    box(-19.9, -18.3, y, y + 0.9, UP.c0 + 0.12, UP.c0 + 0.65, L(0xc9cdd1)); solid(lv, -19.9, -18.3, UP.c0 + 0.12, UP.c0 + 0.65);
   },
   // 10층: 두 층 높이 체육관 (초록 아래 벽, 흡음판, 높은 띠창, 동쪽 무대), 북쪽 벽 농구 골대
   10(lv, y) {
@@ -5398,7 +5418,7 @@ if (location.hash.includes('selftest')) {
   {
     const up = [5, 6, 7, 8, 9, 10].map(lv => {
       setPlayer(lv, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0); const a = canStand(lv, player.x, player.z) && fy() === LEVEL_Y[lv] && !!floorGroups[lv];
-      const b = lv <= 8 ? walk(lv, -25, 8.6, 1, 0, 700)[0] < UP.hall : walk(lv, -25, 8.6, 1, 0, 700)[0] > 30;   // 5·6층은 창가 복도 없음(앞쪽 방이 창까지), 나머지 층은 아직 창가 복도
+      const b = lv <= 9 ? walk(lv, -25, 8.6, 1, 0, 700)[0] < UP.hall : walk(lv, -25, 8.6, 1, 0, 700)[0] > 30;   // 5·6층은 창가 복도 없음(앞쪽 방이 창까지), 나머지 층은 아직 창가 복도
       const c = lv === 10 || (lv === 7 ? walk(7, -22, -13.5, 1, 0, 700)[0] > 30 : walk(lv, -24, -10.5, 1, 0, 700)[0] > (lv === 5 ? 34 : 4));   // 엘리베이터 홀 → 복도 (5층은 끝 방화문까지)
       return [a, b, c];
     });
@@ -5435,6 +5455,8 @@ if (location.hash.includes('selftest')) {
     check('7층: 홀에서 벧엘홀 양문으로 들어가 앉으면 말씀 카드, 사물함 복도 → 유리문 → 동쪽 창가 복도', inCh[0][0] > -14 && inCh[1] === '7층 · 벧엘홀' && chOk && pw[1] > 5 && pwN === '7층 · 창가 복도' && lockN === '7층 · 사물함 복도' && seats[7].length > 600, [inCh, chOk, pw, pwN, lockN, seats[7].length]);
     const cafe = seats[6][seats[6].length - 1]; setPlayer(6, cafe.x, cafe.z - 0.3, 0, 0); nearSeat = findNearSeat(); toggleSit(); const sat6 = player.seat === cafe; standUp();
     check('6층 카페 의자에 앉기', sat6 && seats[6].length > 60, [sat6, seats[6].length]);
+    { const bn = walk(9, -25.5, 2.5, 0, -1, 120), bs = walk(9, -23, -2, 0, 1, 120);
+      check('9층: 계단 나오면 엘리베이터 홀을 사이에 두고 마주 보는 유리 부스 2개 (GOD IS LOVE · THE TRUTH WILL SET YOU FREE)', near(bn[1], BOOTHS9[0].z1 + 0.3) && near(bs[1], BOOTHS9[1].z0 - 0.3) && BOOTHS9[1].z0 - BOOTHS9[0].z1 < 12, [bn, bs]); }
     setPlayer(5, -5, 0, 0, 0); const n5 = placeName(); setPlayer(9, -20, -1, 0, 0); infoCur = null; updateInfo(); const p9 = [placeName(), $('info').classList.contains('show') && /대교구/.test($('infoTitle').textContent)];
     setPlayer(10, 5, -20, 0, 0); const n10 = placeName();
     check('5층 에덴홀 · 9층 엘리베이터 홀 교구 안내판 · 10층 체육관', n5 === '5층 · 에덴홀' && p9[0] === '9층 · 엘리베이터 홀 · 교구 안내' && p9[1] && n10 === '10층 · 체육관', [n5, p9, n10]);
