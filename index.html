@@ -107,23 +107,48 @@
   body.ftplay #actions, body.ftplay #info{display:none}
 
   /* 내 생각 말풍선: 캐릭터 머리 위를 따라다님 */
-  #think{position:fixed;z-index:3;left:0;top:0;pointer-events:none;display:none;padding-bottom:30px;will-change:transform}
+  #think{position:fixed;z-index:3;left:0;top:0;pointer-events:none;display:none;will-change:transform;--bc:#fff;--dx:0px}
   #think.show{display:block}
-  #think .b{background:#fff;color:var(--navy);border-radius:22px;padding:10px 16px;font-size:15px;font-weight:700;
-    line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:center;word-break:keep-all;overflow-wrap:anywhere;
+  #think .w{position:relative;padding-bottom:14px;animation:thinkFloat 3.2s ease-in-out infinite}
+  #think .b{background:var(--bc);color:var(--navy);border-radius:20px;padding:8px 15px 9px;font-size:15px;font-weight:700;
+    line-height:1.4;box-shadow:0 5px 16px rgba(0,0,0,.25);text-align:center;word-break:keep-all;overflow-wrap:anywhere;
     width:max-content;max-width:min(240px,64vw);transform-origin:50% 100%}
   #think .b.pop{animation:thinkPop .45s cubic-bezier(.3,1.6,.5,1)}
-  #think i{position:absolute;left:50%;background:#fff;border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.2)}
-  #think i.d1{width:14px;height:14px;margin-left:-3px;bottom:12px}
-  #think i.d2{width:8px;height:8px;margin-left:-10px;bottom:0}
+  #think .nm{display:block;font-size:11px;font-weight:800;color:var(--gold);line-height:1.2;margin-bottom:2px}
+  #think .nm:empty{display:none}
+  #think i{position:absolute;left:calc(50% + var(--dx));background:var(--bc);border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  #think i.d1{width:10px;height:10px;margin-left:-3px;bottom:5px}
+  #think i.d2{width:6px;height:6px;margin-left:-8px;bottom:-1px}
+  #think i.tail{display:none}
+  #think[data-shape=say] i.d1,#think[data-shape=say] i.d2,#think[data-shape=shout] i.d1,#think[data-shape=shout] i.d2{display:none}
+  #think[data-shape=say] i.tail,#think[data-shape=shout] i.tail{display:block;width:12px;height:12px;border-radius:2px;margin-left:-6px;
+    bottom:9px;transform:rotate(45deg);box-shadow:3px 3px 5px rgba(0,0,0,.12)}
+  #think[data-shape=shout] .b{border-radius:10px;font-size:16.5px;font-weight:900;box-shadow:0 0 0 3px var(--navy),0 5px 16px rgba(0,0,0,.25)}
+  #think[data-shape=shout] i.tail{box-shadow:none;border:3px solid var(--navy);border-left-color:transparent;border-top-color:transparent;bottom:6px}
+  #think[data-shape=shout] .w{animation:thinkShake .5s ease-in-out infinite alternate}
   @keyframes thinkPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes thinkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes thinkShake{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+  #thinkBar .inrow{position:relative}
+  #thinkCount{position:absolute;right:12px;top:14px;font-size:12px;color:var(--muted);pointer-events:none}
+  #thinkBar .quick{display:flex;gap:6px;overflow-x:auto;margin-bottom:9px;padding:2px;scrollbar-width:none}
+  #thinkBar .quick::-webkit-scrollbar{display:none}
+  #thinkBar .quick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--navy)}
+  #thinkBar .opts2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  #thinkBar .seg{display:flex;background:#ece7dd;border-radius:999px;padding:3px}
+  #thinkBar .seg button{border:0;background:transparent;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;color:var(--muted)}
+  #thinkBar .seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  #thinkBar .tsw{display:flex;gap:7px;padding-right:2px}
+  #thinkBar .seg,#thinkBar .tsw{flex:none}
+  #thinkBar .tsw button{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid rgba(0,0,0,.18);padding:0}
+  #thinkBar .tsw button.on{outline:2px solid var(--navy);outline-offset:2px}
   #thinkBar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
     width:min(440px,calc(100vw - 24px));background:rgba(248,245,239,.97);border-radius:16px;padding:12px 14px;
     box-shadow:0 10px 30px rgba(0,0,0,.3)}
   #thinkBar[hidden]{display:none}
   #thinkBar .lab{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:8px}
   #thinkBar .lab small{color:var(--muted);font-weight:500}
-  #thinkBar input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;background:#fff;margin-bottom:8px}
+  #thinkBar input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:12px 64px 12px 14px;font:inherit;font-size:16px;background:#fff;margin-bottom:8px}
   #thinkBar .row2 button{padding:10px}
   body.thinking #actions, body.thinking #info{display:none}
 
@@ -230,10 +255,12 @@
   <div id="ftMsg">바늘이 초록 칸에 오면 슛!</div>
   <div class="row2"><button id="ftQuit" class="ghost">그만하기</button><button id="ftShoot" class="primary" style="flex:2;width:auto">슛!</button></div>
 </div>
-<div id="think" aria-live="polite"><div class="b" id="thinkText"></div><i class="d1"></i><i class="d2"></i></div>
+<div id="think" data-shape="think"><div class="w"><div class="b"><span class="nm" id="thinkNm"></span><span id="thinkText"></span></div><i class="d1"></i><i class="d2"></i><i class="tail"></i></div></div>
 <div id="thinkBar" hidden>
-  <div class="lab">내 생각 말풍선 <small>· 캐릭터 머리 위에 떠요. 개인 정보는 적지 말아 주세요.</small></div>
-  <input id="thinkIn" maxlength="40" autocomplete="off" placeholder="예: 오늘도 감사한 하루!" aria-label="말풍선에 띄울 생각">
+  <div class="lab">내 생각 말풍선 <small>· 적는 대로 머리 위에 미리 보여요. 개인 정보는 적지 말아 주세요.</small></div>
+  <div class="inrow"><input id="thinkIn" maxlength="40" autocomplete="off" placeholder="예: 오늘도 감사한 하루!" aria-label="말풍선에 띄울 생각"><span id="thinkCount">0 / 40</span></div>
+  <div class="quick" id="thinkQuick" role="group" aria-label="빠른 문구"></div>
+  <div class="opts2"><div class="seg" id="thinkShapes" role="group" aria-label="말풍선 모양"></div><div class="tsw" id="thinkColors" role="group" aria-label="말풍선 색"></div></div>
   <div class="row2">
     <button class="ghost" id="thinkClose">닫기</button>
     <button class="ghost" id="thinkClear">지우기</button>
@@ -3183,42 +3210,100 @@ function closeDress() {
   $('dress').hidden = true; $('btnDress').textContent = '꾸미기'; applyViewOffset();
 }
 /* 내 생각 말풍선: 적은 글이 캐릭터 머리 위에 떠서 따라다님 (이 기기에 기억) */
-const THINK_KEY = 'oryun-think-v1';
-let thought = ''; try { thought = (localStorage.getItem(THINK_KEY) || '').slice(0, 40); } catch (e) { }
-const thinkEl = $('think'), thinkTx = $('thinkText'), thinkP = new THREE.Vector3();
-function setThought(t) {
-  thought = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  thinkTx.textContent = thought;
-  try { thought ? localStorage.setItem(THINK_KEY, thought) : localStorage.removeItem(THINK_KEY); } catch (e) { }
-  if (thought) { thinkTx.classList.remove('pop'); void thinkTx.offsetWidth; thinkTx.classList.add('pop'); setExpr('happy', 1.2); }
+// (closeAll이 이 아래보다 먼저 불려도 괜찮도록 상태는 var로 둠)
+var THINK_KEY = 'oryun-think-v2';
+var THINK_SHAPES = [['think', '생각'], ['say', '말하기'], ['shout', '외치기']];
+var THINK_COLORS = [['흰색', '#ffffff'], ['노랑', '#fff1b0'], ['분홍', '#ffd6e2'], ['하늘', '#d5ebff'], ['연두', '#d9f3cf']];
+var THINK_QUICK = ['아멘!', '할렐루야!', '감사해요', '기도 중이에요', '반가워요!', '같이 가요!', '은혜 받았어요', '잠깐 쉬는 중'];
+var cleanThought = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+var thought = '', thinkStyle = { s: 'think', c: '흰색' }, thinkDraft = null, thinkSize = null, thinkReady = false;
+try {
+  const raw = localStorage.getItem(THINK_KEY);
+  if (raw) {
+    const o = JSON.parse(raw); thought = cleanThought(o.t);
+    if (THINK_SHAPES.some(x => x[0] === o.s)) thinkStyle.s = o.s;
+    if (THINK_COLORS.some(x => x[0] === o.c)) thinkStyle.c = o.c;
+  } else thought = cleanThought(localStorage.getItem('oryun-think-v1'));   // 예전 방식으로 저장된 말풍선도 이어받음
+} catch (e) { }
+var thinkEl = $('think'), thinkTx = $('thinkText'), thinkP = new THREE.Vector3();
+function renderThink(pop) {
+  const d = thinkDraft || { t: thought, s: thinkStyle.s, c: thinkStyle.c };
+  thinkTx.textContent = d.t;
+  thinkEl.dataset.shape = d.s;
+  thinkEl.style.setProperty('--bc', (THINK_COLORS.find(x => x[0] === d.c) || THINK_COLORS[0])[1]);
+  const b = thinkEl.querySelector('.b');
+  if (pop) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  thinkSize = null;   // 글이 바뀌면 크기를 다시 잼
 }
-thinkTx.textContent = thought;
+function saveThink() {
+  try {
+    if (thought) localStorage.setItem(THINK_KEY, JSON.stringify({ t: thought, s: thinkStyle.s, c: thinkStyle.c }));
+    else localStorage.removeItem(THINK_KEY);
+    localStorage.removeItem('oryun-think-v1');
+  } catch (e) { }
+}
+function setThought(t, style) {
+  thought = cleanThought(t);
+  if (style) thinkStyle = { s: style.s, c: style.c };
+  thinkDraft = null; saveThink(); renderThink(!!thought);
+  if (thought) setExpr(thinkStyle.s === 'shout' ? 'wow' : 'happy', 1.2);
+}
+function thinkBarSync() {
+  $('thinkCount').textContent = `${$('thinkIn').value.length} / 40`;
+  const d = thinkDraft || thinkStyle;
+  for (const b of $('thinkShapes').children) b.classList.toggle('on', b.dataset.v === d.s);
+  for (const b of $('thinkColors').children) { b.classList.toggle('on', b.dataset.v === d.c); b.setAttribute('aria-pressed', b.dataset.v === d.c); }
+}
+{
+  const mk = (box, label, v, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.v = v; b.onclick = fn; $(box).appendChild(b); return b; };
+  for (const q of THINK_QUICK) mk('thinkQuick', q, q, () => { $('thinkIn').value = q; $('thinkIn').dispatchEvent(new Event('input')); $('thinkIn').focus(); });
+  for (const [v, label] of THINK_SHAPES) mk('thinkShapes', label, v, () => { if (!thinkDraft) return; thinkDraft.s = v; renderThink(true); thinkBarSync(); });
+  for (const [v, hex] of THINK_COLORS) { const b = mk('thinkColors', '', v, () => { if (!thinkDraft) return; thinkDraft.c = v; renderThink(false); thinkBarSync(); }); b.style.background = hex; b.setAttribute('aria-label', `말풍선 색: ${v}`); b.title = v; }
+}
+$('thinkIn').addEventListener('input', () => { if (!thinkDraft) return; thinkDraft.t = cleanThought($('thinkIn').value); renderThink(false); thinkBarSync(); });
 function openThink() {
   closeAll(); if (dressing) closeDress();
+  thinkDraft = { t: thought, s: thinkStyle.s, c: thinkStyle.c };
   $('thinkIn').value = thought; $('thinkBar').hidden = false; document.body.classList.add('thinking');
+  renderThink(false); thinkBarSync();
   setTimeout(() => { $('thinkIn').focus(); $('thinkIn').select(); }, 30);
 }
-function closeThink() { $('thinkBar').hidden = true; document.body.classList.remove('thinking'); $('thinkIn').blur(); }
+function closeThink() {   // 띄우지 않고 닫으면 원래 말풍선으로 돌아감
+  if (!thinkReady) return;
+  $('thinkBar').hidden = true; document.body.classList.remove('thinking'); $('thinkIn').blur();
+  if (thinkDraft) { thinkDraft = null; renderThink(false); }
+}
 $('btnThink').onclick = () => $('thinkBar').hidden ? openThink() : closeThink();
-$('thinkSend').onclick = () => { setThought($('thinkIn').value); closeThink(); };
+$('thinkSend').onclick = () => { const st = thinkDraft || thinkStyle; setThought($('thinkIn').value, st); closeThink(); };
 $('thinkClear').onclick = () => { setThought(''); closeThink(); };
 $('thinkClose').onclick = closeThink;
 $('thinkIn').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('thinkSend').onclick(); }
   else if (e.key === 'Escape') closeThink();
 });
-// 매 프레임: 머리 위 3D 위치를 화면 좌표로 바꿔 말풍선을 옮김
+addEventListener('resize', () => { thinkSize = null; });
+thinkReady = true; renderThink(false);
+// 매 프레임: 머리 꼭대기의 3D 위치를 화면 좌표로 바꿔 말풍선 꼬리가 머리에 바로 닿게 함.
+// 말풍선이 떠 있는 동안에는 머리와 말풍선 사이를 막던 이름표를 말풍선 안 맨 위로 옮김
 function updateThink() {
-  const show = !!thought && started && cam.mode === 3 && ch.g.visible;
+  const d = thinkDraft || { t: thought };
+  const nick = (look.nick || '').trim().slice(0, 10);
+  let show = !!d.t && started && cam.mode === 3 && ch.g.visible;
   if (show) {
-    thinkP.set(ch.g.position.x, ch.g.position.y + (ch.body.position.y + ch.topY + 0.62) * ch.g.scale.y, ch.g.position.z).project(camera);
-    const ok = thinkP.z < 1 && Math.abs(thinkP.x) < 1.2 && Math.abs(thinkP.y) < 1.2;
-    if (ok) {
-      const x = (thinkP.x + 1) / 2 * innerWidth, y = (1 - thinkP.y) / 2 * innerHeight;
-      thinkEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
-    }
-    thinkEl.classList.toggle('show', ok);
-  } else thinkEl.classList.remove('show');
+    thinkP.set(ch.g.position.x, ch.g.position.y + (ch.body.position.y + ch.topY + 0.04) * ch.g.scale.y, ch.g.position.z).project(camera);
+    show = thinkP.z < 1 && Math.abs(thinkP.x) < 1.3 && Math.abs(thinkP.y) < 1.3;
+  }
+  ch.tag.visible = !!nick && !show;
+  if (!show) { thinkEl.classList.remove('show'); return; }
+  const nm = $('thinkNm'); if (nm.textContent !== nick) { nm.textContent = nick; thinkSize = null; }
+  thinkEl.classList.add('show');
+  if (!thinkSize) thinkSize = [thinkEl.offsetWidth, thinkEl.offsetHeight];
+  const [w, h] = thinkSize, x = (thinkP.x + 1) / 2 * innerWidth, y = (1 - thinkP.y) / 2 * innerHeight;
+  // 화면 밖으로 나가지 않게 (위쪽 메뉴 아래까지만)
+  const L = Math.min(Math.max(x - w / 2, 8), innerWidth - 8 - w), T = Math.max(y - h, 56);
+  thinkEl.style.transform = `translate(${L.toFixed(1)}px,${T.toFixed(1)}px)`;
+  const dx = Math.max(-(w / 2 - 18), Math.min(w / 2 - 18, x - (L + w / 2)));   // 밀려나도 꼬리는 머리 쪽을 가리킴
+  thinkEl.style.setProperty('--dx', dx.toFixed(1) + 'px');
 }
 
 $('btnDress').onclick = () => dressing ? closeDress() : openDress();
@@ -3689,18 +3774,29 @@ if (location.hash.includes('selftest')) {
     $('deskBtns').children[5].click(); const faq = /02-485-4004/.test($('deskSay').textContent); closeAll();
     animateStaff(1); const wave = staff.armR.rotation.z > 1.5 && staff.F.eyeHappy.visible;
     check('사무국 직원: 가까이 가면 손 흔들고, 건의사항 받기·자주 묻는 질문 답하기', hello && formOpen && got && faq && wave, [hello, formOpen, got, faq, wave]); }
-  { const prev = thought, wasStarted = started; started = true;
-    setPlayer(1, 0, 20, 0, 0); ch.yaw = 0; animateCharacter(0.016, false, false);
-    openThink(); const barOpen = !$('thinkBar').hidden && document.body.classList.contains('thinking');
+  { const prevT = thought, prevS = { ...thinkStyle }, prevNick = look.nick, wasStarted = started; started = true;
+    look.nick = '시험'; setPlayer(1, 0, 20, 0, 0); ch.yaw = 0; animateCharacter(0.016, false, false);
+    openThink(); const barOpen = !$('thinkBar').hidden && document.body.classList.contains('thinking') && $('thinkQuick').children.length === 8;
+    $('thinkQuick').children[0].click(); const quick = $('thinkIn').value === '아멘!' && $('thinkText').textContent === '아멘!';   // 적는 대로 미리 보임
+    $('thinkShapes').children[1].click(); $('thinkColors').children[1].click();
+    const preview = thinkEl.dataset.shape === 'say' && thinkEl.style.getPropertyValue('--bc') === '#fff1b0';
+    $('thinkClose').click(); const reverted = $('thinkText').textContent === prevT && thinkEl.dataset.shape === prevS.s;   // 띄우지 않고 닫으면 그대로
+    openThink(); $('thinkShapes').children[2].click(); $('thinkColors').children[3].click();
     $('thinkIn').value = '  오늘도   감사한 하루!  '; $('thinkIn').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    const saved = thought === '오늘도 감사한 하루!' && localStorage.getItem(THINK_KEY) === thought && $('thinkText').textContent === thought && $('thinkBar').hidden;
+    const st = JSON.parse(localStorage.getItem(THINK_KEY) || '{}');
+    const saved = thought === '오늘도 감사한 하루!' && st.t === thought && st.s === 'shout' && st.c === '하늘' && $('thinkText').textContent === thought && $('thinkBar').hidden;
     updateCamera(1); camera.updateMatrixWorld(); updateThink();
-    const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(thinkEl.style.transform) || [0, -1, -1];
-    const above = thinkEl.classList.contains('show') && Math.abs(+m[1] - innerWidth / 2) < innerWidth * 0.2 && +m[2] > 0 && +m[2] < innerHeight * 0.5;
+    thinkP.set(ch.g.position.x, ch.g.position.y + (ch.body.position.y + ch.topY) * ch.g.scale.y, ch.g.position.z).project(camera);
+    const headY = (1 - thinkP.y) / 2 * innerHeight, r = thinkEl.getBoundingClientRect();
+    const gap = headY - r.bottom;   // 말풍선 꼬리 끝과 머리 꼭대기 사이 (픽셀)
+    const onHead = thinkEl.classList.contains('show') && Math.abs((r.left + r.right) / 2 - innerWidth / 2) < innerWidth * 0.2 && gap >= -2 && gap < 14;
+    const tagMoved = !ch.tag.visible && $('thinkNm').textContent === '시험';
     setView(1); updateThink(); const hid1 = !thinkEl.classList.contains('show'); setView(3);
-    $('thinkClear').click(); const cleared = thought === '' && localStorage.getItem(THINK_KEY) === null; updateThink(); const hid2 = !thinkEl.classList.contains('show');
-    if (prev) setThought(prev); started = wasStarted;
-    check('말풍선: 적은 생각이 머리 위에 뜨고, 1인칭·지우기에선 사라짐', barOpen && saved && above && hid1 && cleared && hid2, [barOpen, saved, above, m.slice(1, 3), hid1, cleared, hid2]); }
+    $('thinkClear').click(); const cleared = thought === '' && localStorage.getItem(THINK_KEY) === null; updateThink(); const hid2 = !thinkEl.classList.contains('show') && ch.tag.visible;
+    look.nick = prevNick; setThought(prevT, prevS); started = wasStarted; updateThink();
+    check('말풍선: 빠른 문구·모양·색 미리보기, 머리 바로 위에 붙고 이름표는 말풍선 안으로, 1인칭·지우기에선 사라짐',
+      barOpen && quick && preview && reverted && saved && onHead && tagMoved && hid1 && cleared && hid2,
+      [barOpen, quick, preview, reverted, saved, onHead, +gap.toFixed(1), tagMoved, hid1, cleared, hid2]); }
   p = walk(1, -20, -37, -1, 0);
   check('통로 끝에서 서쪽 출구까지', p[0] < -35.5, p);
   p = walk(1, 34, -5, 0, -1);
