@@ -96,6 +96,14 @@
     width:min(420px,calc(100vw - 24px));background:rgba(248,245,239,.96);border-radius:16px;padding:14px 16px;
     box-shadow:0 10px 30px rgba(0,0,0,.3)}
   #ft[hidden]{display:none}
+  .gamehud{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
+    width:min(420px,calc(100vw - 24px));background:rgba(248,245,239,.96);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .gamehud[hidden]{display:none}
+  .gamehud .ftTop{display:flex;justify-content:space-around;font-size:14px;color:var(--ink);margin-bottom:6px}
+  .gamehud .ftTop b{color:var(--navy);font-size:22px}
+  .ghint{text-align:center;font-weight:700;color:var(--gold);margin:4px 0 10px;font-size:15px}
+  #recList{margin:0 0 14px;padding-left:22px;font-size:14px;line-height:1.9;color:var(--ink)}
+  #recList li.new{font-weight:700;color:var(--navy)}
   #ft .ftTop{display:flex;justify-content:space-between;font-size:14px;color:var(--ink);margin-bottom:10px}
   #ft .ftTop b{color:var(--navy);font-size:20px}
   #ftMsg{text-align:center;font-weight:700;color:var(--gold);min-height:1.3em;margin:8px 0 10px;font-size:15px}
@@ -245,10 +253,32 @@
   <button id="btnSermon" class="act light">설교 영상 보기</button>
   <button id="btnLed" class="act light">전광판 만지기</button>
   <button id="btnFT" class="act">자유투 하기</button>
+  <button id="btnBP" class="act">풍선 터뜨리기</button>
+  <button id="btnRope" class="act">줄넘기 하기</button>
+  <button id="btnRec" class="act light">내 기록</button>
   <button id="btnDesk" class="act">직원에게 말 걸기</button>
   <button id="btnSit" class="act">앉기</button>
 </div>
 <div id="info"><div class="h" id="infoTag"></div><div class="t" id="infoTitle"></div><div class="v" id="infoBody"></div></div>
+<div id="bp" class="gamehud" hidden>
+  <div class="ftTop"><span>남은 시간 <b id="bpTime">40</b>초</span><span><b id="bpScore">0</b>개</span><span>최고 <b id="bpBest">0</b>개</span></div>
+  <div class="ghint">풍선에 캐릭터를 부딪히면 펑!</div>
+  <div class="row2"><button id="bpQuit" class="ghost">그만하기</button></div>
+</div>
+<div id="rope" class="gamehud" hidden>
+  <div class="ftTop"><span><b id="ropeN">0</b>번</span><span>최고 <b id="ropeBest">0</b>번</span></div>
+  <div class="ghint">줄이 발밑으로 올 때 점프! (Space)</div>
+  <div class="row2"><button id="ropeQuit" class="ghost">그만하기</button><button id="ropeJump" class="primary" style="flex:2;width:auto">점프!</button></div>
+</div>
+<div id="recCard" class="overlay hidden">
+  <div class="card">
+    <div class="sub">내 기록 · 이 기기에 저장돼요</div>
+    <h2 id="recTitle"></h2>
+    <p id="recBest" style="font-weight:700;color:var(--navy)"></p>
+    <ol id="recList"></ol>
+    <button class="primary" data-close="recCard">닫기</button>
+  </div>
+</div>
 <div id="ft" hidden>
   <div class="ftTop"><span>남은 시간 <b id="ftTime">30</b>초</span><span><b id="ftScore">0</b>골</span><span>최고 <b id="ftBest">0</b>골</span></div>
   <div class="gauge"><i class="zone rim"></i><i class="zone in"></i><i class="needle" id="ftNeedle"></i></div>
@@ -1771,9 +1801,11 @@ function buildElevators() {
    z 방향: 뒤쪽 방들(문만) | 복도 -12~-9 | 앞쪽 방들 -9~7.2 | 창가 복도 7.2~10.  엘리베이터 홀은 x -28.6~-18
    ========================================================= */
 const UP = { hall: -18, c0: -12, c1: -9, win: 7.2 };
+// 5층 토들러랜드(아이 놀이방): 복도 북쪽 벽 문으로 들어감. 안에서 풍선 터뜨리기 미니게임
+const TODDLER = { x0: -9.5, x1: -1.8, z0: -20.5, z1: UP.c0, door: [-6.3, -4.7] };
 const UPPER = {
   // 5층: 창가 복도 없음. 앞쪽 방은 모두 창까지 닿음 (에덴홀은 엘리베이터 홀 쪽 유리 양문으로 들어감)
-  5: { name: '부서실', sub: '에덴홀 · 제자훈련실', corridor: '부서실 복도',
+  5: { name: '부서실', sub: '에덴홀 · 토들러랜드 · 제자훈련실', corridor: '부서실 복도', backDoors: [TODDLER.door],
     rooms: [{ x0: -18, x1: 8, name: '에덴홀', toWindow: true, doors: { w: [1.5] } }, { x0: 8, x1: 15, name: '부서 사무실', toWindow: true, closed: ['부서 사무실'] },
       { x0: 15, x1: 22, name: '제자훈련실 1', toWindow: true, closed: ['제자훈련실 1'] }, { x0: 22, x1: 29, name: '제자훈련실 2', toWindow: true, closed: ['제자훈련실 2'] },
       { x0: 29, x1: 36, name: '제자훈련실 3', toWindow: true, closed: ['제자훈련실 3'] }] },
@@ -1970,7 +2002,7 @@ function upperShell(lv) {
     return;
   }
   region(lv, -36, 36, UP.c0, 10);
-  wallX(lv, ELEV.x1, 36, UP.c0, [], cream, top);                          // 복도 북쪽 벽 (뒤쪽 방들)
+  wallX(lv, ELEV.x1, 36, UP.c0, U.backDoors || [], cream, top);           // 복도 북쪽 벽 (뒤쪽 방들, 들어가는 방은 문이 뚫림)
   const G = (arr) => (arr || []).map(c => [c - 1, c + 1]);
   for (const r of U.rooms) {
     const [z0, z1] = roomZ(r), shut = !!r.closed;
@@ -2075,7 +2107,38 @@ const FLOOR_BUILD = {
     office(lv, -15.5, z, 'pz', ['브니엘홀']);
     plane(1.8, 2.4, B(0xd8e6ec, { transparent: true, opacity: 0.75 }), -10.5, y + 1.2, z + 0.01, 'pz');
     sign(['CHURCH'], 1.4, 0.3, -10.5, y + 1.6, z + 0.02, 'pz', { bg: '#ffffff', fg: '#17345c', sizes: [180] });
-    office(lv, -5.5, z, 'pz', ['토들러랜드']);
+    // 토들러랜드: 복도 왼쪽(북쪽) 문으로 들어가는 아이 놀이방. 알록달록 매트, 볼풀, 소프트 블록, 벽 그림. 안에서 '풍선 터뜨리기' 미니게임
+    {
+      const R = TODDLER, wallM = L(0xfdf3e1), topR = Math.min(top, y + 3.4);
+      wallZ(lv, R.z0, R.z1, R.x0, [], wallM, topR); wallZ(lv, R.z0, R.z1, R.x1, [], wallM, topR); wallX(lv, R.x0, R.x1, R.z0, [], wallM, topR);
+      box(R.x0 - 0.1, R.x1 + 0.1, topR, topR + 0.06, R.z0 - 0.1, R.z1, L(0xfdf8ee));
+      plane(R.x1 - R.x0, R.z1 - R.z0, glowL(0xfff8ea, 0.6), (R.x0 + R.x1) / 2, topR - 0.01, (R.z0 + R.z1) / 2, 'down');
+      const matTex = canvasTex(256, 256, (g, w, h) => {
+        const cs = ['#ff8a8a', '#ffd166', '#8bd3a6', '#7cc6fe', '#c3a6ff', '#ffb38a'];
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = cs[(i + j * 2) % cs.length]; g.fillRect(i * 64, j * 64, 64, 64); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.strokeRect(i * 64, j * 64, 64, 64); }
+      });
+      matTex.wrapS = matTex.wrapT = THREE.RepeatWrapping;
+      floorRect(matTex, 2.4, R.x0, R.x1, R.z0, R.z1, y + 0.03);
+      // 문 위 간판과 문틀
+      sign(['토들러랜드', '아이 놀이방'], 2.2, 0.6, (R.door[0] + R.door[1]) / 2, y + 3.0, UP.c0 + 0.13, 'pz', { bg: '#ff8a5b', fg: '#ffffff', sizes: [200, 110] });
+      // 볼풀 (북서쪽 구석)
+      box(R.x0 + 0.2, R.x0 + 2.6, y, y + 0.45, R.z0 + 0.2, R.z0 + 2.6, L(0x7cc6fe)); solid(lv, R.x0 + 0.2, R.x0 + 2.6, R.z0 + 0.2, R.z0 + 2.6);
+      const ballG = new THREE.SphereGeometry(0.11, 10, 8), ballM = [0xff6b6b, 0xffd166, 0x4ecdc4, 0x5b8def, 0xc77dff].map(c => L(c));
+      for (let i = 0; i < 70; i++) { const b = new THREE.Mesh(ballG, ballM[i % 5]); b.position.set(R.x0 + 0.35 + rnd() * 2.1, y + 0.4 + rnd() * 0.12, R.z0 + 0.35 + rnd() * 2.1); addTo(b); }
+      // 소프트 블록과 작은 미끄럼틀
+      [[R.x1 - 1.2, R.z0 + 0.8, 0xff8a8a], [R.x1 - 0.6, R.z0 + 0.8, 0xffd166], [R.x1 - 0.9, R.z0 + 0.8, 0x8bd3a6, 0.5]].forEach(([bx, bz, c, yy = 0]) => box(bx - 0.25, bx + 0.25, y + yy, y + yy + 0.5, bz - 0.25, bz + 0.25, L(c)));
+      solid(lv, R.x1 - 1.5, R.x1 - 0.3, R.z0 + 0.5, R.z0 + 1.1);
+      box(R.x1 - 0.9, R.x1 - 0.2, y, y + 0.9, R.z0 + 2.4, R.z0 + 3.0, L(0x5b8def)); solid(lv, R.x1 - 0.9, R.x1 - 0.2, R.z0 + 2.4, R.z0 + 4.6);
+      const slide = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 1.8), L(0xffd166)); slide.position.set(R.x1 - 0.55, y + 0.5, R.z0 + 3.8); slide.rotation.x = 0.5; addTo(slide);
+      // 벽 그림 (구름·무지개·해)
+      plane(5.0, 1.6, B(0xffffff, { map: canvasTex(640, 200, (g, w, h) => {
+        g.fillStyle = '#d9f0ff'; g.fillRect(0, 0, w, h);
+        ['#ff6b6b', '#ffb347', '#ffd166', '#6bd68a', '#5b8def', '#9b7bff'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 12; g.beginPath(); g.arc(320, 210, 170 - i * 13, Math.PI, 0); g.stroke(); });
+        g.fillStyle = '#ffe066'; g.beginPath(); g.arc(560, 55, 34, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ffffff'; for (const [cx, cy] of [[90, 60], [130, 50], [170, 62]]) { g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.fill(); }
+      }) }), (R.x0 + R.x1) / 2, y + 2.2, R.z0 + 0.12, 'pz');
+      region(lv, R.x0, R.x1, R.z0, R.z1 + 1.0);   // 복도 구역과 넉넉히 겹쳐야 문으로 드나듦
+    }
     DEPTS.forEach(([n, b], i) => {
       const x = -1.2 + i * 3.6, o = { tag: '5층 · 부서실', title: n, body: b, accent: COLOR.dept };
       office(lv, x, z, 'pz', [n]);
@@ -2280,6 +2343,10 @@ const FLOOR_BUILD = {
   // 10층: 두 층 높이 체육관 (초록 아래 벽, 흡음판, 높은 띠창, 동쪽 무대), 북쪽 벽 농구 골대
   10(lv, y) {
     const top = upperTop(lv), zN = UPPER[10].zN;
+    // 줄넘기 자리: 바닥 빨간 동그라미와 세운 안내판
+    { const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.1, 40), B(0xff4d6d)); ring.rotation.x = -Math.PI / 2; ring.position.set(ROPE.x, y + 0.05, ROPE.z); addTo(ring);
+      box(ROPE.x - 0.04, ROPE.x + 0.04, y, y + 1.6, ROPE.z - 1.8, ROPE.z - 1.72, L(0x888888));
+      sign(['줄넘기', '동그라미 안에 서서 시작'], 1.5, 0.6, ROPE.x, y + 1.9, ROPE.z - 1.7, 'pz', { bg: '#ff4d6d', fg: '#ffffff', sizes: [200, 90] }); }
     const gymWood = canvasTex(256, 256, (g, w, h) => {
       g.fillStyle = '#d9a86c'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(${150 + rnd() * 40},${95 + rnd() * 30},45,.25)`; g.fillRect(0, i * 32, w, 30); g.fillStyle = 'rgba(90,55,25,.35)'; g.fillRect(0, i * 32 + 30, w, 2); }
@@ -3165,7 +3232,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV') setView(cam.mode === 3 ? 1 : 3);
   if ((e.code === 'Enter' && e.target.tagName !== 'BUTTON') || e.code === 'KeyT') { e.preventDefault(); keys[e.code] = false; openThink(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!player.seat && ch.jumpY === 0 && ch.vy === 0) ch.vy = 4.2; }
-  if (e.code === 'Escape') { closeAll(); closeDress(); closeThink(); }
+  if (e.code === 'Escape') { closeAll(); closeDress(); closeThink(); stopBP(); stopRope(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -3273,7 +3340,7 @@ const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT;
 function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
-function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard'].forEach(id => $(id).classList.add('hidden')); closeThink(); }
+function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard'].forEach(id => $(id).classList.add('hidden')); closeThink(); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 
 function placeName() {
@@ -3281,6 +3348,8 @@ function placeName() {
   if (inWell(x, z)) return `계단실 · ${stopName(player.sf || stopOf(lv))}`;
   if (lv >= 5) {
     const U = UPPER[lv];
+    if (lv === 5 && inToddler()) return '5층 · 토들러랜드';
+    if (lv === 10 && (nearRope() || rope.on)) return '10층 · 체육관 · 줄넘기';
     if (U.gym) return x < UP.hall && z < UP.win ? '10층 · 엘리베이터 홀' : nearFT() || ft.on ? '10층 · 체육관 · 자유투 선' : '10층 · 체육관';
     for (const r of U.rooms) { const [z0, z1] = roomZ(r); if (x > r.x0 && x < r.x1 && z > z0 && z < z1) return `${lv}층 · ${r.name}`; }
     if (z > UP.win) return `${lv}층 · 창가 복도`;
@@ -3501,6 +3570,124 @@ function updateThink() {
   const dx = Math.max(-(w / 2 - 18), Math.min(w / 2 - 18, x - (L + w / 2)));   // 밀려나도 꼬리는 머리 쪽을 가리킴
   thinkEl.style.setProperty('--dx', dx.toFixed(1) + 'px');
 }
+
+/* ================= 미니게임 기록 (이 기기에 저장: 최고 기록 + 최근 10번) ================= */
+var GAMES_KEY = 'oryun-games-v1';
+var GAME_INFO = { bp: { name: '풍선 터뜨리기', unit: '개', where: '5층 토들러랜드' }, rope: { name: '줄넘기', unit: '번', where: '10층 체육관' }, ft: { name: '자유투 챌린지', unit: '골', where: '10층 체육관' } };
+function loadGames() { try { return JSON.parse(localStorage.getItem(GAMES_KEY)) || {}; } catch (e) { return {}; } }
+function saveRecord(game, score) {
+  const all = loadGames(), r = all[game] || { best: 0, log: [] };
+  const isBest = score > r.best; if (isBest) r.best = score;
+  r.log.unshift({ s: score, at: Date.now() }); r.log = r.log.slice(0, 10); all[game] = r;
+  try { localStorage.setItem(GAMES_KEY, JSON.stringify(all)); } catch (e) { }
+  return { best: r.best, isBest };
+}
+function openRecords(game) {
+  closeAll(); const g = GAME_INFO[game], r = loadGames()[game] || { best: 0, log: [] };
+  $('recTitle').textContent = `${g.name} 기록`;
+  $('recBest').textContent = r.log.length ? `최고 기록 ${r.best}${g.unit}` : '아직 기록이 없어요. 첫 기록을 남겨 보세요!';
+  const ul = $('recList'); ul.innerHTML = '';
+  r.log.forEach((e, i) => {
+    const d = new Date(e.at), li = document.createElement('li');
+    li.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}  ·  ${e.s}${g.unit}${e.s === r.best ? '  ★' : ''}`;
+    if (i === 0) li.className = 'new'; ul.appendChild(li);
+  });
+  $('recCard').classList.remove('hidden');
+}
+var recNear = () => inToddler() ? 'bp' : nearRope() ? 'rope' : nearFT() ? 'ft' : null;
+$('btnRec').onclick = () => { const g = recNear(); if (g) openRecords(g); };
+
+/* ================= 5층 토들러랜드: 풍선 터뜨리기 =================
+   둥실 떠 있는 풍선에 캐릭터가 닿으면 '펑'. 40초 동안 몇 개나 터뜨리는지 */
+var BP = { secs: 40, n: 7, reach: 0.75 };
+var bp = { on: false, t0: 0, score: 0, balls: [] };
+var inToddler = () => player.lv === 5 && player.x > TODDLER.x0 && player.x < TODDLER.x1 && player.z > TODDLER.z0 && player.z < TODDLER.z1;
+var bpGeo = new THREE.SphereGeometry(0.3, 18, 14), bpCols = [0xff5c7a, 0xffb020, 0x3cc48a, 0x4a90ff, 0xb46cff, 0xff7f3f];
+function bpSpawn(b) {
+  const R = TODDLER;
+  b.x = R.x0 + 0.8 + Math.random() * (R.x1 - R.x0 - 1.6); b.z = R.z0 + 3.0 + Math.random() * (R.z1 - R.z0 - 3.6);
+  b.h = 0.7 + Math.random() * 0.7; b.ph = Math.random() * 6; b.pop = 0; b.mesh.visible = true; b.mesh.scale.setScalar(1);
+  b.mesh.material.color.setHex(bpCols[Math.floor(Math.random() * bpCols.length)]); b.mesh.material.opacity = 1;
+}
+function startBP() {
+  if (bp.on) return;
+  closeAll(); standUp(true); dest = null;
+  if (!bp.balls.length) for (let i = 0; i < BP.n; i++) {
+    const mesh = new THREE.Mesh(bpGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true })); scene.add(mesh); bp.balls.push({ mesh });
+  }
+  bp.balls.forEach(bpSpawn);
+  Object.assign(bp, { on: true, t0: performance.now(), score: 0 });
+  $('bp').hidden = false; document.body.classList.add('ftplay'); bpUI();
+  toast('풍선에 캐릭터를 부딪혀서 터뜨려 보세요!', 2600);
+}
+function stopBP(silent) {
+  if (!bp.on) return;
+  bp.on = false; bp.balls.forEach(b => b.mesh.visible = false);
+  $('bp').hidden = true; document.body.classList.remove('ftplay');
+  if (!silent) { const r = saveRecord('bp', bp.score); toast(`끝! 풍선 ${bp.score}개 · ${r.isBest ? '새 최고 기록!' : `최고 기록 ${r.best}개`}`, 4200); }
+}
+function bpUI() {
+  const left = Math.max(0, BP.secs - (performance.now() - bp.t0) / 1000), best = (loadGames().bp || {}).best || 0;
+  $('bpTime').textContent = Math.ceil(left); $('bpScore').textContent = bp.score; $('bpBest').textContent = best;
+}
+function updateBP(dt, now = performance.now()) {
+  if (!bp.on) return;
+  if (!inToddler()) { stopBP(); return; }
+  const t = now / 1000, y = LEVEL_Y[5];
+  for (const b of bp.balls) {
+    if (b.pop > 0) { b.pop -= dt; b.mesh.scale.setScalar(1 + (0.25 - b.pop) * 4); b.mesh.material.opacity = Math.max(0, b.pop * 4); if (b.pop <= 0) bpSpawn(b); continue; }
+    b.mesh.position.set(b.x + Math.sin(t * 0.8 + b.ph) * 0.25, y + b.h + Math.sin(t * 1.6 + b.ph) * 0.15, b.z + Math.cos(t * 0.7 + b.ph) * 0.25);
+    if (Math.hypot(player.x - b.mesh.position.x, player.z - b.mesh.position.z) < BP.reach) { b.pop = 0.25; bp.score++; setExpr('happy', 0.8); }
+  }
+  bpUI();
+  if ((now - bp.t0) / 1000 >= BP.secs) stopBP();
+}
+$('btnBP').onclick = startBP;
+$('bpQuit').onclick = () => stopBP();
+
+/* ================= 10층 체육관: 줄넘기 =================
+   줄이 발밑을 지날 때 공중에 떠 있으면 1번. 다섯 번마다 줄이 빨라짐. 걸리면 끝 */
+var ROPE = { x: 12, z: -24, r: 1.05, h: 1.05, period0: 1.25, periodMin: 0.55 };
+var rope = { on: false, n: 0, ph: 0, period: ROPE.period0, mesh: null, inner: null };
+var nearRope = () => player.lv === 10 && !player.seat && Math.hypot(player.x - ROPE.x, player.z - ROPE.z) < 1.6;
+function startRope() {
+  if (rope.on) return;
+  closeAll(); ensureFloor(10); standUp(true); dest = null;
+  Object.assign(player, { x: ROPE.x, z: ROPE.z, yaw: 0, pitch: 0 }); ch.yaw = Math.PI; cam.elev = 0.15;   // 카메라 쪽을 보고 줄넘기
+  if (!rope.mesh) {   // 반원 줄: 양 끝이 캐릭터 양옆(손), 그 축을 중심으로 빙글
+    rope.mesh = new THREE.Group(); scene.add(rope.mesh);   // 줄 양 끝은 화면 왼쪽·오른쪽(캐릭터 양손)
+    rope.inner = new THREE.Mesh(new THREE.TorusGeometry(ROPE.r, 0.025, 6, 40, Math.PI), new THREE.MeshLambertMaterial({ color: 0xff4d6d })); rope.mesh.add(rope.inner);
+  }
+  Object.assign(rope, { on: true, n: 0, ph: 0.55, period: ROPE.period0, warm: 1 }); rope.mesh.visible = true;   // 줄이 막 발밑을 지난 데서 시작, 첫 바퀴는 연습
+  $('rope').hidden = false; document.body.classList.add('ftplay'); ropeUI();
+  toast('줄이 발밑으로 올 때 점프! (Space · 점프 버튼)', 2800);
+}
+function stopRope(silent) {
+  if (!rope.on) return;
+  rope.on = false; rope.mesh.visible = false;
+  $('rope').hidden = true; document.body.classList.remove('ftplay');
+  if (!silent) { const r = saveRecord('rope', rope.n); toast(`끝! 줄넘기 ${rope.n}번 · ${r.isBest ? '새 최고 기록!' : `최고 기록 ${r.best}번`}`, 4200); }
+}
+function ropeUI() { $('ropeN').textContent = rope.n; $('ropeBest').textContent = (loadGames().rope || {}).best || 0; }
+function ropeJump() { if (rope.on && ch.jumpY === 0 && ch.vy === 0) ch.vy = 4.2; }
+// 줄 위치: ph 0 = 머리 위, 0.5 = 발밑
+function updateRope(dt) {
+  if (!rope.on) return;
+  if (player.lv !== 10 || Math.hypot(player.x - ROPE.x, player.z - ROPE.z) > 1.4) { stopRope(); return; }
+  const prev = rope.ph; rope.ph = (rope.ph + dt / rope.period) % 1;
+  const a = rope.ph * Math.PI * 2, y = LEVEL_Y[10] + ROPE.h;
+  // 반원 줄을 캐릭터 둘레로 돌림 (몸 옆 좌우를 지나는 축)
+  rope.mesh.position.set(player.x, y, player.z); rope.inner.rotation.x = a;
+  const crossed = prev < 0.5 && rope.ph >= 0.5;
+  if (crossed) {
+    if (ch.jumpY > 0.08) { rope.n++; rope.warm = 0; setExpr('happy', 0.5); if (rope.n % 5 === 0) rope.period = Math.max(ROPE.periodMin, rope.period * 0.88); ropeUI(); }
+    else if (rope.warm > 0) { rope.warm--; toast('이번엔 줄이 발밑에 올 때 점프!', 1600); }
+    else { setExpr('wow', 1.2); stopRope(); }
+  }
+}
+$('btnRope').onclick = startRope;
+$('ropeJump').onclick = ropeJump;
+$('ropeQuit').onclick = () => stopRope();
 
 $('btnDress').onclick = () => dressing ? closeDress() : openDress();
 $('dressDone').onclick = closeDress;
@@ -3770,7 +3957,7 @@ function stopFT(silent) {
   ft.on = false; ft.anim = null; if (ft.ball) ft.ball.visible = false;
   document.body.classList.remove('ftplay'); $('ft').hidden = true;
   if (ft.score > ft.best) { ft.best = ft.score; try { localStorage.setItem(FT_KEY, ft.best); } catch (e) { } }
-  if (!silent) toast(`끝! ${ft.score}골 넣었어요 · 최고 기록 ${ft.best}골`, 4200);
+  if (!silent) { saveRecord('ft', ft.score); toast(`끝! ${ft.score}골 넣었어요 · 최고 기록 ${ft.best}골`, 4200); }
 }
 // p: 바늘 자리(0~1). 가운데 초록 칸이면 골, 그 옆 노란 칸이면 림에 맞고 튕김
 function ftShoot(p = ft.p) {
@@ -3888,6 +4075,9 @@ function loop() {
       elevBtn.classList.toggle('show', nearElev);
       $('btnPray').classList.toggle('show', nearPrayDesk());
       $('btnFT').classList.toggle('show', nearFT() && !ft.on);
+      $('btnBP').classList.toggle('show', inToddler() && !bp.on);
+      $('btnRope').classList.toggle('show', nearRope() && !rope.on);
+      $('btnRec').classList.toggle('show', !!recNear() && !bp.on && !rope.on && !ft.on);
       $('btnDesk').classList.toggle('show', nearDesk());
       updateInfo();
       placeEl.textContent = placeName();
@@ -3897,7 +4087,7 @@ function loop() {
     }
   }
   else animateCharacter(dt, false, false);
-  updateFT(dt);
+  updateFT(dt); updateBP(dt); updateRope(dt);
   if (player.lv === 1) animateStaff(performance.now() / 1000);
   updateFloorVis();
   updateCamera(dt);
@@ -3938,6 +4128,7 @@ const SPOTS = {
   f7: [7, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], chapel: [7, 3, -10.5, -Math.PI / 2, 0.15], chapelin: [7, 10, -1, -Math.PI / 2, 0.2],
   f8: [8, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dna: [8, -9, -10.8, Math.PI, 0.1], studio: [8, 13, -10.8, Math.PI, 0.1], daniel: [8, 5, -10.2, 0, 0.1], remnant: [8, 22, -10.2, 0, 0.1],
   f9: [9, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], parish: [9, -23, -1, -Math.PI / 2, 0.15], office9: [9, -3, -10.8, Math.PI, 0.1],
+  toddler: [5, -5.5, -13.5, 0, 0.2], rope: [10, ROPE.x, ROPE.z + 1.2, 0, 0.15],
   f10: [10, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], gym: [10, 5, -20, 0, 0.3], stage: [10, 18, -14, -Math.PI / 2, 0.25], ft: [10, FT.x, FT.z, 0, 0.12],
 };
 const m = location.hash.match(/spot=(\w+)/), atM = location.hash.match(/at=([-\d.,]+)/);
@@ -4153,6 +4344,17 @@ if (location.hash.includes('selftest')) {
     check('10층 자유투: 초록 칸은 골, 노란 칸은 림, 밖은 짧거나 김, 30초 지나면 끝', canFT && r1 === 'in' && busy === null && r2 === 'short' && r3 === 'rim' && r4 === 'long' && sc === 1 && ended, [canFT, r1, busy, r2, r3, r4, sc, ended]);
     ft.best = bestBefore; if (savedBest === null) localStorage.removeItem(FT_KEY); else localStorage.setItem(FT_KEY, savedBest);
   }
+  // 5층 토들러랜드 + 풍선 터뜨리기, 10층 줄넘기, 미니게임 기록
+  { const savedG = localStorage.getItem(GAMES_KEY); ensureFloor(5);
+    walk(5, (TODDLER.door[0] + TODDLER.door[1]) / 2, -10.5, 0, -1, 120); const inT = inToddler() && placeName() === '5층 · 토들러랜드';
+    startBP(); const b0 = bp.balls[0]; b0.pop = 0; b0.x = player.x; b0.z = player.z; b0.ph = 0; updateBP(0.016, bp.t0 + 1000); const popped = bp.on && bp.score >= 1;
+    stopBP(true);
+    ensureFloor(10); setPlayer(10, ROPE.x, ROPE.z, 0, 0); startRope(); rope.ph = 0.49; ch.jumpY = 0.3; updateRope(0.05); const jumped = rope.n === 1 && rope.on;
+    rope.ph = 0.49; ch.jumpY = 0; updateRope(0.05); const caught = !rope.on; ch.jumpY = 0; ch.vy = 0;
+    saveRecord('bp', 7); saveRecord('bp', 3); openRecords('bp'); const recOk = loadGames().bp.best >= 7 && $('recList').children.length >= 2 && /풍선/.test($('recTitle').textContent); closeAll();
+    if (savedG === null) localStorage.removeItem(GAMES_KEY); else localStorage.setItem(GAMES_KEY, savedG);
+    check('5층 토들러랜드에 들어가 풍선 터뜨리기, 10층 줄넘기(발밑에 줄이 올 때 공중이면 1번, 아니면 끝), 기록이 남음',
+      inT && popped && jumped && caught && recOk, [inT, popped, jumped, caught, recOk]); }
   scene.updateMatrixWorld(true);   // 첫 화면을 그리기 전이라 위치 정보를 먼저 갱신
   setPlayer(1, 10, 8.5, 0, 0); updateCamera(0.016);
   check('3인칭 카메라가 로비 유리벽을 뚫지 않음', camera.position.z < 9.95, +camera.position.z.toFixed(2));
