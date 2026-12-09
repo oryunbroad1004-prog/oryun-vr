@@ -1,5 +1,9 @@
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0d1118">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오륜 비전센터">
 <title>오륜교회 비전센터</title>
 <style>
   /* 한 가지 모습으로 고정한 3D 화면 (밝은 카드 + 남색 버튼) */
@@ -25,8 +29,13 @@
   .chip{position:fixed;z-index:5;display:flex;align-items:center;gap:8px;
     background:rgba(248,245,239,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     border:1px solid rgba(0,0,0,.06);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
-  #place{top:calc(12px + env(safe-area-inset-top));left:12px;padding:8px 14px 8px 10px;font-size:14px;font-weight:600}
-  #together{top:calc(56px + env(safe-area-inset-top));left:12px;padding:6px 12px;font-size:13px;font-weight:700;color:#17345c;display:none}
+  /* 왼쪽 위: 지금 있는 곳 · 함께 N명 · 음악 (서로 겹치지 않게 한 줄로 이어 붙고, 넘치면 다음 줄) */
+  #lstack{position:fixed;z-index:5;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+    max-width:min(560px,calc(100vw - 24px));pointer-events:none}
+  #lstack>*{pointer-events:auto}
+  #lstack .chip{position:static}
+  #place{padding:8px 14px 8px 10px;font-size:14px;font-weight:600}
+  #together{padding:6px 12px;font-size:13px;font-weight:700;color:#17345c;display:none}
   #together.show{display:flex;cursor:pointer}
   .tgrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
   .tgrow b{color:var(--navy)} .tgrow small{color:var(--muted);display:block;font-size:12.5px;margin-top:2px}
@@ -55,7 +64,7 @@
     background:rgba(10,14,22,.55);padding:20px}
   .overlay.hidden{display:none}
   .card{background:var(--paper);border-radius:18px;max-width:440px;width:100%;padding:26px 24px 22px;
-    box-shadow:0 20px 60px rgba(0,0,0,.4);max-height:calc(100vh - 40px);overflow:auto}
+    box-shadow:0 20px 60px rgba(0,0,0,.4);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain}
   .card h1{font-size:24px;margin:0 0 4px;color:var(--navy);letter-spacing:-.02em}
   .card h2{font-size:18px;margin:0 0 14px;color:var(--navy)}
   .card .sub{color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.08em;margin-bottom:14px}
@@ -236,9 +245,9 @@
   #hint{position:fixed;z-index:4;left:16px;bottom:calc(24px + env(safe-area-inset-bottom));color:rgba(255,255,255,.85);
     font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
   #loading{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0d1118;color:#cfd6e2;font-size:15px}
-  #music{top:calc(58px + env(safe-area-inset-top));left:12px;padding:5px 6px 5px 12px;font-size:13px;font-weight:600;max-width:calc(100vw - 24px)}
+  #music{padding:5px 6px 5px 12px;font-size:13px;font-weight:600;max-width:calc(100vw - 24px)}
   #music[hidden]{display:none}
-  #music .note{color:var(--gold);font-size:15px}
+  #music .note{color:var(--gold);font-size:15px;margin:0;line-height:1}
   #music #musicTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   #music button{border:0;background:rgba(23,52,92,.08);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--navy);flex:none}
   .act.live{background:#c62828;color:#fff;animation:pulse 1.8s ease-in-out infinite}
@@ -289,14 +298,38 @@
       padding-left:max(16px, env(safe-area-inset-left));padding-right:max(16px, env(safe-area-inset-right));
       padding-bottom:calc(18px + env(safe-area-inset-bottom))}
   }
-  @media (max-width:520px){
-    #place{font-size:13px;top:calc(58px + env(safe-area-inset-top))}
-    #music{top:calc(100px + env(safe-area-inset-top))}
-    #toast{top:calc(142px + env(safe-area-inset-top))}
-    #tools{left:10px;right:10px;justify-content:space-between;gap:0;overflow-x:auto;scrollbar-width:none}
-    #tools button{padding:7px 5px;font-size:12.5px;white-space:nowrap;flex:none}
-    .act{padding:11px 16px;font-size:14px}
+  /* ===== 폰 · 좁은 화면 =====
+     위쪽 버튼 줄이 화면 폭을 다 쓰고, 그 아래(--tb: 버튼 줄 아래 끝, 스크립트가 잼)에 장소·함께 N명이 옴 */
+  @media (max-width:860px){
+    #tools{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));justify-content:center;flex-wrap:wrap}
+    #lstack{top:calc(var(--tb,56px) + 8px)}
+    #toast{top:calc(var(--tb,56px) + 52px)}
+    #emoteBar{top:calc(var(--tb,56px) + 8px)}
   }
+  @media (max-width:600px){
+    #tools{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;border-radius:18px;padding:4px}
+    #tools button{padding:8px 2px;min-height:40px;font-size:14px;white-space:nowrap;border-radius:12px}
+    #tools button:active{background:rgba(23,52,92,.12)}
+    #place{font-size:13px;padding:7px 12px 7px 9px}
+    .act{padding:13px 18px;font-size:15px}
+    #actions{flex-wrap:wrap;justify-content:center;width:calc(100vw - 24px)}
+    #dmList{max-height:96px}
+    #meetCard{bottom:calc(84px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  }
+  /* 폰: 글 칸을 누를 때 화면이 확대되지 않게 16px, 키보드가 올라오면 아래 칸들도 키보드 위로 */
+  body.touch input,body.touch textarea{font-size:16px!important}
+  #chatBar{bottom:calc(14px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  #thinkBar{bottom:calc(18px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  /* 폰 · 하트 서바이벌 중: 아래 창을 오른쪽 아래 작은 창으로 (왼쪽 엄지는 움직이기, 오른쪽 엄지로 하트 던지기) */
+  body.touch.edenplay #edenHud{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;width:min(230px,62vw);padding:10px 12px 12px}
+  body.touch.edenplay #edenHud .ftTop{font-size:12px;margin-bottom:2px;justify-content:space-between}
+  body.touch.edenplay #edenHud .ftTop b{font-size:17px}
+  body.touch.edenplay #edenHud .ghint{font-size:12.5px;margin:2px 0 8px;line-height:1.4}
+  body.touch.edenplay #edenHud .ghost{flex:none;padding:10px 8px;font-size:13px}
+  body.touch.edenplay #edenReady{min-height:58px;font-size:16px;padding:8px 6px;white-space:nowrap}
+  body.ftplay #hint{display:none}
+  /* 조이스틱을 끝까지 밀면 뛰기 */
+  #joy.run{border-color:#ffd98a;background:rgba(255,217,138,.25)}
   /* ===== 기도 (함께 기도 · 중보기도 릴레이 · 나의 기도실) ===== */
   #btnPrayApp{position:relative}
   #btnPrayApp.dot::after{content:'';position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:#e0446a}
@@ -442,11 +475,13 @@
 <div id="app"></div>
 <div id="loading">공간을 준비하고 있어요…</div>
 
+<div id="lstack">
 <div id="place" class="chip"><span class="dot"></span><span id="placeText">오륜교회 앞 · 강동대로</span></div>
 <div id="together" class="chip"></div>
 <div id="music" class="chip" hidden>
   <span class="note" aria-hidden="true">♪</span><span id="musicTitle">찬송가</span>
   <button id="btnMute">소리 끄기</button>
+</div>
 </div>
 <div id="tools" class="chip">
   <button id="btnPrayApp">기도</button>
@@ -694,7 +729,7 @@
       <span class="only-mouse"><b>W A S D · 방향키</b><span>캐릭터 움직이기 (← → 는 카메라 돌리기)</span></span>
       <span class="only-mouse"><b>마우스 끌기</b><span>카메라 돌리기</span></span>
       <span class="only-mouse"><b>Shift · Space</b><span>뛰기 · 점프</span></span>
-      <span class="only-touch"><b>왼쪽 화면</b><span>손가락으로 밀어서 움직이기</span></span>
+      <span class="only-touch"><b>왼쪽 화면</b><span>손가락으로 밀어서 움직이기 (끝까지 밀면 뛰기)</span></span>
       <span class="only-touch"><b>오른쪽 화면</b><span>끌어서 카메라 돌리기</span></span>
       <b>바닥 누르기</b><span>그 자리로 걸어가기 (의자를 누르면 가서 앉아요)</span>
       <b>층 이동</b><span>원하는 층으로 바로 가기</span>
@@ -725,7 +760,7 @@
       <span class="only-mouse"><b>Space</b><span>점프</span></span>
       <span class="only-mouse"><b>E</b><span>앉기 · 일어나기</span></span>
       <span class="only-mouse"><b>V</b><span>캐릭터 시점 ↔ 1인칭 시점</span></span>
-      <span class="only-touch"><b>왼쪽 화면</b><span>손가락으로 밀어서 움직이기</span></span>
+      <span class="only-touch"><b>왼쪽 화면</b><span>손가락으로 밀어서 움직이기 (끝까지 밀면 뛰기)</span></span>
       <span class="only-touch"><b>오른쪽 화면</b><span>끌어서 카메라 돌리기</span></span>
       <b>바닥 누르기</b><span>그 자리로 걸어가기 (의자를 누르면 가서 앉아요)</span>
       <b>앉기</b><span>좌석 가까이 가면 버튼이 나와요</span>
@@ -4091,9 +4126,11 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   if (e.pointerId === joy.id) {
-    let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = Math.hypot(dx, dy), m = 50;
-    if (d > m) { dx *= m / d; dy *= m / d; }
-    joy.x = dx / m; joy.y = -dy / m; joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+    // 46px까지 밀면 다 걷는 속도, 56px 넘게 끝까지 밀면 뛰기 (폰에는 Shift가 없어서)
+    const dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy) || 1, m = 46;
+    const w = Math.min(d, m) / d, v = Math.min(d, 58) / d;
+    joy.x = dx * w / m; joy.y = -dy * w / m; joyKnob.style.transform = `translate(${dx * v}px,${dy * v}px)`;
+    const run = d > 56; if (run !== joy.run) { joy.run = run; joyEl.classList.toggle('run', run); }
   } else if (e.pointerId === lookId) {
     const k = e.pointerType === 'touch' ? 0.006 : 0.004;
     player.yaw -= (e.clientX - lastX) * k;
@@ -4103,7 +4140,7 @@ cv.addEventListener('pointermove', e => {
   }
 });
 const endPointer = e => {
-  if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joyEl.style.display = 'none'; }
+  if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joy.run = false; joyEl.classList.remove('run'); joyEl.style.display = 'none'; }
   if (e.pointerId === lookId) lookId = null;
 };
 cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
@@ -6092,7 +6129,7 @@ function updateEden(dt, now = performance.now()) {
   } else if (eden.phase === 'play') {
     const out = !eden.frozen && eden.outside > 0;
     phase = '💗 하트 서바이벌'; cnt = `남은 사람 ${alive}명`; btn = '💗 하트 던지기';
-    msg = eden.frozen ? '얼음! 끝날 때까지 구경해요' : out ? `⚠ 안전 구역 밖! ${Math.max(0, 4 - eden.outside).toFixed(1)}초 안에 들어가요` : (now - eden.startT) / 1000 < EDEN.zoneStart ? '하트를 던져 맞히면 얼음! (F키 · 버튼) · 나무 뒤에 숨어요' : '안전 구역이 줄어들어요 · 분홍 벽 안으로!';
+    msg = eden.frozen ? '얼음! 끝날 때까지 구경해요' : out ? `⚠ 안전 구역 밖! ${Math.max(0, 4 - eden.outside).toFixed(1)}초 안에 들어가요` : (now - eden.startT) / 1000 < EDEN.zoneStart ? (isTouch ? '💗 버튼으로 던져 맞히면 얼음! 나무 뒤에 숨어요' : '하트를 던져 맞히면 얼음! (F키 · 버튼) · 나무 뒤에 숨어요') : '안전 구역이 줄어들어요 · 분홍 벽 안으로!';
     if ((now - eden.startT) / 1000 < 1.5) bigT = '시작!';
   } else if (eden.phase === 'end') {
     phase = '하트 서바이벌 끝'; cnt = ''; msg = '잠시 뒤 대기실로 돌아가요'; btn = '끝';
@@ -6101,11 +6138,12 @@ function updateEden(dt, now = performance.now()) {
   $('edenPhase').textContent = phase; $('edenCount').textContent = cnt; $('edenMsg').textContent = msg;
   const rb = $('edenReady'); rb.textContent = btn; rb.disabled = eden.phase === 'count' || eden.phase === 'end' || (eden.phase === 'play' && (eden.frozen || !eden.roster.includes(edenMe())));
   $('edenPractice').hidden = eden.phase !== 'lobby';
+  document.body.classList.toggle('edenplay', eden.phase === 'play' || eden.phase === 'count');
   big.hidden = !bigT; big.textContent = bigT;
 }
 $('edenReady').onclick = () => { if (eden.phase === 'lobby') { eden.ready = !eden.ready; eden.hudT = 0; tgSend(true); } else if (eden.phase === 'play') edenThrow(); };
 $('edenPractice').onclick = () => { edenPractice(); eden.hudT = 0; toast('연습: 가상 친구 6명과 해요 · 5초 뒤 시작!', 2400); };
-$('edenLeave').onclick = () => { document.body.classList.remove('ftplay'); leaveEden(); };
+$('edenLeave').onclick = () => { document.body.classList.remove('ftplay', 'edenplay'); leaveEden(); };
 $('btnEden').onclick = goEden;
 
 
@@ -6478,8 +6516,9 @@ const clock = new THREE.Clock();
 let frame = 0;
 const placeEl = $('placeText'), sitBtn = $('btnSit'), elevBtn = $('btnElev');
 function loop() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05);
   frame++;
+  perfWatch(Math.min(rawDt, 0.5));
   if (started) {
     const k = c => keys[c] ? 1 : 0;
     let fwd = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') + joy.y;
@@ -6488,7 +6527,7 @@ function loop() {
     if (dressing || ft.on) { fwd = 0; str = 0; }
     player.yaw += turn * 1.8 * dt;
     const mag = Math.hypot(fwd, str); if (mag > 1) { fwd /= mag; str /= mag; }
-    const running = !!(keys.ShiftLeft || keys.ShiftRight);
+    const running = !!(keys.ShiftLeft || keys.ShiftRight || joy.run);
     const moving = mag > 0.08;
     if (moving) {
       if (player.seat) standUp();
@@ -6545,6 +6584,32 @@ addEventListener('resize', () => {
   if (css) css.setSize(innerWidth, innerHeight);
   applyViewOffset();
 });
+
+/* ===== 폰 맞춤 ===== */
+// 위쪽 버튼 줄의 아래 끝(--tb): 좁은 화면에서 장소·함께 N명 칩이 그 밑으로 옴
+const rootCss = document.documentElement.style;
+const setTb = () => rootCss.setProperty('--tb', Math.round($('tools').getBoundingClientRect().bottom) + 'px');
+setTb(); addEventListener('resize', setTb); if (window.ResizeObserver) new ResizeObserver(setTb).observe($('tools'));
+// 아이폰: 키보드가 올라오면 그 높이(--kb)만큼 대화칸·말풍선칸을 위로 (안드로이드는 화면 자체가 줄어듦)
+if (window.visualViewport) {
+  const vv = visualViewport, setKb = () => { const kb = innerHeight - vv.height - vv.offsetTop; rootCss.setProperty('--kb', (kb > 60 ? Math.round(kb) : 0) + 'px'); };
+  vv.addEventListener('resize', setKb); vv.addEventListener('scroll', setKb);
+}
+// 폰에는 Enter 키 안내가 맞지 않음
+if (isTouch) { $('chatIn').placeholder = '함께 있는 사람들에게 말하기'; $('dmIn').placeholder = '둘만 보는 말'; }
+// 느린 기기: 3초마다 화면 빠르기를 보고, 초당 36장이 안 되면 해상도를 한 단계씩 낮춤 (폰 0.75, 컴퓨터 1까지)
+const perf = { t: 0, n: 0, skip: 5, pr: renderer.getPixelRatio(), min: isTouch ? 0.75 : 1 };
+function perfWatch(dt) {
+  if (!started || document.hidden || location.hash.includes('selftest')) { perf.t = perf.n = 0; return; }
+  if (perf.skip > 0) { perf.skip -= dt; return; }   // 들어간 직후 몇 초는 준비 중이라 느림
+  perf.t += dt; perf.n++;
+  if (perf.t < 3) return;
+  const fps = perf.n / perf.t; perf.t = perf.n = 0;
+  if (fps < 36 && perf.pr > perf.min) {
+    perf.pr = Math.max(perf.min, Math.round((perf.pr - 0.25) * 100) / 100);
+    renderer.setPixelRatio(perf.pr); renderer.setSize(innerWidth, innerHeight); perf.skip = 2;
+  }
+}
 
 $('loading').remove();
 $('btnView').onclick = () => setView(cam.mode === 3 ? 1 : 3);
