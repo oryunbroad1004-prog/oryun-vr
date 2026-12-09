@@ -697,17 +697,19 @@ const HZ = -6;                            // 비전홀 뒷벽 (2~4층 로비는 
 // 본당 좌석은 '2024 다니엘기도회 여선교회 지정석' 배치도 그대로 (oryun-vr/본당-좌석-메모.md). 배치도 픽셀 → 본당 좌표
 // 본당 크기는 그대로 두고 배치도처럼 꽉 채움 (사용자 선택: 좌석을 크게) → 좌석 간격 약 1m, 좌석 폭도 넓게
 const CH1 = { ax: 478, sx: 0.076, py: 160, z0: -37.6, sz: 0.0705 };   // 1장: 2층 바닥 A~J
-const CH2 = { ax: 491, sx: 0.0667, py: 672, z0: -7.8, sz: 0.0705 };   // 2장: 3·4층 K~Q
+const CH2 = { ax: 476, sx: 0.0615, py: 672, z0: -7.8, sz: 0.0705 };   // 2장: 3·4층 가운데 L~O (M·N 사이 통로가 강단 한가운데)
+const CHW = { ax: 476, sx: 0.0667, py: 672, z0: -7.8, sz: 0.0705 };   // 2장: 양옆 날개 K·P
 const chZ = (C, py) => C.z0 + (py - C.py) * C.sz;
 // 3·4층: 가운데 L·M·N·O는 3층 앞 통로(12m)에서 대각선으로 쭉 올라가 맨 뒤 4층 문(17m)까지 15줄.
 // 양옆 날개 K·P는 3층 높이 그대로(3층 문으로 들어오면 바로 날개 통로). Q는 4층 왼쪽 뒤 유리방 (본당이 내려다보임)
 const BAL = { rx: 20.2, zF: -25.9, rows: 15, pitch: 1.135, y0: 12, y1: 17, wingZ: -42.5 };
 BAL.row0 = HZ - 2.2 - (BAL.rows - 1) * BAL.pitch;     // 첫 줄 가운데 z (맨 뒤 4층 통로 폭 1.6m가 남게)
 BAL.step = (BAL.y1 - BAL.y0) / BAL.rows;
-// 4층 맨 뒤 통로: 양쪽 4층 유리문 → 날개 위 발판 → 계단식 맨 뒤 통로로 한 줄 (z HZ-1.6 ~ HZ, 17m)
-const LAND4 = { x1: 26.8, z0: HZ - 1.6 };                              // 발판: |x| 20.2 ~ 26.8
-// Q 유리방: 4층 왼쪽 끝에 따로 떨어진 방 (유리문으로만 드나듦). 앞·옆이 유리라 본당이 내려다보임
-const QROOM = { x0: -35.6, x1: -27.4, z0: -14.2, y: 17, top: 19.8, door: [HZ - 1.5, HZ - 0.2] };
+// 4층: 양옆 날개 위(뒤쪽)에 넓은 4층 바닥. 4층 유리문으로 들어오면 여기, 앞은 유리 난간(본당이 내려다보임)
+// 가운데 계단식 좌석과는 맨 뒤 통로(z HZ-1.6 ~ HZ, 17m)로만 이어짐. 아래는 3층 날개 통로(천장 높이 4.4m)
+const LAND4 = { x1: 36, z0: -14.5, aisle: HZ - 1.6 };
+// Q 유리방: 4층 왼쪽 끝에 따로 떨어진 방 (출입구 쪽 유리문으로만 드나듦). 왼쪽은 유리방 하나 + 출입구 하나
+const QROOM = { x0: -36, x1: -28.5, z0: -14.5, y: 17, top: 19.8, door: [-11.4, -9.6] };
 const inRake = (x, z) => Math.abs(x) <= BAL.rx && z >= BAL.zF && z < HZ;
 const inQ = (x, z) => x >= QROOM.x0 && x <= QROOM.x1 + 0.6 && z >= QROOM.z0 && z < HZ;
 const inLand4 = (x, z) => Math.abs(x) >= BAL.rx && Math.abs(x) <= LAND4.x1 && z >= LAND4.z0 && z < HZ;
@@ -1775,7 +1777,8 @@ function buildVisionHall() {
   solid(2, -28.8, -16.2, ZB, ZB + 0.9); solid(2, 16.2, 28.8, ZB, ZB + 0.9);
 
   // ── 2층 바닥 좌석 A~J (배치도 1장 그대로). 회색 네모·동그라미 자리는 기둥 (좌석이 빠짐)
-  const PIL2 = [[232, 548], [424, 548], [628, 548], [830, 548], [105, 420], [830, 418]].map(([px, py]) => [(px - CH1.ax) * CH1.sx, chZ(CH1, py), 0.8, 0.8]);
+  // 기둥: 배치도 자리를 좌우 대칭으로 맞춤 (강단 가운데 기준)
+  const PIL2 = [[4.1, -10.25], [18.7, -10.25], [26.8, -10.25], [27.5, -19.3]].flatMap(([x, z]) => [[-x, z, 0.8, 0.8], [x, z, 0.8, 0.8]]);
   const rep = (n, r) => Array.from({ length: n }, () => r);
   const A17 = [[172, 7], [128, 10], [92, 12], [57, 14], [55, 16], ...rep(8, [55, 17]), [55, 16], [60, 10]];
   const floorBlocks = [
@@ -1787,8 +1790,8 @@ function buildVisionHall() {
     { name: 'J', mirror: true, dx: 12.6, y0: 410, dy: 14, tilt: 0.22, rows: [[30, 5], ...rep(7, [30, 6])] },
     { name: 'F', dx: 12.8, y0: 430, dy: 15, rows: rep(11, [140, 10]) },
     { name: 'G', dx: 13.4, y0: 430, dy: 15, rows: rep(11, [312, 11]) },
-    { name: 'H', dx: 13.4, y0: 430, dy: 15, rows: rep(11, [502, 11]) },
-    { name: 'I', dx: 13.2, y0: 430, dy: 15, rows: [[682, 9], ...rep(10, [682, 10])] },
+    { name: 'H', mirror: true, dx: 13.4, y0: 430, dy: 15, rows: rep(11, [312, 11]) },                    // G와 좌우 대칭
+    { name: 'I', mirror: true, dx: 12.8, y0: 430, dy: 15, rows: [[152.8, 9], ...rep(10, [140, 10])] },  // F와 좌우 대칭
   ];
   const s2 = floorBlocks.flatMap(b => chartSeats(CH1, b, PIL2));
   addSeats(2, s2, 0xa3262f, 0x7a4a2c);
@@ -1798,12 +1801,12 @@ function buildVisionHall() {
   // ── 3·4층 (배치도 2장): 날개 K·P(3층), 계단식 L·M·N·O(3층 앞 → 4층 뒤), Q 유리방(4층)
   buildBalcony();
   const rakeZ = k => BAL.row0 + k * BAL.pitch;
-  const PILB = [[425, 575], [618, 575]].map(([px, py]) => [(px - CH2.ax) * CH2.sx, chZ(CH2, py) + BAL.pitch / 2, 0.55, 1.3]);   // 9·10열 가운데 기둥
+  const PILB = [-1, 1].map(s => [s * (476 - 425) * CH2.sx, chZ(CH2, 575) + BAL.pitch / 2, 0.55, 1.3]);   // 9·10열 낮은 단 (좌우 대칭)
   const rakeBlocks = [
     { name: 'L', dx: 12.5, zRow: rakeZ, rows: [...rep(8, [197, 8]), ...rep(6, [259.5, 3])] },
     { name: 'M', dx: 12.5, zRow: rakeZ, rows: [[330, 4], ...rep(14, [330, 11])] },
-    { name: 'N', dx: 12.5, zRow: rakeZ, rows: [[584.5, 4], ...rep(14, [497, 11])] },
-    { name: 'O', dx: 12.5, zRow: rakeZ, rows: [...rep(14, [660, 11]), [660, 10]] },
+    { name: 'N', mirror: true, dx: 12.5, zRow: rakeZ, rows: [[330, 4], ...rep(14, [330, 11])] },              // M과 좌우 대칭
+    { name: 'O', mirror: true, dx: 12.5, zRow: rakeZ, rows: [...rep(14, [159.5, 11]), [172, 10]] },          // L 안쪽 줄과 좌우 대칭
   ];
   const rs = rakeBlocks.flatMap(b => chartSeats(CH2, b, PILB));
   rs.forEach(s => { s.y = balTread(s.z); });
@@ -1814,9 +1817,9 @@ function buildVisionHall() {
     { name: 'P', mirror: true, dx: 12.5, y0: 280, dy: 15.7, tilt: 0.2, rowFrom: 2, rows: rep(8, [58, 8]) },
     { name: 'P', mirror: true, dx: 12.5, y0: 432, dy: 16.5, tilt: 0.2, rowFrom: 10, rows: [...rep(4, [99, 3]), ...rep(3, [87, 6])] },
   ];
-  const ws = wingBlocks.flatMap(b => chartSeats(CH2, b, []));
+  const ws = wingBlocks.flatMap(b => chartSeats(CHW, b, []));
   for (const [name, sgn] of [['K', 1], ['P', -1]]) for (const [px, row] of [[100, 1], [82, 2]]) for (let i = 0; i < 8; i++) {   // 강단 옆 세로 2줄 (가운데를 봄)
-    const ppx = sgn > 0 ? px : 2 * CH2.ax - px, x = (ppx - CH2.ax) * CH2.sx, z = chZ(CH2, 190 + i * 9.5);
+    const ppx = sgn > 0 ? px : 2 * CHW.ax - px, x = (ppx - CHW.ax) * CHW.sx, z = chZ(CHW, 190 + i * 9.5);
     ws.push({ x, z, yaw: faceStage(x, z), sx: 1.4, block: name, row, num: i + 1 });
   }
   const Q = QROOM, qs = [];
@@ -1885,7 +1888,7 @@ function buildBalcony() {
     box(-rx, rx, under, h - 0.01, z0, z1, riserM); carpet(-rx, rx, z0, z1, h);
     if (k >= 0) for (const s of [-1, 1]) {   // 옆면: 좌석 단 높이까지는 나무, 그 위는 유리 난간 (날개에서도 앞이 트여 보이게)
       box(s * rx - 0.12, s * rx + 0.12, Y0, h, z0, z1, sideM);
-      plane(z1 - z0, 1.0, glassM, s * rx, h + 0.5, (z0 + z1) / 2, 'px'); box(s * rx - 0.05, s * rx + 0.05, h + 1.0, h + 1.07, z0, z1, capM);
+      if (z1 <= LAND4.z0 + 0.01) { plane(z1 - z0, 1.0, glassM, s * rx, h + 0.5, (z0 + z1) / 2, 'px'); box(s * rx - 0.05, s * rx + 0.05, h + 1.0, h + 1.07, z0, z1, capM); }   // 4층 바닥 옆은 그 바닥 난간으로
     }
   }
   rail(-rx, rx, BAL.zF, BAL.zF, Y0); box(-rx, rx, under - 0.1, under, BAL.zF, BAL.zF + 0.12, stripM);
@@ -1896,38 +1899,39 @@ function buildBalcony() {
     o.position.set(x, under - 0.02, z); o.rotation.set(Math.PI / 2, 0, 0); o.updateMatrix(); dl.setMatrixAt(n++, o.matrix);
   }
   dl.count = n; scene.add(dl);
-  // 4층 맨 뒤 통로: 양쪽 4층 유리문 → 날개 위 발판 → 계단식 맨 뒤 통로 (한 줄, 폭 1.6m). 발판 앞쪽은 유리 난간
+  // 4층 양옆 넓은 바닥 (날개 위 뒤쪽): 4층 유리문으로 들어옴. 앞(강단 쪽)과 계단식 쪽은 유리 난간, 맨 뒤 통로로만 계단식과 이어짐
+  const Q = QROOM, D4 = LAND4, fy = Q.y;
   for (const s of [-1, 1]) {
-    const a = s < 0 ? -LAND4.x1 : rx, b = s < 0 ? -rx : LAND4.x1;
-    const a2 = s < 0 ? QROOM.x1 : a;   // 왼쪽은 유리방 벽까지
-    box(a2, b, QROOM.y - 0.6, QROOM.y, LAND4.z0, HZ, slabM); carpet(a2, b, LAND4.z0, HZ, QROOM.y);
-    rail(a2, b, LAND4.z0, LAND4.z0, QROOM.y); if (s > 0) rail(b, b, LAND4.z0, HZ, QROOM.y);
-    box(a2, b, QROOM.y - 0.7, QROOM.y - 0.6, LAND4.z0, LAND4.z0 + 0.12, stripM);
+    const a = s < 0 ? Q.x1 : rx, b = s < 0 ? -rx : D4.x1, ix = s * rx;
+    box(a, b, fy - 0.6, fy, D4.z0, HZ, slabM); carpet(a, b, D4.z0, HZ, fy);
+    rail(a, b, D4.z0, D4.z0, fy); box(a, b, fy - 0.7, fy - 0.6, D4.z0, D4.z0 + 0.12, stripM);
+    rail(ix, ix, D4.z0, D4.aisle, fy);                                         // 계단식 쪽 난간 (맨 뒤 통로 자리만 트임)
+    for (let x = Math.min(a, b) + 1.5; x < Math.max(a, b) - 0.5; x += 3) for (let z = D4.z0 + 1.5; z < HZ - 0.5; z += 3) {   // 아래 3층 통로 천장 조명
+      const m = new THREE.Mesh(new THREE.CircleGeometry(0.14, 10), B(0xffe6b8)); m.rotation.x = Math.PI / 2; m.position.set(x, fy - 0.62, z); scene.add(m);
+    }
   }
-  // Q 유리방 (4층 왼쪽 끝, 따로 떨어진 방): 앞·옆이 유리라 본당이 내려다보임. 통로 쪽 유리문으로만 드나듦
-  const Q = QROOM, qGlass = B(0xd6ecf5, { transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }), frameM = L(0x2f2f33);
-  const [d0, d1] = Q.door, qh = Q.top - Q.y, qcy = (Q.y + Q.top) / 2;
-  box(Q.x0, Q.x1, Q.y - 0.6, Q.y, Q.z0, HZ, slabM); floorRect(T.carpet, 1, Q.x0, Q.x1, Q.z0, HZ, Q.y + 0.01, { color: 0x6b5a50 });
-  box(Q.x0, Q.x1, Q.top, Q.top + 0.2, Q.z0, HZ, L(0x2a2420));
-  box(Q.x0, Q.x1, Q.y - 0.7, Q.y - 0.6, Q.z0, Q.z0 + 0.12, stripM);
-  plane(Q.x1 - Q.x0, qh, qGlass, (Q.x0 + Q.x1) / 2, qcy, Q.z0, 'pz');                       // 앞 (강단 쪽)
-  plane(d0 - Q.z0, qh, qGlass, Q.x1, qcy, (Q.z0 + d0) / 2, 'px');                            // 통로 쪽 옆 (유리문 자리만 비움)
+  // Q 유리방 (4층 왼쪽 끝, 따로 떨어진 방): 앞이 유리라 본당이 내려다보임. 출입구 쪽 유리문으로만 드나듦
+  const qGlass = B(0xd6ecf5, { transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }), frameM = L(0x2f2f33);
+  const [d0, d1] = Q.door, qh = Q.top - fy, qcy = (fy + Q.top) / 2;
+  box(Q.x0, Q.x1, fy - 0.6, fy, Q.z0, HZ, slabM); floorRect(T.carpet, 1, Q.x0, Q.x1, Q.z0, HZ, fy + 0.01, { color: 0x6b5a50 });
+  box(Q.x0, Q.x1, Q.top, Q.top + 0.2, Q.z0, HZ, L(0x2a2420)); box(Q.x0, Q.x1, fy - 0.7, fy - 0.6, Q.z0, Q.z0 + 0.12, stripM);
+  plane(Q.x1 - Q.x0, qh, qGlass, (Q.x0 + Q.x1) / 2, qcy, Q.z0, 'pz');                       // 앞 (강단 쪽) 유리
+  plane(d0 - Q.z0, qh, qGlass, Q.x1, qcy, (Q.z0 + d0) / 2, 'px');                            // 출입구 쪽 유리 벽 (유리문 자리만 비움)
   plane(HZ - d1, qh, qGlass, Q.x1, qcy, (d1 + HZ) / 2, 'px');
-  plane(0.3, qh, qGlass, Q.x1 + 0.02, qcy, d0 + 0.45, 'px');                                  // 열어 둔 유리문 한 짝
-  box(Q.x1 - 0.05, Q.x1 + 0.05, Q.y, Q.top, d0 - 0.05, d0 + 0.05, frameM); box(Q.x1 - 0.05, Q.x1 + 0.05, Q.y, Q.top, d1 - 0.05, d1 + 0.05, frameM);
-  box(Q.x1 - 0.05, Q.x1 + 0.05, Q.y + 2.3, Q.top, d0, d1, frameM);
-  plane(HZ - Q.z0, qh, L(0xece5d8), Q.x0 + 0.02, qcy, (Q.z0 + HZ) / 2, 'px');                // 바깥쪽 벽
-  for (let x = Q.x0; x <= Q.x1 + 0.01; x += (Q.x1 - Q.x0) / 4) box(x - 0.04, x + 0.04, Q.y, Q.top, Q.z0 - 0.04, Q.z0 + 0.04, frameM);
-  box(Q.x1 - 0.04, Q.x1 + 0.04, Q.y, Q.top, Q.z0 - 0.04, Q.z0 + 0.04, frameM);
-  box(Q.x0, Q.x1, Q.y + 1.0, Q.y + 1.06, Q.z0 - 0.05, Q.z0 + 0.03, capM);
+  plane(0.9, qh - 0.2, qGlass, Q.x1 - 0.45, fy + (qh - 0.2) / 2, d0 + 0.02, 'pz');            // 안쪽으로 열어 둔 유리문 한 짝
+  for (const z of [d0, d1]) box(Q.x1 - 0.05, Q.x1 + 0.05, fy, Q.top, z - 0.05, z + 0.05, frameM);
+  box(Q.x1 - 0.05, Q.x1 + 0.05, fy + 2.4, Q.top, d0, d1, frameM);
+  for (let x = Q.x0; x <= Q.x1 + 0.01; x += (Q.x1 - Q.x0) / 4) box(x - 0.04, x + 0.04, fy, Q.top, Q.z0 - 0.04, Q.z0 + 0.04, frameM);
+  box(Q.x0, Q.x1, fy + 1.0, fy + 1.06, Q.z0 - 0.05, Q.z0 + 0.03, capM);
   sign(['Q', '유리방 · 4층'], 1.6, 0.55, Q.x0 + 1.4, Q.top - 0.45, Q.z0 - 0.06, 'pz', { bg: BLOCK_COLOR.Q, sizes: [230, 110] });
-  sign(['Q 유리방'], 1.3, 0.32, Q.x1 + 0.03, Q.y + 2.55, (d0 + d1) / 2, 'px', { bg: BLOCK_COLOR.Q, sizes: [200] });
-  // 걸을 수 있는 곳: 3층 = 날개 + 앞 통로 + 계단식 아래쪽, 4층 = 계단식 위쪽 + 맨 뒤 통로(양쪽 발판) + Q 유리방
+  sign(['Q 유리방'], 1.3, 0.32, Q.x1 + 0.03, fy + 2.7, (d0 + d1) / 2, 'px', { bg: BLOCK_COLOR.Q, sizes: [200] });
+  // 걸을 수 있는 곳: 3층 = 날개 + 앞 통로 + 계단식 아래쪽, 4층 = 계단식 위쪽 + 양옆 4층 바닥 + Q 유리방
   region(3, -36, 36, BAL.wingZ, HZ); hole(3, -rx, rx, -60, BAL.zF);
   for (const s of [-1, 1]) solid(3, s * rx - 0.15, s * rx + 0.15, front0, HZ);                 // 날개 ↔ 계단식: 앞 통로로만
-  region(4, -rx, rx, BAL.zF, HZ); region(4, Q.x1 - 0.2, LAND4.x1, LAND4.z0, HZ) ; region(4, -LAND4.x1, -rx + 1, LAND4.z0, HZ);
+  region(4, -rx, rx, BAL.zF, HZ);
+  region(4, rx - 1, D4.x1, D4.z0, HZ); region(4, Q.x1 - 0.2, -rx + 1, D4.z0, HZ);              // 오른쪽·왼쪽 4층 바닥
   region(4, Q.x0, Q.x1, Q.z0, HZ); region(4, Q.x1 - 1, Q.x1 + 1, d0, d1);                       // 유리방 + 유리문
-  for (const s of [-1, 1]) solid(4, s * rx - 0.15, s * rx + 0.15, front0, LAND4.z0);
+  for (const s of [-1, 1]) { solid(4, s * rx - 0.15, s * rx + 0.15, front0, D4.z0); solid(4, s * rx - 0.1, s * rx + 0.1, D4.z0, D4.aisle); }
   solid(4, Q.x0, Q.x1, Q.z0 - 0.15, Q.z0 + 0.05); solid(4, Q.x1 - 0.1, Q.x1 + 0.1, Q.z0, d0); solid(4, Q.x1 - 0.1, Q.x1 + 0.1, d1, HZ);
 }
 
@@ -1952,6 +1956,33 @@ function louverWall(cx, x0, x1, y0, y1, z) {
   segs.forEach(([x, a, b], i) => { o.position.set(x, (a + b) / 2, z); o.scale.set(0.13, b - a, 0.14); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
   scene.add(m);
   box(x0 - 0.2, x1 + 0.2, y0, y0 + 0.4, z - 0.3, z + 0.2, L(0x2a2420));
+}
+
+// 8층·9층 같은 부스: 나무 루버 상자, 초록 문 #01·#02, ON AIR, 둥근 창, 이름판 (이름만 다름). S = 자리, 사무실 벽에 붙음
+function studioBooth(lv, y, top, S, title, poster) {
+  const wood = L(0xc08a57), roundWin = textTex(520, 280, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.fillStyle = '#c08a57'; g.beginPath(); g.roundRect(0, 0, w, h, 90); g.fill();
+    g.fillStyle = '#eef0ee'; g.beginPath(); g.roundRect(18, 18, w - 36, h - 36, 74); g.fill();
+    g.fillStyle = 'rgba(160,165,160,.35)'; for (let x = 30; x < w - 30; x += 22) g.fillRect(x, 20, 8, h - 40);
+  });
+  const onAir = textTex(280, 80, (g, w, h) => { g.fillStyle = '#2a1a5a'; g.fillRect(0, 0, w, h); g.fillStyle = '#9d8cff'; g.font = `800 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ON AIR', w / 2, h / 2 + 2); });
+  box(S.x0, S.x1, y, top, S.z0, S.z1, wood); solid(lv, S.x0, S.x1, S.z0, S.z1);
+  texPlane(slatTex(), 0.6, 2, S.z0, S.z1, y, top, S.x0 - 0.01, 'nx');
+  texPlane(slatTex(), 0.6, 2, S.x0, S.x1, y, top, S.z0 - 0.01, 'nz'); texPlane(slatTex(), 0.6, 2, S.x0, S.x1, y, top, S.z1 + 0.01, 'pz');
+  texPlane(slatTex(), 0.6, 2, S.z0, S.z1, y, top, S.x1 + 0.01, 'px');
+  const fx = S.x0 - 0.02;
+  for (const [dz, n] of [[S.z0 + 1.0, '#01'], [S.z1 - 0.9, '#02']]) {
+    plane(1.0, 2.3, L(0x4f6b5a), fx, y + 1.15, dz, 'nx');
+    box(fx - 0.06, fx, y + 1.0, y + 1.6, dz + 0.35, dz + 0.39, L(0xd4af37));
+    plane(0.7, 0.2, B(0xffffff, { map: onAir }), fx - 0.01, y + 2.55, dz, 'nx');
+    sign([n], 0.55, 0.4, fx - 0.01, y + 2.6, dz + 0.75 * (n === '#01' ? 1 : -1), 'nx', { bg: '#c08a57', fg: '#ffffff', sizes: [260] });
+  }
+  plane(1.9, 1.2, B(0xffffff, { map: roundWin, transparent: true }), fx, y + 1.55, (S.z0 + S.z1) / 2, 'nx');
+  sign([title], 3.2, 0.45, fx - 0.01, y + 2.95, (S.z0 + S.z1) / 2, 'nx', { bg: '#b07c4c', fg: '#ffffff', sizes: [220] });
+  if (poster) plane(1.1, 0.75, B(0xffffff, { map: textTex(390, 255, (g, w, h) => {
+    g.fillStyle = '#28324a'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9d6ef'; g.font = `700 22px ${FONT}`; g.textAlign = 'center'; g.fillText('BE STRONG AND COURAGEOUS', w / 2, 60);
+    g.fillStyle = '#ffffff'; g.font = `900 46px ${FONT}`; g.fillText('WE ARE', w / 2, 130); g.fillText('REMNANT', w / 2, 185);
+  }) }), S.x0 + 1.4, y + 1.6, S.z0 - 0.02, 'nz');
 }
 
 /* =========================================================
@@ -2146,11 +2177,9 @@ function buildElevators() {
    z 방향: 뒤쪽 방들(문만) | 복도 -12~-9 | 앞쪽 방들 -9~7.2 | 창가 복도 7.2~10.  엘리베이터 홀은 x -28.6~-18
    ========================================================= */
 const UP = { hall: -18, c0: -12, c1: -9, win: 7.2 };
-const STUDIO8 = { x0: -25.4, x1: -20.6, z0: -0.8, z1: 4.8 };
+const STUDIO8 = { x0: -22.92, x1: -18.12, z0: -0.8, z1: 4.8 };   // 8·9층 같은 부스: 엘리베이터 맞은편, 사무실 벽(x -18)에 딱 붙음
 const GYM10 = { door: 2.0, office: { x0: -18, x1: -12.8, z0: 5.2, z1: 10, door: -15.4 } };   // 10층: 홀→체육관 양문(엘리베이터 맞은편), 입구 쪽 구석 나무 사무실
 // 9층 유리 부스 2개: 엘리베이터 홀을 사이에 두고 마주 봄 (face = 유리 앞면 방향)
-const BOOTHS9 = [{ x0: -28.6, x1: -24.2, z0: -10.5, z1: -4.6, face: 'pz', words: 'GOD IS LOVE', door: -25.4 },
-  { x0: -26.2, x1: -21.0, z0: 6.0, z1: 9.9, face: 'nz', words: 'THE TRUTH WILL SET YOU FREE', door: -22.2 }];   // 8층 REMNANT STUDIO 부스: 엘리베이터 문 맞은편 약 3m
 // 5층 토들러랜드(아이 놀이방): 복도 북쪽 벽 문으로 들어감. 안에서 풍선 터뜨리기 미니게임
 const TODDLER = { x0: -9.5, x1: -1.8, z0: -20.5, z1: UP.c0, door: [-6.3, -4.7] };
 const UPPER = {
@@ -2341,7 +2370,7 @@ function upperShell(lv) {
   for (const [a, b, c, d] of cutHole([[-36, 36, -50, 10]], TOWER_HOLE)) box(a, b, y - 0.3, y, c, d, slab);
   for (const [a, b, c, d] of cutHole([[-36, 36, zN, 10]], TOWER_HOLE)) {
     if (!U.gym) floorRect(T.marble, 4, a, b, c, d, y + 0.01, { color: 0xf3efe8 });
-    plane(b - a, d - c, glowL(0xf4f1ec, 0.55), (a + b) / 2, top, (c + d) / 2, 'down');
+    plane(b - a, d - c, glowL(0xf4f1ec, 0.55), (a + b) / 2, top - 0.04, (c + d) / 2, 'down');   // 위층 바닥판 아랫면(top)과 겹치면 깜빡임 → 살짝 아래
   }
   texPlane(T.window, 8, 4, TOWER.x1 + 0.15, 36, y, top, 9.95, 'nz', { basic: true });
   texPlane(T.cream, 1.5, 1.5, zN, TOWER.z0 - 0.15, y, top, -35.98, 'px');
@@ -2469,7 +2498,7 @@ const FLOOR_BUILD = {
       const R = TODDLER, wallM = L(0xfdf3e1), topR = Math.min(top, y + 3.4);
       wallZ(lv, R.z0, R.z1, R.x0, [], wallM, topR); wallZ(lv, R.z0, R.z1, R.x1, [], wallM, topR); wallX(lv, R.x0, R.x1, R.z0, [], wallM, topR);
       box(R.x0 - 0.1, R.x1 + 0.1, topR, topR + 0.06, R.z0 - 0.1, R.z1, L(0xfdf8ee));
-      plane(R.x1 - R.x0, R.z1 - R.z0, glowL(0xfff8ea, 0.6), (R.x0 + R.x1) / 2, topR - 0.01, (R.z0 + R.z1) / 2, 'down');
+      plane(R.x1 - R.x0, R.z1 - R.z0, glowL(0xfff8ea, 0.6), (R.x0 + R.x1) / 2, topR - 0.1, (R.z0 + R.z1) / 2, 'down');
       const matTex = canvasTex(256, 256, (g, w, h) => {
         const cs = ['#ff8a8a', '#ffd166', '#8bd3a6', '#7cc6fe', '#c3a6ff', '#ffb38a'];
         for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = cs[(i + j * 2) % cs.length]; g.fillRect(i * 64, j * 64, 64, 64); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.strokeRect(i * 64, j * 64, 64, 64); }
@@ -2571,7 +2600,7 @@ const FLOOR_BUILD = {
     { const R = UPPER[6].north[0], shelfBody = L(0x5b2a1c);
       wallX(lv, R.x0, R.x1, R.z0, [], cream, top); wallZ(lv, R.z0, R.z1, R.x0, [], cream, top); wallZ(lv, R.z0, R.z1, R.x1, [], cream, top);
       floorRect(T.carpet, 1, R.x0, R.x1, R.z0, R.z1, y + 0.02, { color: 0x4a6288 });
-      plane(R.x1 - R.x0, R.z1 - R.z0, glowL(0xf4f1ec, 0.55), (R.x0 + R.x1) / 2, top - 0.01, (R.z0 + R.z1) / 2, 'down');
+      plane(R.x1 - R.x0, R.z1 - R.z0, glowL(0xf4f1ec, 0.55), (R.x0 + R.x1) / 2, top - 0.1, (R.z0 + R.z1) / 2, 'down');
       texPlane(T.window, 8, 4, R.x0 + 1, R.x1 - 1, y + 2.35, top - 0.15, R.z0 + 0.12, 'pz', { basic: true });
       const shelf = (x0, x1, z0, z1, face) => {
         box(x0, x1, y, y + 2.2, z0, z1, shelfBody); solid(lv, x0, x1, z0, z1);
@@ -2666,7 +2695,7 @@ const FLOOR_BUILD = {
     wallX(lv, N.x0, N.x1, N.z0, [], cream, top); wallZ(lv, N.z0, N.z1, N.x0, [], cream, top);
     box(35.9, 36.1, y, top, N.z0, N.z1, cream); solid(lv, 35.9, 36.1, N.z0, N.z1);
     floorRect(T.marble, 4, N.x0, N.x1, N.z0, N.z1, y + 0.01, { color: 0xf3efe8 });
-    plane(N.x1 - N.x0, N.z1 - N.z0, glowL(0xf4f1ec, 0.55), (N.x0 + N.x1) / 2, top - 0.01, (N.z0 + N.z1) / 2, 'down');
+    plane(N.x1 - N.x0, N.z1 - N.z0, glowL(0xf4f1ec, 0.55), (N.x0 + N.x1) / 2, top - 0.1, (N.z0 + N.z1) / 2, 'down');
     region(lv, N.x0, N.x1, N.z0, N.z1 + 1.0);
     const lockTex = textTex(512, 256, (g, w, h) => {
       g.fillStyle = '#f3ece6'; g.fillRect(0, 0, w, h);
@@ -2778,30 +2807,7 @@ const FLOOR_BUILD = {
     plane(4.4, 0.9, B(0xffffff, { map: dnaLogo }), -23.3, y + 2.0, z, 'pz');
     box(-23.2, -20.6, y, y + 0.8, 9.3, 9.85, wood); solid(lv, -23.2, -20.6, 9.3, 9.85);
     plant(lv, -24.0, 9.2); plant(lv, -19.6, 9.2);
-    { const S = STUDIO8, roundWin = textTex(520, 280, (g, w, h) => {
-        g.clearRect(0, 0, w, h); g.fillStyle = '#c08a57'; g.beginPath(); g.roundRect(0, 0, w, h, 90); g.fill();
-        g.fillStyle = '#eef0ee'; g.beginPath(); g.roundRect(18, 18, w - 36, h - 36, 74); g.fill();
-        g.fillStyle = 'rgba(160,165,160,.35)'; for (let x = 30; x < w - 30; x += 22) g.fillRect(x, 20, 8, h - 40);
-      });
-      const onAir = textTex(280, 80, (g, w, h) => { g.fillStyle = '#2a1a5a'; g.fillRect(0, 0, w, h); g.fillStyle = '#9d8cff'; g.font = `800 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ON AIR', w / 2, h / 2 + 2); });
-      box(S.x0, S.x1, y, top, S.z0, S.z1, wood); solid(lv, S.x0, S.x1, S.z0, S.z1);
-      texPlane(slatTex(), 0.6, 2, S.z0, S.z1, y, top, S.x0 - 0.01, 'nx');
-      texPlane(slatTex(), 0.6, 2, S.x0, S.x1, y, top, S.z0 - 0.01, 'nz'); texPlane(slatTex(), 0.6, 2, S.x0, S.x1, y, top, S.z1 + 0.01, 'pz');
-      texPlane(slatTex(), 0.6, 2, S.z0, S.z1, y, top, S.x1 + 0.01, 'px');
-      const fx = S.x0 - 0.02;
-      for (const [dz, n] of [[S.z0 + 1.0, '#01'], [S.z1 - 0.9, '#02']]) {
-        plane(1.0, 2.3, L(0x4f6b5a), fx, y + 1.15, dz, 'nx');
-        box(fx - 0.06, fx, y + 1.0, y + 1.6, dz + 0.35, dz + 0.39, L(0xd4af37));
-        plane(0.7, 0.2, B(0xffffff, { map: onAir }), fx - 0.01, y + 2.55, dz, 'nx');
-        sign([n], 0.55, 0.4, fx - 0.01, y + 2.6, dz + 0.75 * (n === '#01' ? 1 : -1), 'nx', { bg: '#c08a57', fg: '#ffffff', sizes: [260] });
-      }
-      plane(1.9, 1.2, B(0xffffff, { map: roundWin, transparent: true }), fx, y + 1.55, (S.z0 + S.z1) / 2, 'nx');
-      sign(['REMNANT STUDIO'], 3.2, 0.45, fx - 0.01, y + 2.95, (S.z0 + S.z1) / 2, 'nx', { bg: '#b07c4c', fg: '#ffffff', sizes: [220] });
-      plane(1.1, 0.75, B(0xffffff, { map: textTex(390, 255, (g, w, h) => {
-        g.fillStyle = '#28324a'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9d6ef'; g.font = `700 22px ${FONT}`; g.textAlign = 'center'; g.fillText('BE STRONG AND COURAGEOUS', w / 2, 60);
-        g.fillStyle = '#ffffff'; g.font = `900 46px ${FONT}`; g.fillText('WE ARE', w / 2, 130); g.fillText('REMNANT', w / 2, 185);
-      }) }), S.x0 + 1.4, y + 1.6, S.z0 - 0.02, 'nz');
-    }
+    studioBooth(lv, y, top, STUDIO8, 'REMNANT STUDIO', true);   // 엘리베이터 맞은편, 사무실(DNA실) 벽에 빈틈 없이 붙음
     // 갤러리 복도: 레일 조명, 화분
     box(UP.hall, 36, top - 0.06, top, -10.55, -10.45, L(0x2b2b30));
     for (let x = -16; x < 35; x += 2.5) box(x - 0.06, x + 0.06, top - 0.28, top - 0.06, -10.56, -10.44, glowL(0xfff3d6, 1));
@@ -2836,31 +2842,17 @@ const FLOOR_BUILD = {
   // 9층: 나무 살 틀 + 별 무늬 유리 사무실 앞면, 담임목사 집무실, 엘리베이터 홀에 교구 안내판
   9(lv, y) {
     const top = upperTop(lv), zf = UP.c1 - 0.12, z = UP.c0 + 0.12;
-    // 계단 문을 나오면 바로 엘리베이터 홀을 사이에 두고 마주 보는 유리 부스 2개 (영상 14~20초):
-    // 천장까지 통유리, 위에 나무 루버 머리판과 흰 영문 글자, 기하학 무늬 반투명 유리문, 아래 0.9m 흰 판
-    const glassM = B(0xcfe3ea, { transparent: true, opacity: 0.45, depthWrite: false }), whiteM = L(0xf4f4f2), woodM = L(0xc08a57);
-    for (const Bt of BOOTHS9) {
-      const f = Bt.face, fz = f === 'pz' ? Bt.z1 + 0.01 : Bt.z0 - 0.01, w = Bt.x1 - Bt.x0, cx = (Bt.x0 + Bt.x1) / 2;
-      box(Bt.x0, Bt.x0 + 0.12, y, top, Bt.z0, Bt.z1, woodM); box(Bt.x1 - 0.12, Bt.x1, y, top, Bt.z0, Bt.z1, woodM);
-      box(Bt.x0, Bt.x1, y, top, f === 'pz' ? Bt.z0 : Bt.z1 - 0.12, f === 'pz' ? Bt.z0 + 0.12 : Bt.z1, L(0xf0ebe2));
-      box(Bt.x0, Bt.x1, y + 2.7, top, f === 'pz' ? Bt.z1 - 0.15 : Bt.z0, f === 'pz' ? Bt.z1 : Bt.z0 + 0.15, woodM);
-      texPlane(slatTex(), 0.6, 1.2, Bt.x0, Bt.x1, y + 2.7, top, fz, f);
-      sign([Bt.words], Math.min(w - 0.4, Bt.words.length * 0.16 + 0.6), 0.45, cx, y + 3.05, fz + (f === 'pz' ? 0.01 : -0.01), f, { bg: '#b07c4c', fg: '#ffffff', sizes: [200] });
-      plane(w - 0.24, 0.9, whiteM, cx, y + 0.45, fz, f);
-      plane(w - 0.24, 1.8, glassM, cx, y + 1.8, fz, f);
-      texPlane(frostTex(), 1.4, 1.4, Bt.door - 0.5, Bt.door + 0.5, y, y + 2.6, fz + (f === 'pz' ? 0.005 : -0.005), f);
-      box(Bt.x0, Bt.x1, y + 0.02, y + 0.03, Bt.z0, Bt.z1, L(0xe8e2d6));
-      solid(lv, Bt.x0, Bt.x1, Bt.z0, Bt.z1);
-    }
-    plane(1.1, 1.4, B(0xffffff, { map: artTex(330) }), BOOTHS9[1].x1 + 0.9, y + 1.8, BOOTHS9[1].z0 - 0.02, 'nz');   // 꽃을 든 사람 그림
+    // 엘리베이터 맞은편 부스: 8층 REMNANT STUDIO와 똑같은 크기·자리(사무실 벽에 빈틈 없이), 이름만 다름 (사용자 요청)
+    studioBooth(lv, y, top, STUDIO8, '9F STUDIO', false);
+    plane(1.1, 1.4, B(0xffffff, { map: artTex(330) }), UP.hall - 0.13, y + 1.8, STUDIO8.z1 + 2.2, 'nx');   // 꽃을 든 사람 그림
     // 복도 남쪽(앞쪽) 방들: 목양실 · 교역자실 2 · 교역자실 3 · 상담실, 끝은 막힌 벽의 EPS실
     plane(1.0, 2.3, L(0xf2f2f0), 35.95, y + 1.15, (UP.c0 + UP.c1) / 2, 'nx');
     sign(['EPS실'], 1.0, 0.3, 35.94, y + 2.55, (UP.c0 + UP.c1) / 2, 'nx', { bg: '#efe9df', fg: '#3b3226', sizes: [220] });
     office(lv, -14, z, 'pz', ['담임목사 집무실', '주경훈 목사']); office(lv, -8, z, 'pz', ['교역자실 1']); office(lv, -2, z, 'pz', ['회의실']);
     panel(lv, 4, z, 2.8, 2.3, { tag: '9층 · 교구 안내', title: '교구란', body: PARISH_ABOUT, accent: COLOR.parish });
     for (const x of [10, 22, 34]) plant(lv, x, UP.c0 + 0.45);
-    // 엘리베이터 홀 동쪽 벽: 교구 안내판 (대교구 4개)
-    const bw = 12, z0 = -7;
+    // 엘리베이터 홀 서쪽(엘리베이터 쪽) 벽: 교구 안내판 (대교구 4개). 동쪽 벽은 부스가 붙어서 옮김
+    const bw = 7.0, z0 = -11.75;   // 층 안내도(엘리베이터 옆)와 안 겹치게
     plane(bw, 2.4, B(0xffffff, { map: textTex(3000, 600, (g, w, h) => {
       g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; g.textAlign = 'left';
       g.fillStyle = '#17345c'; g.font = `800 64px ${FONT}`; g.fillText('오륜교회 교구 안내', 50, 64);
@@ -2874,8 +2866,8 @@ const FLOOR_BUILD = {
         wrapPrayer(g, list.join(' · '), cw2 - 20).slice(0, 4).forEach((l, k) => g.fillText(l, x0 + cw2 / 2, 280 + k * 66));
         g.textAlign = 'left';
       });
-    }) }), UP.hall - 0.12, y + 0.7 + 1.2, z0 + bw / 2, 'nx');
-    PARISHES.forEach(([n, , list], i) => infoRect(lv, UP.hall - 3, UP.hall, z0 + i * 3, z0 + (i + 1) * 3, { tag: '9층 · 교구 안내', title: n, body: `${list.map(s => s + '교구').join(' · ')}가 함께합니다.` }));
+    }) }), ELEV.x1 + 0.03, y + 0.75 + 0.7, z0 + bw / 2, 'px').scale.y = 0.5833;
+    PARISHES.forEach(([n, , list], i) => infoRect(lv, ELEV.x1, ELEV.x1 + 3, z0 + i * 1.75, z0 + (i + 1) * 1.75, { tag: '9층 · 교구 안내', title: n, body: `${list.map(s => s + '교구').join(' · ')}가 함께합니다.` }));
     // 엘리베이터 홀: 조각 나무 벤치와 큰 그림, 분리수거함 (영상 22~24초)
     box(-23.0, -20.6, y, y + 0.45, UP.c0 + 0.12, UP.c0 + 0.72, L(0x6b3a22)); box(-23.0, -20.6, y, y + 1.0, UP.c0 + 0.1, UP.c0 + 0.26, L(0x5a2f1a));
     solid(lv, -23.0, -20.6, UP.c0 + 0.1, UP.c0 + 0.72);
@@ -4101,7 +4093,7 @@ function placeName() {
 }
 
 const FLOORS = [
-  ['10F', '체육관 · 자유투 챌린지', 10], ['9F', '담임목사 집무실 · 교역자실 · 교구 안내', 9], ['8F', 'DNA 미니스트리 · 램넌트 스튜디오 · 청년국 · 헬스장', 8],
+  ['10F', '체육관 · 미니게임', 10], ['9F', '담임목사 집무실 · 교역자실 · 교구 안내', 9], ['8F', 'DNA 미니스트리 · 램넌트 스튜디오 · 청년국 · 헬스장', 8],
   ['7F', '벧엘홀 예배당', 7], ['6F', '토비아스 카페 · 도서관 · 오륜교회 이야기', 6], ['5F', '부서실 · 강의실 · 친교실', 5],
   ['4F', '비전홀 발코니 · 자모실', 4], ['3F', '비전홀 발코니 · 개인기도실', 3], ['2F', '비전홀 · 본당', 2],
   ['1F', '그레이스홀 · 로비', 1], ['B1', '식당 · 헤브론홀', ''],
@@ -5717,6 +5709,7 @@ function loop() {
   }
   else animateCharacter(dt, false, false);
   updateFT(dt); updateBP(dt); updateRope(dt); updateDart(dt); updateBowl(dt); updatePK(dt); updateLights(dt);
+  staff.g.visible = player.lv === 1;   // 1층에 있을 때만 (이름표가 위층 바닥을 뚫고 보이지 않게)
   if (player.lv === 1) animateStaff(performance.now() / 1000);
   updateFloorVis();
   updateCamera(dt);
@@ -5756,7 +5749,7 @@ const SPOTS = {
   f6: [6, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], story: [6, 0, -10.5, 0, 0.1], library: [6, -6, 5.5, 0, 0.25], cafe: [6, 22, 6, 0.3, 0.3],
   f7: [7, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], chapel: [7, 3, -10.5, -Math.PI / 2, 0.15], chapelin: [7, 10, -1, -Math.PI / 2, 0.2],
   f8: [8, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dna: [8, -9, -10.8, Math.PI, 0.1], studio: [8, 13, -10.8, Math.PI, 0.1], daniel: [8, 5, -10.2, 0, 0.1], remnant: [8, 22, -10.2, 0, 0.1],
-  f9: [9, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], parish: [9, -23, -1, -Math.PI / 2, 0.15], office9: [9, -3, -10.8, Math.PI, 0.1],
+  f9: [9, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], parish: [9, -25.5, -8.2, Math.PI / 2, 0.15], office9: [9, -3, -10.8, Math.PI, 0.1],
   toddler: [5, -5.5, -13.5, 0, 0.2], rope: [10, ROPE.x, ROPE.z + 1.2, 0, 0.15], dart: [10, DART.x, DART.standZ + 0.6, 0, 0.1], bowl: [10, BOWL.x, BOWL.standZ - 0.5, Math.PI, 0.15], pk: [10, PK.x, PK.standZ - 0.5, Math.PI, 0.1], lights: [10, LIGHTS.x, LIGHTS.standZ - 0.5, Math.PI, 0.05],
   f10: [10, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], gym: [10, 5, -20, 0, 0.3], stage: [10, 18, -14, -Math.PI / 2, 0.25], ft: [10, FT.x, FT.z, 0, 0.12],
 };
@@ -5902,12 +5895,12 @@ if (location.hash.includes('selftest')) {
       wingOk && side > BAL.rx + 0.3 && across && player.lv === 4 && near(topY, 17, 0.01) && player.z > HZ - 1.2, [a1, side, a2, player.lv, topY, +player.z.toFixed(2)]); }
   { const x4 = (DOOR4[0] + DOOR4[1]) / 2; p = walk(4, x4, 6, 0, -1); const land = near(p[1], LAND4.z0 + 0.3) && near(floorY(4, p[0], p[1]), 17, 0.01);
     const lLand = walk(4, -x4, 6, 0, -1); const leftOk = near(lLand[1], LAND4.z0 + 0.3) && near(floorY(4, lLand[0], lLand[1]), 17, 0.01);
-    const qw = walk(4, -24, HZ - 0.8, -1, 0, 200); const qIn = walk(4, QROOM.x0 + 3, HZ - 2.5, 0, -1, 200);
+    const qw = walk(4, -24, (QROOM.door[0] + QROOM.door[1]) / 2, -1, 0, 200); const qIn = walk(4, QROOM.x0 + 3, HZ - 2.5, 0, -1, 200);
     const qBlocked = walk(4, -19.5, -12, -1, 0, 100)[0] > QROOM.x1 + 0.3;   // 유리방은 통로 쪽 유리문으로만
     const inQroom = leftOk && near(qw[0], QROOM.x0 + 0.3) && near(qIn[1], QROOM.z0 + 0.35, 0.1) && qBlocked;
     const top = walk(4, x4, HZ - 0.7, -1, 0, 650); setPlayer(4, 0, HZ - 0.7, 0, 0); for (let i = 0; i < 260; i++) tryMove(0, -0.1);
-    check('4층 양쪽 유리문 → 발판 → 맨 뒤 통로(한 줄), 왼쪽 끝 Q 유리방은 따로 떨어진 방(유리문으로만), 계단식을 내려오면 3층 앞 통로(12m)',
-      land && inQroom && top[0] < QROOM.x1 && player.lv === 3 && near(floorY(3, player.x, player.z), 12, 0.01) && player.z < BAL.row0, [p, lLand, qw, qIn, qBlocked, top, player.lv, +player.z.toFixed(2)]); }
+    check('4층 양쪽 유리문 → 날개 위 넓은 4층 바닥 → 맨 뒤 통로로 이어짐, 왼쪽 끝 Q 유리방은 따로 떨어진 방(유리문으로만), 계단식을 내려오면 3층 앞 통로(12m)',
+      land && inQroom && top[0] < -BAL.rx && player.lv === 3 && near(floorY(3, player.x, player.z), 12, 0.01) && player.z < BAL.row0, [p, lLand, qw, qIn, qBlocked, top, player.lv, +player.z.toFixed(2)]); }
   { const lane = walk(4, -24.5, 7.8, 1, 0), laneName = (setPlayer(4, 0, 7.8, 0, 0), placeName());
     const wIn = walk(4, -DOOR4[0] - 1.75, 2, 0, -1)[1] < HZ - 0.5, eIn = walk(4, DOOR4[0] + 1.75, 8, 0, -1)[1] < HZ - 0.5;
     check('4층: 엘리베이터 홀에서 좁은 창가 복도(책상·의자, 액자 사진)를 따라 동쪽 끝까지, 비전홀 문은 서쪽 엘리베이터 홀과 동쪽 짧은 복도 끝 두 곳',
@@ -5958,7 +5951,7 @@ if (location.hash.includes('selftest')) {
     setPlayer(8, -10, -10.5, 0, 0); const n1 = placeName(); setPlayer(8, dn.cx, -10.5, 0, 0); const n2 = placeName(); setPlayer(8, rm.cx, -10.5, 0, 0); const n3 = placeName();
     check('8층 갤러리 복도: DNA 미니스트리 · 다니엘기도회 · 램넌트 청년국 구역', n1 === '8층 · DNA 미니스트리 앞' && n2 === '8층 · 다니엘기도회 안내' && n3 === '8층 · 램넌트 청년국 앞', [n1, n2, n3]);
     { const eb = walk(8, ELEV.x1 + 0.6, 2, 1, 0, 80), gy = walk(8, 33, -10.5, 0, 1, 120); const gn = placeName();
-      check('8층: 엘리베이터 문 바로 맞은편 REMNANT STUDIO 부스(약 3m), 계단 옆 헬스장은 유리문으로 들어감', near(eb[0], STUDIO8.x0 - 0.3) && STUDIO8.x0 - ELEV.x1 < 3.5 && gy[1] > -5 && gn === '8층 · 헬스장', [eb, gy, gn]); }
+      check('8층: 엘리베이터 맞은편 REMNANT STUDIO 부스가 사무실 벽에 빈틈 없이 붙음, 계단 옆 헬스장은 유리문으로 들어감', near(eb[0], STUDIO8.x0 - 0.3) && UP.hall - STUDIO8.x1 < 0.2 && gy[1] > -5 && gn === '8층 · 헬스장', [eb, gy, gn]); }
     p = walk(7, -22, -3, 1, 0, 100);
     const inCh = [p, placeName()];
     const cs = findNearSeat(); nearSeat = cs; toggleSit();
@@ -5969,9 +5962,9 @@ if (location.hash.includes('selftest')) {
     check('7층: 홀에서 벧엘홀 양문으로 들어가 앉으면 말씀 카드, 사물함 복도 → 유리문 → 동쪽 창가 복도', inCh[0][0] > -14 && inCh[1] === '7층 · 벧엘홀' && chOk && pw[1] > 5 && pwN === '7층 · 창가 복도' && lockN === '7층 · 사물함 복도' && seats[7].length > 600, [inCh, chOk, pw, pwN, lockN, seats[7].length]);
     const cafe = seats[6][seats[6].length - 1]; setPlayer(6, cafe.x, cafe.z - 0.3, 0, 0); nearSeat = findNearSeat(); toggleSit(); const sat6 = player.seat === cafe; standUp();
     check('6층 카페 의자에 앉기', sat6 && seats[6].length > 60, [sat6, seats[6].length]);
-    { const bn = walk(9, -25.5, 2.5, 0, -1, 120), bs = walk(9, -23, -2, 0, 1, 120);
-      check('9층: 계단 나오면 엘리베이터 홀을 사이에 두고 마주 보는 유리 부스 2개 (GOD IS LOVE · THE TRUTH WILL SET YOU FREE)', near(bn[1], BOOTHS9[0].z1 + 0.3) && near(bs[1], BOOTHS9[1].z0 - 0.3) && BOOTHS9[1].z0 - BOOTHS9[0].z1 < 12, [bn, bs]); }
-    setPlayer(5, -5, 0, 0, 0); const n5 = placeName(); setPlayer(9, -20, -1, 0, 0); infoCur = null; updateInfo(); const p9 = [placeName(), $('info').classList.contains('show') && /대교구/.test($('infoTitle').textContent)];
+    { const b9 = walk(9, ELEV.x1 + 0.6, 2, 1, 0, 120), gap = walk(9, -20, 6.5, 0, -1, 120);
+      check('9층: 엘리베이터 맞은편 부스가 8층과 같은 크기·자리 (사무실 벽에 빈틈 없이 붙음)', near(b9[0], STUDIO8.x0 - 0.3) && near(gap[1], STUDIO8.z1 + 0.3) && UP.hall - STUDIO8.x1 < 0.2, [b9, gap]); }
+    setPlayer(5, -5, 0, 0, 0); const n5 = placeName(); setPlayer(9, ELEV.x1 + 1, -10.9, 0, 0); infoCur = null; updateInfo(); const p9 = [placeName(), $('info').classList.contains('show') && /대교구/.test($('infoTitle').textContent)];
     { const gin = walk(10, -22, GYM10.door, 1, 0, 120), gwall = walk(10, -22, -6, 1, 0, 120);
       check('10층: 홀에서 엘리베이터 맞은편 양문으로 체육관에 들어가고(문 아닌 곳은 벽), 체육관은 두 층 높이', gin[0] > -15 && near(gwall[0], UP.hall - 0.4) && upperTop(10) - LEVEL_Y[10] > 8, [gin, gwall, +(upperTop(10) - LEVEL_Y[10]).toFixed(1)]); }
     setPlayer(10, 5, -20, 0, 0); const n10 = placeName();
