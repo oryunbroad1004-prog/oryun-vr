@@ -102,6 +102,27 @@
   .gamehud .ftTop{display:flex;justify-content:space-around;font-size:14px;color:var(--ink);margin-bottom:6px}
   .gamehud .ftTop b{color:var(--navy);font-size:22px}
   .ghint{text-align:center;font-weight:700;color:var(--gold);margin:4px 0 10px;font-size:15px}
+  /* 6층 나눔 게시판 · 4층 말씀 필사 */
+  .storyCard{max-width:560px}
+  .tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  .tagbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+  .tagbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .story{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px}
+  .story .t{font-weight:800;color:var(--navy);margin:6px 0 4px;font-size:15.5px}
+  .story .b{white-space:pre-wrap;line-height:1.65;font-size:14.5px;color:var(--ink)}
+  .story .m{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .story .cat{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;color:#fff}
+  .amen{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--ink)}
+  .amen.on{background:#fff4dc;border-color:#e0b33a}
+  .linkbtn{border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;cursor:pointer;padding:0}
+  .fld{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;margin:0 0 10px;background:#fff;color:var(--ink)}
+  textarea.fld{min-height:130px;resize:vertical;line-height:1.6}
+  .empty{text-align:center;color:var(--muted);padding:26px 10px;line-height:1.7}
+  #pilsaVerse{font-family:"Batang","Nanum Myeongjo",serif;font-size:19px;line-height:1.75;color:var(--navy);background:#fffaf0;border:1px solid #ecdcb4;border-radius:12px;padding:14px 16px;margin:0 0 4px}
+  #pilsaRef{text-align:right;color:var(--gold);font-weight:700;font-size:13.5px;margin:0 0 12px}
+  #pilsaBar{height:8px;border-radius:99px;background:#ece7dc;overflow:hidden;margin:2px 0 12px}
+  #pilsaBar i{display:block;height:100%;width:0;background:#2e9e4f;transition:width .15s}
+  #pilsaLog{font-size:13px;color:var(--muted);line-height:1.7;margin:10px 0 0}
   #lightPad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:0 0 10px}
   #lightPad button{height:52px;border-radius:12px;border:2px solid #cfd6e4;background:#f4f6fa;font-size:0;cursor:pointer;transition:background .08s}
   #lightPad button.on{background:#ffd33d;border-color:#e0a800;box-shadow:0 0 12px #ffd33d}
@@ -418,6 +439,7 @@
   <button id="btnPK" class="act">승부차기 하기</button>
   <button id="btnLights" class="act">불빛 잡기 하기</button>
   <button id="btnRec" class="act light">내 기록</button>
+  <button id="btnStory" class="act">나눔 게시판</button>
   <button id="btnDesk" class="act">직원에게 말 걸기</button>
   <button id="btnSit" class="act">앉기</button>
 </div>
@@ -452,6 +474,38 @@
   <div class="ghint" id="lightMsg">벽에 켜진 불빛과 같은 자리를 눌러요</div>
   <div id="lightPad"></div>
   <div class="row2"><button id="lightQuit" class="ghost">그만하기</button></div>
+</div>
+<div id="storyApp" class="overlay hidden">
+  <div class="card storyCard">
+    <div class="sub">6층 나눔 라운지 · 이 기기에 저장돼요 (시험판)</div>
+    <h2 style="margin-bottom:6px">나눔 게시판</h2>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:12px">내 이야기, 짧은 간증, 감사한 일을 편하게 남겨 주세요. 순위나 비교는 없어요.</p>
+    <div id="storyList">
+      <div class="tagrow" id="storyFilter"></div>
+      <button class="primary" id="storyWrite" style="margin-bottom:14px">✏️ 이야기 쓰기</button>
+      <div id="storyItems"></div>
+    </div>
+    <div id="storyForm" hidden>
+      <div class="tagrow" id="storyCats"></div>
+      <input class="fld" id="storyTitle" maxlength="40" placeholder="제목 (없어도 돼요)">
+      <textarea class="fld" id="storyBody" maxlength="600" placeholder="어떤 일이 있었나요? 하나님이 하신 일, 감사한 일, 내 이야기를 적어 주세요. (10자 이상)"></textarea>
+      <input class="fld" id="storyName" maxlength="12" placeholder="이름 (비우면 익명 · 성만 보여요)">
+      <div class="row2"><button class="ghost" id="storyCancel">취소</button><button class="primary" id="storyPost" style="flex:2;width:auto">올리기</button></div>
+    </div>
+    <button class="ghost" id="storyClose" style="width:100%;margin-top:10px">닫기</button>
+  </div>
+</div>
+<div id="pilsaApp" class="overlay hidden">
+  <div class="card">
+    <div class="sub" id="pilsaSub">4층 창가 자리 · 오늘의 말씀 필사</div>
+    <div id="pilsaVerse"></div>
+    <div id="pilsaRef"></div>
+    <textarea class="fld" id="pilsaIn" placeholder="위 말씀을 천천히 따라 써 보세요"></textarea>
+    <div id="pilsaBar"><i></i></div>
+    <div class="ghint" id="pilsaMsg" style="margin-top:0">한 글자씩 마음에 새기며 써 보세요</div>
+    <div class="row2"><button class="ghost" id="pilsaClose">일어나기</button><button class="primary" id="pilsaNext" style="flex:2;width:auto">다른 구절 쓰기</button></div>
+    <div id="pilsaLog"></div>
+  </div>
 </div>
 <div id="recCard" class="overlay hidden">
   <div class="card">
@@ -2190,9 +2244,9 @@ const UPPER = {
       { x0: 29, x1: 36, name: '제자훈련실 3', toWindow: true, closed: ['제자훈련실 3'] }] },
   // 6층 (영상 '5층에서6층' 0~159초): 오른쪽 계단(복도 동쪽 끝) → 창가 창고 통로 · 사랑의 클리닉 · 604호 → 창 없는 긴 복도
   // (앞쪽 벽에 기념패, 뒤쪽 벽에 도서관 뒷문) → 엘리베이터 홀 쪽 끝에 도서관 정문 → 라운지(소파·어항) → 홀 창 바로 옆 토비아스 카페(앞면 통창)
-  6: { name: '토비아스 카페 · 도서관', sub: '오륜교회 이야기 (기념패 복도)', corridor: '기념패 복도', backDoors: [[-17.3, -15.5]],
+  6: { name: '나눔 라운지 · 도서관', sub: '오륜교회 이야기 (기념패 복도)', corridor: '기념패 복도', backDoors: [[-17.3, -15.5]],
     north: [{ x0: -18, x1: 10, z0: -26, z1: UP.c0, name: '도서관' }],
-    rooms: [{ x0: -18, x1: 14, name: '토비아스 카페', toWindow: true, doors: { w: [7.6] } }, { x0: 14, x1: 24, name: '사랑의 클리닉', toWindow: true, closed: ['사랑의 클리닉'] },
+    rooms: [{ x0: -18, x1: 14, name: '나눔 라운지', toWindow: true, doors: { w: [7.6] } }, { x0: 14, x1: 24, name: '사랑의 클리닉', toWindow: true, closed: ['사랑의 클리닉'] },
       { x0: 24, x1: 33.4, name: '604호', toWindow: true, closed: ['604호'] }, { x0: 33.4, x1: 36, name: '창가 창고 통로', toWindow: true, doors: { n: [34.7] } }] },
   // 7층은 6층과 같은 구조. 6층 카페 자리와 그 앞 복도까지 모두 예배당
   7: { name: '벧엘홀 예배당', sub: '조용히 머무는 곳', corridor: '사물함 복도', backDoors: [[-24, -18], [32.2, 35.2]],
@@ -2632,15 +2686,15 @@ const FLOOR_BUILD = {
     //    가운데 긴 공용 테이블, 흰 가림판, 안쪽 벽 그림 액자와 접이식 유리문 작은 방들, 끝에 책 진열 테이블 (영상 114~159초)
     const C = UPPER[6].rooms[0], dz = C.doors.w[0];
     plane(15.6, top - y, L(0xc9d0a2), UP.hall - 0.115, y + (top - y) / 2, -1.2, 'nx');
-    sign(['TOBIAS COFFEE'], 3.4, 0.55, UP.hall - 0.12, y + 2.95, dz, 'nx', { bg: '#1d3b57', fg: '#ffffff', sizes: [170] });
+    sign(['나눔 라운지', '내 이야기 · 간증 게시판'], 3.4, 0.7, UP.hall - 0.12, y + 2.95, dz, 'nx', { bg: '#1d3b57', fg: '#ffffff', sizes: [170, 90] });
     floorRect(herringTex(), 1.6, C.x0, C.x1, UP.c1, 10, y + 0.02);
     box(-17.4, -11.6, y, y + 1.05, 3.4, 4.2, L(0xf1ece2)); box(-17.45, -11.55, y + 1.05, y + 1.1, 3.35, 4.25, L(0x8a5a35)); solid(lv, -17.4, -11.6, 3.4, 4.2);
     box(-17.2, -14.6, y + 1.1, y + 1.6, 3.5, 4.1, B(0xdff1f7, { transparent: true, opacity: 0.45 }));
     box(-17.9, -11.4, y, y + 2.6, 2.0, 2.3, L(0xf3efe6)); solid(lv, -17.9, -11.4, 2.0, 2.3);
     plane(6.0, 1.1, B(0xffffff, { map: textTex(1200, 220, (g, w, h) => {
-      g.fillStyle = '#f7e3e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#b0384f'; g.font = `800 60px ${FONT}`; g.textBaseline = 'middle'; g.fillText('TOBIAS', 30, h / 2);
+      g.fillStyle = '#f7e3e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#b0384f'; g.font = `800 60px ${FONT}`; g.textBaseline = 'middle'; g.fillText('나눔', 40, h / 2);
       g.font = `500 34px ${FONT}`; g.fillStyle = '#3b2a20';
-      ['아메리카노', '카페라떼', '생과일 주스', '케이크'].forEach((s, i) => g.fillText(s, 330 + (i % 2) * 420, 70 + Math.floor(i / 2) * 80));
+      ['따뜻한 차 한잔', '내 이야기', '짧은 간증', '감사 나눔'].forEach((s, i) => g.fillText(s, 330 + (i % 2) * 420, 70 + Math.floor(i / 2) * 80));
     }) }), -14.65, y + 2.0, 2.31, 'pz');
     // 창가 카운터석 + 꽃 화분 + 구리 펜던트
     box(-10, 13.8, y, y + 0.95, 9.25, 9.95, L(0xd9b07a)); solid(lv, -10, 13.8, 9.25, 9.95);
@@ -2679,7 +2733,13 @@ const FLOOR_BUILD = {
       for (let k = 1; k < 4; k++) box(x0 + k * (x1 - x0) / 4 - 0.03, x0 + k * (x1 - x0) / 4 + 0.03, y, y + 2.7, -6.2, -6.15, frameM);
       solid(lv, x0, x1, UP.c1, -6.2);
     }
-    [-15.5, -10.2, -5, 4.8, 13].forEach((x, i) => { plane(1.2, 0.95, B(0xffffff, { map: artTex(i * 55 + 200) }), x, y + 1.9, UP.c1 + 0.12, 'pz'); box(x - 0.25, x + 0.25, y + 2.5, y + 2.56, UP.c1 + 0.1, UP.c1 + 0.2, glowL(0xfff1c8, 1)); });
+    [-15.5, 4.8, 13].forEach((x, i) => { plane(1.2, 0.95, B(0xffffff, { map: artTex(i * 55 + 200) }), x, y + 1.9, UP.c1 + 0.12, 'pz'); box(x - 0.25, x + 0.25, y + 2.5, y + 2.56, UP.c1 + 0.1, UP.c1 + 0.2, glowL(0xfff1c8, 1)); });
+    // 나눔 게시판 (벽): 올린 이야기가 메모지처럼 붙음. 화면 아래 '나눔 게시판' 버튼으로 쓰고 읽음
+    { const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      story.board = { canvas: cv, tex }; drawStoryBoard();
+      plane(6.2, 2.48, B(0xffffff, { map: tex }), -5, y + 1.7, UP.c1 + 0.13, 'pz');
+      for (const bx of [-6.6, -3.4]) box(bx - 0.25, bx + 0.25, y + 3.05, y + 3.11, UP.c1 + 0.1, UP.c1 + 0.22, glowL(0xfff1c8, 1));
+      infoRect(lv, -8.2, -1.8, UP.c1 + 0.2, UP.c1 + 2.4, { tag: '6층 · 나눔 라운지', title: '나눔 게시판', body: '내 이야기, 짧은 간증, 감사한 일을 남기는 곳이에요. 화면 아래 ‘나눔 게시판’을 눌러 읽고 써 보세요. (시험판: 이 기기에만 저장돼요)' }); }
     // 끝 벽: 책 진열 테이블
     box(12.4, 13.8, y, y + 0.78, 3.4, 6.0, L(0xe9dcc4)); solid(lv, 12.4, 13.8, 3.4, 6.0);
     for (let i = 0; i < 7; i++) box(12.6 + (i % 2) * 0.6, 12.9 + (i % 2) * 0.6, y + 0.78, y + 1.1 + (i % 3) * 0.06, 3.6 + i * 0.32, 3.85 + i * 0.32, L([0xd94f6a, 0x3a6fc0, 0x2f8a6a, 0xe0b33a][i % 4]));
@@ -3144,7 +3204,7 @@ function buildLowerExtras() {
   // 창가 복도: 나무 책상 + 조각 나무 의자 (창을 봄)
   for (let x = R.a0 + 1.2; x <= R.a1 - 0.8; x += 2.35) {
     box(x - 0.75, x + 0.75, Y4 + 0.72, Y4 + 0.77, 9.0, 9.7, desk); box(x - 0.7, x + 0.7, Y4, Y4 + 0.72, 9.5, 9.62, deskLeg); solid(4, x - 0.75, x + 0.75, 9.0, 9.7);
-    chairs.push({ x, z: 8.45, yaw: Math.PI, y: Y4 });
+    chairs.push({ x, z: 8.45, yaw: Math.PI, y: Y4, pilsa: true });   // 앉으면 오늘의 말씀 필사
   }
   addSeats(4, chairs, 0x7a4a2a, 0x4a2a16);
   // 안쪽 벽: 목회자·장로 액자 사진과 이름표
@@ -3174,7 +3234,7 @@ function buildLowerExtras() {
     plane(0.7, 0.32, B(0x111111), (dx0 + dx1) / 2 - 2.4, Y4 + 2.6, HZ + 0.24, 'pz'); }
   // 동쪽: 짧은 복도 끝 창가 구석(작은 탁자·의자, 수납 상자, TV 받침대), 영상실(ON AIR)·통역실 유리문
   box(30.5, 32.0, Y4 + 0.72, Y4 + 0.76, 8.2, 9.2, desk); box(30.6, 31.9, Y4, Y4 + 0.72, 8.3, 9.1, deskLeg); solid(4, 30.5, 32.0, 8.2, 9.2);
-  addSeats(4, [{ x: 31.25, z: 7.7, yaw: Math.PI, y: Y4 }], 0x7a4a2a, 0x4a2a16);
+  addSeats(4, [{ x: 31.25, z: 7.7, yaw: Math.PI, y: Y4, pilsa: true }], 0x7a4a2a, 0x4a2a16);
   box(34.0, 35.8, Y4, Y4 + 0.7, 8.6, 9.8, L(0x2b2b2b)); solid(4, 34.0, 35.8, 8.6, 9.8);
   box(R.a1 + 0.02, R.a1 + 0.06, Y4, Y4 + 2.4, 3.8, 5.0, B(0xcfe0dc)); plane(1.25, 2.35, L(0xd8c8a8), R.a1 + 0.02, Y4 + 1.18, 4.4, 'px');
   plane(0.8, 1.4, B(0xcfe0dc, { transparent: true, opacity: 0.7 }), R.a1 + 0.04, Y4 + 1.3, 4.4, 'px');
@@ -3925,6 +3985,7 @@ addEventListener('keydown', e => {
   if (!started) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   if (prayOpen()) { if (e.key === 'Escape') closePrayApp(); return; }
+  if (storyOpen()) { if (e.key === 'Escape') { if (player.seat && player.seat.pilsa) standUp(); closeAll(); } return; }
   if (ft.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); ftShoot(); return; }
   if (dart.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); dartTap(); return; }
   if (bowl.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); bowlTap(); return; }
@@ -4041,7 +4102,7 @@ const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT;
 function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
-function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard'].forEach(id => $(id).classList.add('hidden')); closeThink(); if (prayOpen()) closePrayApp(); }
+function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard', 'storyApp', 'pilsaApp'].forEach(id => $(id).classList.add('hidden')); closeThink(); if (prayOpen()) closePrayApp(); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 
 function placeName() {
@@ -4094,7 +4155,7 @@ function placeName() {
 
 const FLOORS = [
   ['10F', '체육관 · 미니게임', 10], ['9F', '담임목사 집무실 · 교역자실 · 교구 안내', 9], ['8F', 'DNA 미니스트리 · 램넌트 스튜디오 · 청년국 · 헬스장', 8],
-  ['7F', '벧엘홀 예배당', 7], ['6F', '토비아스 카페 · 도서관 · 오륜교회 이야기', 6], ['5F', '부서실 · 강의실 · 친교실', 5],
+  ['7F', '벧엘홀 예배당', 7], ['6F', '나눔 라운지(간증 게시판) · 도서관 · 오륜교회 이야기', 6], ['5F', '부서실 · 강의실 · 친교실', 5],
   ['4F', '비전홀 발코니 · 자모실', 4], ['3F', '비전홀 발코니 · 개인기도실', 3], ['2F', '비전홀 · 본당', 2],
   ['1F', '그레이스홀 · 로비', 1], ['B1', '식당 · 헤브론홀', ''],
 ];
@@ -5294,6 +5355,134 @@ function updateLights(dt, now = performance.now()) {
   lightsUI(now);
 }
 $('btnLights').onclick = startLights;
+
+/* ================= 6층 나눔 게시판 (내 이야기 · 간증 · 감사) =================
+   시험판: 이 기기(localStorage)에만 저장. 서버를 붙일 때는 loadStory/saveStory만 서버 호출로 바꾸면 됨.
+   순위·비교는 일부러 없음 (최신순만). 이름은 성만 보임 */
+var STORY_KEY = 'oryun-story-v1';
+var STORY_CATS = [['testimony', '간증', '#8c2f39'], ['thanks', '감사', '#2e7d32'], ['answer', '기도 응답', '#2f5d9c'], ['daily', '일상', '#b0702e']];
+var story = { filter: 'all', cat: 'testimony', board: null };
+function loadStory() { try { return JSON.parse(localStorage.getItem(STORY_KEY)) || { posts: [], amened: [] }; } catch (e) { return { posts: [], amened: [] }; } }
+function saveStory(s) { try { localStorage.setItem(STORY_KEY, JSON.stringify(s)); } catch (e) { } }
+function addStory({ cat, title, body, name }, now = Date.now()) {
+  body = String(body || '').trim(); if (body.length < 10) return null;
+  const s = loadStory();
+  const p = { id: now.toString(36) + Math.random().toString(36).slice(2, 6), cat: STORY_CATS.some(c => c[0] === cat) ? cat : 'daily', title: String(title || '').trim().slice(0, 40),
+    body: body.slice(0, 600), name: String(name || '').trim().slice(0, 12), at: now, amen: 0, mine: true };
+  s.posts.unshift(p); s.posts = s.posts.slice(0, 300); saveStory(s); drawStoryBoard(); return p;
+}
+function amenStory(id) { const s = loadStory(), p = s.posts.find(q => q.id === id); if (!p || s.amened.includes(id)) return false; p.amen = (p.amen || 0) + 1; s.amened.push(id); saveStory(s); return true; }
+function deleteStory(id) { const s = loadStory(), n = s.posts.length; s.posts = s.posts.filter(p => !(p.id === id && p.mine)); s.amened = s.amened.filter(x => x !== id); saveStory(s); drawStoryBoard(); return s.posts.length < n; }
+const storyCat = k => STORY_CATS.find(c => c[0] === k) || STORY_CATS[3];
+const storyDate = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const storyOpen = () => !$('storyApp').classList.contains('hidden') || !$('pilsaApp').classList.contains('hidden');
+const inLounge = () => player.lv === 6 && player.x > -18 && player.x < 14 && player.z > UP.c1;
+function renderStory() {
+  const s = loadStory(), list = s.posts.filter(p => story.filter === 'all' || p.cat === story.filter);
+  const fl = $('storyFilter'); fl.innerHTML = '';
+  for (const [k, n] of [['all', '전체'], ...STORY_CATS]) { const b = document.createElement('button'); b.className = 'tagbtn' + (story.filter === k ? ' on' : ''); b.textContent = n; b.onclick = () => { story.filter = k; renderStory(); }; fl.appendChild(b); }
+  const box = $('storyItems'); box.innerHTML = '';
+  if (!list.length) { const e = document.createElement('div'); e.className = 'empty'; e.style.whiteSpace = 'pre-line'; e.textContent = s.posts.length ? '이 분류에는 아직 이야기가 없어요.' : '아직 올라온 이야기가 없어요.\n첫 이야기를 남겨 주세요!'; box.appendChild(e); return; }
+  for (const p of list) {
+    const [, cn, cc] = storyCat(p.cat), el = document.createElement('div'); el.className = 'story';
+    const tag = document.createElement('span'); tag.className = 'cat'; tag.style.background = cc; tag.textContent = cn; el.appendChild(tag);
+    if (p.title) { const t = document.createElement('div'); t.className = 't'; t.textContent = p.title; el.appendChild(t); }
+    const b = document.createElement('div'); b.className = 'b'; b.textContent = p.body; if (!p.title) b.style.marginTop = '8px'; el.appendChild(b);
+    const m = document.createElement('div'); m.className = 'm';
+    const who = document.createElement('span'); who.textContent = `${maskName(p.name)} · ${storyDate(p.at)}`; m.appendChild(who);
+    const right = document.createElement('span'); right.style.cssText = 'display:flex;gap:10px;align-items:center';
+    if (p.mine) { const del = document.createElement('button'); del.className = 'linkbtn'; del.textContent = '내 글 지우기'; del.onclick = () => { if (deleteStory(p.id)) { toast('내 글을 지웠어요'); renderStory(); } }; right.appendChild(del); }
+    const am = document.createElement('button'), done = s.amened.includes(p.id); am.className = 'amen' + (done ? ' on' : ''); am.textContent = `🙏 아멘${p.amen ? ' ' + p.amen : ''}`;
+    am.onclick = () => { if (amenStory(p.id)) renderStory(); }; right.appendChild(am);
+    m.appendChild(right); el.appendChild(m); box.appendChild(el);
+  }
+}
+function renderStoryCats() {
+  const c = $('storyCats'); c.innerHTML = '';
+  for (const [k, n] of STORY_CATS) { const b = document.createElement('button'); b.className = 'tagbtn' + (story.cat === k ? ' on' : ''); b.textContent = n; b.onclick = () => { story.cat = k; renderStoryCats(); }; c.appendChild(b); }
+}
+function openStory() { closeAll(); $('storyForm').hidden = true; $('storyList').hidden = false; renderStory(); $('storyApp').classList.remove('hidden'); }
+function openStoryForm() { $('storyList').hidden = true; $('storyForm').hidden = false; renderStoryCats(); $('storyBody').focus(); }
+function postStory() {
+  const p = addStory({ cat: story.cat, title: $('storyTitle').value, body: $('storyBody').value, name: $('storyName').value });
+  if (!p) { toast('이야기를 10자 이상 적어 주세요', 2200); return; }
+  $('storyTitle').value = ''; $('storyBody').value = '';
+  $('storyForm').hidden = true; $('storyList').hidden = false; story.filter = 'all'; renderStory();
+  toast('이야기가 나눔 게시판에 올라갔어요. 라운지 벽 게시판에도 붙었어요', 3200);
+}
+// 라운지 벽 게시판: 최신 이야기 6개를 메모지처럼
+function drawStoryBoard() {
+  const B0 = story.board; if (!B0) return;
+  const g = B0.canvas.getContext('2d'), w = B0.canvas.width, h = B0.canvas.height, posts = loadStory().posts.slice(0, 6);
+  g.fillStyle = '#c9a26b'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${90 + (i * 37) % 60},${60 + (i * 17) % 40},30,.18)`; g.fillRect((i * 97) % w, (i * 53) % h, 3, 3); }
+  g.strokeStyle = '#6b4a2e'; g.lineWidth = 22; g.strokeRect(11, 11, w - 22, h - 22);
+  g.fillStyle = '#3b2a20'; g.font = `800 46px ${FONT}`; g.textBaseline = 'middle'; g.fillText('나눔 게시판', 50, 70);
+  g.font = `500 28px ${FONT}`; g.fillStyle = '#4a3726'; g.fillText('내 이야기 · 간증 · 감사 · 기도 응답을 나눠요', 330, 72);
+  const notes = posts.length ? posts : [{ cat: 'daily', title: '첫 이야기를 남겨 주세요', body: '하나님이 하신 일, 감사한 일을 짧게 나눠요.', name: '' }];
+  const cols = ['#fff6b8', '#ffd9e2', '#d7f0ff', '#dff5d8', '#ffe7c4', '#ece1ff'];
+  notes.forEach((p, i) => {
+    const nx = 50 + (i % 3) * 400, ny = 120 + Math.floor(i / 3) * 190, rot = ((i * 7) % 5 - 2) * 0.012;
+    g.save(); g.translate(nx + 175, ny + 85); g.rotate(rot); g.translate(-175, -85);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(6, 8, 350, 170); g.fillStyle = cols[i % cols.length]; g.fillRect(0, 0, 350, 170);
+    g.fillStyle = storyCat(p.cat)[2]; g.fillRect(0, 0, 350, 12);
+    g.fillStyle = '#c0392b'; g.beginPath(); g.arc(175, 6, 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2a2218'; g.font = `800 28px ${FONT}`; g.textBaseline = 'top';
+    g.fillText((p.title || storyCat(p.cat)[1]).slice(0, 13), 18, 28);
+    g.font = `500 22px ${FONT}`; g.fillStyle = '#3b3226';
+    wrapPrayer(g, p.body, 314).slice(0, 3).forEach((l, k) => g.fillText(l, 18, 70 + k * 28));
+    if (posts.length) { g.font = `600 19px ${FONT}`; g.fillStyle = '#7a6a58'; g.fillText(`${maskName(p.name)} · ${storyDate(p.at)}`, 18, 145); }
+    g.restore();
+  });
+  B0.tex.needsUpdate = true;
+}
+$('btnStory').onclick = openStory;
+$('storyWrite').onclick = openStoryForm;
+$('storyCancel').onclick = () => { $('storyForm').hidden = true; $('storyList').hidden = false; };
+$('storyPost').onclick = postStory;
+$('storyClose').onclick = () => $('storyApp').classList.add('hidden');
+
+/* ================= 4층 창가 자리: 오늘의 말씀 필사 =================
+   앉으면 오늘의 말씀이 나오고, 그대로 따라 쓰면 '내 필사 노트'에 쌓임 (이 기기에 저장). 띄어쓰기·문장부호는 안 따짐 */
+var PILSA_KEY = 'oryun-pilsa-v1';
+var pilsa = { idx: 0, done: false };
+function loadPilsa() { try { return JSON.parse(localStorage.getItem(PILSA_KEY)) || { log: [] }; } catch (e) { return { log: [] }; } }
+const pilsaNorm = s => String(s).replace(/[\s.,·!?'"“”‘’:;()\-~…]/g, '');
+function pilsaScore(typed, verse) {
+  const a = pilsaNorm(typed), b = pilsaNorm(verse); let k = 0;
+  while (k < a.length && k < b.length && a[k] === b[k]) k++;
+  return { ok: a === b && b.length > 0, ratio: b.length ? k / b.length : 0, wrong: k < a.length };
+}
+function pilsaToday(now = Date.now()) { const d = new Date(now); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000) % SEAT_VERSES.length; }
+function pilsaLogUI() {
+  const L0 = loadPilsa().log;
+  $('pilsaLog').textContent = L0.length ? `내 필사 노트 · 지금까지 ${L0.length}구절\n` + L0.slice(0, 4).map(e => `${storyDate(e.at)} ${SEAT_VERSES[e.idx][1]}`).join('  ·  ') : '아직 필사한 말씀이 없어요. 오늘 첫 구절을 써 보세요.';
+  $('pilsaLog').style.whiteSpace = 'pre-line';
+}
+function openPilsa(next) {
+  closeAll();
+  pilsa.idx = next ? (pilsa.idx + 1) % SEAT_VERSES.length : pilsaToday(); pilsa.done = false;
+  const [v, ref] = SEAT_VERSES[pilsa.idx];
+  $('pilsaSub').textContent = next ? '4층 창가 자리 · 말씀 필사' : '4층 창가 자리 · 오늘의 말씀 필사';
+  $('pilsaVerse').textContent = v; $('pilsaRef').textContent = ref;
+  $('pilsaIn').value = ''; $('pilsaIn').disabled = false; $('pilsaBar').firstChild.style.width = '0%';
+  $('pilsaMsg').textContent = '한 글자씩 마음에 새기며 따라 써 보세요';
+  pilsaLogUI(); $('pilsaApp').classList.remove('hidden');
+}
+function pilsaInput() {
+  if (pilsa.done) return;
+  const [v, ref] = SEAT_VERSES[pilsa.idx], r = pilsaScore($('pilsaIn').value, v);
+  $('pilsaBar').firstChild.style.width = `${Math.round(r.ratio * 100)}%`;
+  if (r.ok) {
+    pilsa.done = true; const P = loadPilsa(); P.log.unshift({ at: Date.now(), idx: pilsa.idx }); P.log = P.log.slice(0, 500);
+    try { localStorage.setItem(PILSA_KEY, JSON.stringify(P)); } catch (e) { }
+    $('pilsaMsg').textContent = `필사 완료! ${ref} · 지금까지 ${P.log.length}구절을 썼어요`; $('pilsaIn').disabled = true; setExpr('happy', 1.2); pilsaLogUI();
+  } else $('pilsaMsg').textContent = r.wrong ? '앞 구절과 다른 글자가 있어요. 천천히 다시 확인해 보세요' : `${Math.round(r.ratio * 100)}% · 계속 써 보세요`;
+}
+$('pilsaIn').addEventListener('input', pilsaInput);
+$('pilsaNext').onclick = () => openPilsa(true);
+$('pilsaClose').onclick = () => standUp();
+
 $('lightQuit').onclick = () => stopLights(true);
 
 /* 표정 놀이: 그림 속 표정 6가지 (4초 동안) */
@@ -5633,6 +5822,7 @@ function toggleSit() {
   if (!nearSeat) return;
   player.seat = nearSeat; player.x = nearSeat.x; player.z = nearSeat.z; player.yaw = nearSeat.yaw; player.pitch = 0.04;
   ch.yaw = nearSeat.yaw; ch.jumpY = 0; ch.vy = 0; cam.elev = Math.max(cam.elev, 0.25);
+  if (nearSeat.pilsa) { openPilsa(false); return; }
   if (player.lv === 1 || player.lv === 7 || nearSeat.pray) {
     const s = nearSeat, [v, ref] = SEAT_VERSES[(s.verse ?? 0) % SEAT_VERSES.length];
     const card = $('prayer');
@@ -5650,7 +5840,7 @@ function standUp(silent) {
   // 좌석 뒤쪽 통로로 살짝 물러나서 일어서기
   const bx = s.x - Math.sin(s.yaw) * -0.5, bz = s.z - Math.cos(s.yaw) * -0.5;
   if (canStand(player.lv, bx, bz)) { player.x = bx; player.z = bz; }
-  $('prayer').classList.remove('show');
+  $('prayer').classList.remove('show'); $('pilsaApp').classList.add('hidden');
 }
 $('btnSit').onclick = toggleSit;
 
@@ -5700,6 +5890,7 @@ function loop() {
       $('btnLights').classList.toggle('show', nearLights() && !lights.on);
       $('btnRec').classList.toggle('show', !!recNear() && !bp.on && !rope.on && !ft.on && !dart.on && !bowl.on && !pk.on && !lights.on);
       $('btnDesk').classList.toggle('show', nearDesk());
+      $('btnStory').classList.toggle('show', inLounge());
       updateInfo();
       placeEl.textContent = placeName();
       updateMusic();
@@ -5934,7 +6125,7 @@ if (location.hash.includes('selftest')) {
     check('층 이동 목록에 5~10층이 열림', fl.length === 6, fl);
     const cnt = lv => INFO.filter(s => s.lv === lv).length;
     const counts = [5, 6, 7, 8, 9, 10].map(cnt);
-    check('층마다 소개판 (5층 부서 10 · 6층 기념패 18+1 · 7층 예배당 · 8층 14 · 9층 교구 4+1 · 10층 미니게임 ①자유투 ②줄넘기 ③다트 ④볼링 ⑤승부차기 ⑥불빛 잡기)', counts[0] === 10 && counts[1] === 19 && counts[2] === 1 && counts[3] === 14 && counts[4] === 5 && counts[5] === 6, counts);
+    check('층마다 소개판 (5층 부서 10 · 6층 기념패 18+1+나눔 게시판 · 7층 예배당 · 8층 14 · 9층 교구 4+1 · 10층 미니게임 ①자유투 ②줄넘기 ③다트 ④볼링 ⑤승부차기 ⑥불빛 잡기)', counts[0] === 10 && counts[1] === 20 && counts[2] === 1 && counts[3] === 14 && counts[4] === 5 && counts[5] === 6, counts);
     const ys = HISTORY.map(h => +h[0].slice(0, 4));
     check('연표는 홈페이지 연혁만 (1988~2024, 18장)', HISTORY.length === 18 && ys[0] === 1988 && ys[ys.length - 1] === 2024 && ys.every((y, i) => !i || y > ys[i - 1]), [HISTORY.length, ys[0], ys[ys.length - 1]]);
     const sp = INFO.find(s => s.title === '꿈을 품다');
@@ -5942,11 +6133,11 @@ if (location.hash.includes('selftest')) {
     const t6 = [$('info').classList.contains('show'), $('infoTitle').textContent, placeName()];
     setPlayer(6, sp.cx, 8.6, 0, 0); updateInfo(); const off6 = $('info').classList.contains('show');
     check('6층 기념패 복도: 기념패 앞에 서면 소개 카드가 열리고, 멀어지면 닫힘', t6[0] && t6[1] === '꿈을 품다' && t6[2] === '6층 · 기념패 복도' && !off6, [t6, off6]);
-    const rooms6 = [[-4, -20, '6층 · 도서관'], [0, 4, '6층 · 토비아스 카페'], [-24, 0, '6층 · 엘리베이터 홀'], [35, 0, '6층 · 창가 창고 통로'], [19, 0, '6층 · 사랑의 클리닉']].map(([x, z, nm]) => { setPlayer(6, x, z, 0, 0); return placeName() === nm; });
+    const rooms6 = [[-4, -20, '6층 · 도서관'], [0, 4, '6층 · 나눔 라운지'], [-24, 0, '6층 · 엘리베이터 홀'], [35, 0, '6층 · 창가 창고 통로'], [19, 0, '6층 · 사랑의 클리닉']].map(([x, z, nm]) => { setPlayer(6, x, z, 0, 0); return placeName() === nm; });
     p = walk(6, -16.4, -10.5, 0, -1, 60);                                    // 복도 서쪽 끝 정문으로 도서관
     const pc = walk(6, -22, 7.6, 1, 0, 400);                              // 엘리베이터 홀 창 옆 문으로 카페
     const pb = walk(6, 6, -10.5, 0, -1, 30);                               // 도서관 뒷문은 닫혀 있음
-    check('6층: 복도 끝 정문으로 도서관, 홀 창 옆 문으로 토비아스 카페, 클리닉·창고 통로·엘리베이터 홀 이름이 맞음', rooms6.every(Boolean) && p[1] < -14 && pc[0] > 12 && pb[1] > -12.2, [rooms6, p, pc, pb]);
+    check('6층: 복도 끝 정문으로 도서관, 홀 창 옆 문으로 나눔 라운지(옛 카페), 클리닉·창고 통로·엘리베이터 홀 이름이 맞음', rooms6.every(Boolean) && p[1] < -14 && pc[0] > 12 && pb[1] > -12.2, [rooms6, p, pc, pb]);
     const dn = INFO.find(s => s.title === '다니엘기도회'), rm = INFO.find(s => s.title === '램넌트 청년국');
     setPlayer(8, -10, -10.5, 0, 0); const n1 = placeName(); setPlayer(8, dn.cx, -10.5, 0, 0); const n2 = placeName(); setPlayer(8, rm.cx, -10.5, 0, 0); const n3 = placeName();
     check('8층 갤러리 복도: DNA 미니스트리 · 다니엘기도회 · 램넌트 청년국 구역', n1 === '8층 · DNA 미니스트리 앞' && n2 === '8층 · 다니엘기도회 안내' && n3 === '8층 · 램넌트 청년국 앞', [n1, n2, n3]);
@@ -6029,6 +6220,21 @@ if (location.hash.includes('selftest')) {
     check('10층 ④ 볼링(가운데 스트라이크·도랑 0·가장자리 일부, 3프레임 합계) ⑤ 승부차기(골·막힘·빗나감, 5번) ⑥ 불빛 잡기(맞으면 1개, 30초 끝) — 끝나면 점수 창',
       center === 10 && gutter === 0 && edge > 0 && edge < 10 && bBtn && r1 && spare && bEnd && pr === 'goal,save,goal,miss,miss,save' && pBtn && pEnd && lBtn && lit && lEnd,
       [center, gutter, edge, bBtn, r1, spare, bEnd, pr, pBtn, pEnd, lBtn, lit, lEnd]); }
+  // 6층 나눔 게시판 · 4층 말씀 필사 (시험용 저장소는 끝나고 되돌림)
+  { const keepS = localStorage.getItem(STORY_KEY), keepP = localStorage.getItem(PILSA_KEY); localStorage.removeItem(STORY_KEY); localStorage.removeItem(PILSA_KEY);
+    ensureFloor(6); const short = addStory({ cat: 'testimony', body: '짧아요' }) === null;
+    const p1 = addStory({ cat: 'testimony', title: '응답받은 기도', body: '오랫동안 기도하던 일이 응답되어 감사드립니다.', name: '김철수' }), p2 = addStory({ cat: 'thanks', body: '오늘도 함께 예배할 수 있어 감사해요.' });
+    const a1 = amenStory(p1.id), a2 = amenStory(p1.id); setPlayer(6, 0, 4, 0, 0); const btnLounge = inLounge(); openStory(); story.filter = 'thanks'; renderStory();
+    const onlyThanks = $('storyItems').children.length === 1 && /감사해요/.test($('storyItems').textContent); story.filter = 'all'; renderStory();
+    const masked = /김○○/.test($('storyItems').textContent) && !/철수/.test($('storyItems').textContent); const del = deleteStory(p2.id) && loadStory().posts.length === 1; closeAll();
+    const boardOk = !!story.board && story.board.tex.version > 0;
+    const v = SEAT_VERSES[pilsaToday()][0], part = pilsaScore(v.slice(0, 5), v), wrong = pilsaScore('가나다라마바사', v), full = pilsaScore(v.replace(/\s/g, '  '), v);
+    const chair = seats[4].find(s => s.pilsa); setPlayer(4, chair.x, chair.z - 0.3, 0, 0); nearSeat = findNearSeat(); toggleSit(); const opened = !$('pilsaApp').classList.contains('hidden') && $('pilsaVerse').textContent === v;
+    $('pilsaIn').value = v; pilsaInput(); const saved = loadPilsa().log.length === 1 && /필사 완료/.test($('pilsaMsg').textContent); standUp(); const closed = $('pilsaApp').classList.contains('hidden');
+    if (keepS === null) localStorage.removeItem(STORY_KEY); else localStorage.setItem(STORY_KEY, keepS); if (keepP === null) localStorage.removeItem(PILSA_KEY); else localStorage.setItem(PILSA_KEY, keepP); drawStoryBoard();
+    check('6층 나눔 게시판(10자 이상, 분류, 아멘은 한 번만, 이름은 성만, 내 글 지우기, 벽 게시판) · 4층 창가 자리 말씀 필사(앉으면 열림, 다 쓰면 노트에 저장)',
+      short && a1 && !a2 && btnLounge && onlyThanks && masked && del && boardOk && part.ratio > 0 && !part.ok && wrong.wrong && full.ok && opened && saved && closed,
+      [short, a1, a2, btnLounge, onlyThanks, masked, del, boardOk, +part.ratio.toFixed(2), wrong.wrong, full.ok, opened, saved, closed]); }
   { const names = ['1129_7부설교.mp4', '20261122_7부말씀.mp4', '1206_7부설교.mp4'].sort((a, b) => ledFileDate(b) - ledFileDate(a));
     check('전광판 내 컴퓨터 영상: 날짜 최신부터(12/6 → 11/29 → 11/22), 화면 이름표', names.join() === '1206_7부설교.mp4,1129_7부설교.mp4,20261122_7부말씀.mp4' && ledFileLabel('20261122_7부말씀.mp4') === '오륜교회 11월 22일 설교' && ledFileLabel('1206_7부설교.mp4') === '오륜교회 12월 6일 설교' && !!$('btnLedFile')
       && isSermon7('1206_7부설교.mp4') && isSermon7('20261122_7부말씀.mp4') && !isSermon7('1129_7부찬양+뉴스.mp4') && !isSermon7('1206_7부찬양.mp4') && !isSermon7('1115_4부설교.mp4'), [names, ledFileLabel('20261122_7부말씀.mp4')]); }
