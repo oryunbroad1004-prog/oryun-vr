@@ -2907,11 +2907,9 @@ const FLOOR_BUILD = {
       box(UP.hall + 0.12, UP.hall + 0.9, hy - 0.05, hy + 0.05, hz - 0.6, hz - 0.5, L(0xf2f2f2)); box(UP.hall + 0.12, UP.hall + 0.9, hy - 0.05, hy + 0.05, hz + 0.5, hz + 0.6, L(0xf2f2f2));
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.018, 8, 28), L(0xe0562a)); rim.rotation.x = Math.PI / 2; rim.position.set(UP.hall + 1.25, hy - 0.4, hz); addTo(rim);
     }
-    // ── 앞쪽 긴 벽: 큰 창에 가로 창살과 커튼, 창 앞에 쌓아 둔 의자 (영상 36·50~54초)
+    // ── 앞쪽 긴 벽: 큰 창에 가로 창살과 커튼 (영상 36·50~54초). 창 앞에 쌓아 둔 의자는 사용자 요청으로 치움
     for (const yy of [1.2, 2.2, 3.2, 4.2, 5.2, 6.2, 7.2]) box(UP.hall, 31, y + yy, y + yy + 0.05, 9.7, 9.78, L(0x8a939b));
     for (let x = -14; x < 30; x += 6.5) plane(1.6, top - y - 0.6, B(0xe9e2d2, { transparent: true, opacity: 0.85 }), x, y + (top - y) / 2, 9.65, 'nz');
-    for (let x = 2; x < 28; x += 0.75) box(x, x + 0.55, y, y + 1.3 + ((x * 7) % 3) * 0.15, 8.7, 9.3, L(0x2c3038));
-    solid(lv, 2, 28.3, 8.7, 9.3);
     // 쌓아 둔 의자
     for (let x = -16; x < -9.4; x += 0.7) box(x, x + 0.5, y, y + 1.5 + rnd() * 0.3, zN + 0.3, zN + 0.8, L(0x3a3d42));
     solid(lv, -16, -9.4, zN + 0.3, zN + 0.8);
@@ -4899,11 +4897,11 @@ $('ropeQuit').onclick = () => stopRope();
    승부차기: 좌우 조준 → 높이 조준 → 슛. 골키퍼는 왼쪽·가운데·오른쪽 중 하나로 몸을 날림. 5번 차서 넣은 골
    불빛 잡기: 벽 3×3 불빛 중 켜진 곳과 같은 자리를 누름(화면 버튼 또는 숫자 키). 30초 동안 잡은 개수, 잡을수록 빨라짐 */
 // 체육관 대칭: 입구에서 보면 왼쪽(안쪽 벽)에 ①자유투 ②줄넘기 ③다트, 오른쪽(창가)에 같은 x로 ④볼링 ⑤승부차기 ⑥불빛 잡기. dir: 굴리는·차는 방향(+1 = 창 쪽)
-var BOWL = { x: 5, foulZ: -6.4, headZ: 6.4, standZ: -8.0, dir: 1, half: 0.525, frames: 3, rollT: 1.6 };
+var BOWL = { x: 5, foulZ: -2.6, headZ: 6.4, standZ: -4.2, dir: 1, half: 0.525, frames: 3, rollT: 1.6 };
 var BOWL_PINS = (() => { const a = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) a.push({ r, dx: (i - r / 2) * 0.3, z: BOWL.headZ + r * 0.264 * BOWL.dir }); return a; })();
 var bowl = { on: false, pins: [], ball: null, aim: null, aim2: null, frame: 0, roll: 0, total: 0, up: [], stage: 0, ax: 0, adx: 0, t0: 0, fly: null, wait: 0, last: '' };
 var nearBowl = () => player.lv === 10 && !player.seat && Math.hypot(player.x - BOWL.x, player.z - BOWL.standZ) < 1.6;
-var PK = { x: 19, goalZ: 7.3, spotZ: -0.7, standZ: -2.0, dir: 1, halfW: 2.5, h: 2.0, n: 5, flyT: 0.55 };
+var PK = { x: 19, goalZ: 7.3, spotZ: 1.2, standZ: -0.1, dir: 1, halfW: 2.5, h: 2.0, n: 5, flyT: 0.55 };
 var PK_R = -PK.dir;   // 차는 사람 기준 오른쪽이 세계 x로 어느 쪽인지 (창 쪽을 보고 차면 오른쪽 = -x)
 var pk = { on: false, ball: null, keeper: null, cross: null, kicks: 0, goals: 0, stage: 0, ax: 0, ay: 1, t0: 0, fly: null, wait: 0, last: '' };
 var nearPK = () => player.lv === 10 && !player.seat && Math.hypot(player.x - PK.x, player.z - PK.standZ) < 1.6;
