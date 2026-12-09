@@ -102,6 +102,11 @@
   .gamehud .ftTop{display:flex;justify-content:space-around;font-size:14px;color:var(--ink);margin-bottom:6px}
   .gamehud .ftTop b{color:var(--navy);font-size:22px}
   .ghint{text-align:center;font-weight:700;color:var(--gold);margin:4px 0 10px;font-size:15px}
+  #lightPad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:0 0 10px}
+  #lightPad button{height:52px;border-radius:12px;border:2px solid #cfd6e4;background:#f4f6fa;font-size:0;cursor:pointer;transition:background .08s}
+  #lightPad button.on{background:#ffd33d;border-color:#e0a800;box-shadow:0 0 12px #ffd33d}
+  #lightPad button.hit{background:#3cc48a;border-color:#2a9a6a}
+  #lightPad button.bad{background:#ff5c7a;border-color:#d63b58}
   #recList{margin:0 0 14px;padding-left:22px;font-size:14px;line-height:1.9;color:var(--ink)}
   #recList li.new{font-weight:700;color:var(--navy)}
   #endScore{font-size:64px;font-weight:800;color:var(--navy);line-height:1.1;margin:10px 0 6px}
@@ -402,13 +407,16 @@
   <button id="btnPray" class="act light">기도제목 적기</button>
   <button id="btnSermon" class="act light">설교 영상 보기</button>
   <button id="btnLed" class="act light">전광판 만지기</button>
-  <button id="btnLedFile" class="act light">내 컴퓨터 영상 띄우기</button>
+  <button id="btnLedFile" class="act light">설교 파일 고르기</button>
   <button id="btnLedPick" class="act light">다른 파일 고르기</button>
   <input type="file" id="ledFileIn" accept="video/*" multiple hidden>
   <button id="btnFT" class="act">자유투 하기</button>
   <button id="btnBP" class="act">풍선 터뜨리기</button>
   <button id="btnRope" class="act">줄넘기 하기</button>
   <button id="btnDart" class="act">다트 하기</button>
+  <button id="btnBowl" class="act">볼링 하기</button>
+  <button id="btnPK" class="act">승부차기 하기</button>
+  <button id="btnLights" class="act">불빛 잡기 하기</button>
   <button id="btnRec" class="act light">내 기록</button>
   <button id="btnDesk" class="act">직원에게 말 걸기</button>
   <button id="btnSit" class="act">앉기</button>
@@ -428,6 +436,22 @@
   <div class="ftTop"><span>남은 다트 <b id="dartLeft">3</b>개</span><span><b id="dartScore">0</b>점</span><span>최고 <b id="dartBest">0</b>점</span></div>
   <div class="ghint" id="dartMsg">좌우로 움직이는 조준점을 멈춰요</div>
   <div class="row2"><button id="dartQuit" class="ghost">그만하기</button><button id="dartGo" class="primary" style="flex:2;width:auto">좌우 멈추기</button></div>
+</div>
+<div id="bowlHud" class="gamehud" hidden>
+  <div class="ftTop"><span>프레임 <b id="bowlFrame">1</b>/3</span><span><b id="bowlPins">0</b>핀</span><span>최고 <b id="bowlBest">0</b>핀</span></div>
+  <div class="ghint" id="bowlMsg">좌우로 움직이는 출발 자리를 멈춰요</div>
+  <div class="row2"><button id="bowlQuit" class="ghost">그만하기</button><button id="bowlGo" class="primary" style="flex:2;width:auto">자리 멈추기</button></div>
+</div>
+<div id="pkHud" class="gamehud" hidden>
+  <div class="ftTop"><span>남은 공 <b id="pkLeft">5</b>개</span><span><b id="pkGoals">0</b>골</span><span>최고 <b id="pkBest">0</b>골</span></div>
+  <div class="ghint" id="pkMsg">좌우로 움직이는 조준점을 멈춰요</div>
+  <div class="row2"><button id="pkQuit" class="ghost">그만하기</button><button id="pkGo" class="primary" style="flex:2;width:auto">좌우 멈추기</button></div>
+</div>
+<div id="lightHud" class="gamehud" hidden>
+  <div class="ftTop"><span>남은 시간 <b id="lightTime">30</b>초</span><span><b id="lightScore">0</b>개</span><span>최고 <b id="lightBest">0</b>개</span></div>
+  <div class="ghint" id="lightMsg">벽에 켜진 불빛과 같은 자리를 눌러요</div>
+  <div id="lightPad"></div>
+  <div class="row2"><button id="lightQuit" class="ghost">그만하기</button></div>
 </div>
 <div id="recCard" class="overlay hidden">
   <div class="card">
@@ -590,7 +614,7 @@
       <b>음악 · 설교</b><span>1층에서는 찬송가가 흐르고, 비전홀에서는 ‘설교 영상 보기’로 오륜 TV를 열 수 있어요</span>
       <b>엘리베이터</b><span>로비 왼쪽 끝 엘리베이터 앞에서 탈 수 있어요</span>
       <b>소개판</b><span>5~9층 소개판 앞에 서면 아래에 소개 글이 열려요</span>
-      <b>자유투</b><span>10층 체육관 자유투 선에서 ‘자유투 하기’ (Space로도 슛)</span>
+      <b>미니게임</b><span>10층 체육관: 자유투 · 줄넘기 · 다트 · 볼링 · 승부차기 · 불빛 잡기 (Space로도 슛·던지기)</span>
     </div>
     <button class="primary" data-close="help">계속 둘러보기</button>
   </div>
@@ -2069,7 +2093,7 @@ const UPPER = {
   9: { name: '담임목사 집무실 · 교역자실', sub: '목양국 · 회의실 · 교구목사실 · 상담실', corridor: '복도',
     rooms: [{ x0: -18, x1: -4, name: '목양실', toWindow: true, closed: ['목양실'] }, { x0: -4, x1: 8, name: '교역자실 2', toWindow: true, closed: ['교역자실 2'] },
       { x0: 8, x1: 20, name: '교역자실 3', toWindow: true, closed: ['교역자실 3'] }, { x0: 20, x1: 36, name: '상담실', toWindow: true, closed: ['상담실'] }] },
-  10: { name: '체육관', sub: '자유투 챌린지', gym: true, zN: -40 },
+  10: { name: '체육관', sub: '미니게임 6가지', gym: true, zN: -40 },
 };
 const roomZ = r => [r.z0 ?? UP.c1, r.toWindow ? 10 : UP.win];
 const COLOR = { dept: '#2f6f9f', story: '#8a4b2a', dna: '#1f6f78', daniel: '#8c2f39', remnant: '#3b2e7e', parish: '#2f6b45', gym: '#c0582b' };
@@ -2842,7 +2866,8 @@ const FLOOR_BUILD = {
         const dro = { tag: '10층 · 미니게임 ③', title: '다트', body: "흰 선 앞에 서서 '다트 하기'. 좌우로 움직이는 조준점을 한 번 눌러 멈추고, 위아래로 움직일 때 한 번 더 누르면 던져요. 세 개 던진 점수를 더해요.", accent: '#2f8a4a' };
         panel(lv, DART.x + 4.2, zN + 0.05, 3.0, 2.0, dro, false); infoRect(lv, DART.x - 1.5, DART.x + 1.5, zN, DART.standZ, dro); }      // 입구 쪽 안내판 (체육관에 들어오면 바로 보임)
       box(-14.05, -13.95, y, y + 1.4, -20.6, -19.4, L(0x888888)); solid(lv, -14.2, -13.8, -21.4, -18.6);
-      sign(['미니게임 존', '① 자유투 챌린지 · 골대 아래', '② 줄넘기 · 파란 매트', '③ 다트 · 그 옆 벽', '기록은 "내 기록"에서'], 2.8, 1.9, -13.9, y + 2.0, -20, 'px', { bg: '#17345c', fg: '#ffffff', sizes: [150, 95, 95, 95, 80] });
+      sign(['미니게임 존', '① 자유투 · ② 줄넘기 · ③ 다트', '안쪽 벽을 따라', '④ 볼링 · ⑤ 승부차기', '체육관 가운데', '⑥ 불빛 잡기 · 입구 쪽 벽', '기록은 "내 기록"에서'], 2.8, 2.3, -13.9, y + 2.1, -20, 'px', { bg: '#17345c', fg: '#ffffff', sizes: [90, 62, 46, 62, 46, 62, 52] });
+      buildGames10(lv, y, floorNum);
     }
     // 동쪽 무대: 검은 배경막, 드럼, 스피커
     box(31, 36, y, y + 0.6, -24, -4, L(0x3a2c22)); solid(lv, 31, 36, -24, -4);
@@ -3134,7 +3159,7 @@ function drawLedSlide(i) {
     const lines = wrapText(g, SERMONS[i - 1], w * 0.84), lh = 132, y0 = h * .48 - (lines.length - 1) * lh / 2;
     lines.forEach((ln, k) => g.fillText(ln, w / 2, y0 + k * lh));
     g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `500 36px ${FONT}`;
-    g.fillText(EMBED ? '화면 아래 ‘7부 설교 띄우기’를 누르면 이 전광판에서 설교 영상이 나와요' : '설교 영상은 화면 아래 ‘설교 영상 보기’를 눌러 오륜 TV에서 볼 수 있어요', w / 2, h * .84);
+    g.fillText(EMBED ? '화면 아래 ‘설교 띄우기’를 누르면 이 전광판에서 설교 영상이 나와요' : '설교 영상은 화면 아래 ‘설교 영상 보기’를 눌러 오륜 TV에서 볼 수 있어요', w / 2, h * .84);
   }
   T.led.needsUpdate = true;
 }
@@ -3203,9 +3228,9 @@ addEventListener('message', e => {
 // 이 컴퓨터에 있는 영상 파일을 전광판에 (파일은 어디에도 올리지 않고 이 브라우저 안에서만 재생, 최신 날짜부터 차례로)
 const ledLocal = { files: [], idx: 0, url: '', video: null };
 function ledFileDate(n) { const m = n.match(/(?:20\d{2})?(\d{2})(\d{2})_/); return m ? +(m[1] + m[2]) : 0; }
-function ledFileLabel(n) {
-  const m = n.match(/(?:20\d{2})?(\d{2})(\d{2})_/), base = n.replace(/\.[^.]+$/, '').replace(/^(?:20\d{2})?\d{4}_/, '').trim();
-  return m ? `${+m[1]}월 ${+m[2]}일 · ${base}` : base;
+function ledFileLabel(n) {   // 화면에는 '오륜교회 12월 6일 설교'처럼만 (몇 부 예배인지는 안 씀)
+  const m = n.match(/(?:20\d{2})?(\d{2})(\d{2})_/);
+  return m ? `오륜교회 ${+m[1]}월 ${+m[2]}일 설교` : '오륜교회 설교';
 }
 function playLocal(i) {
   const Lc = ledLocal; if (!EMBED || !Lc.files.length) return;
@@ -3830,13 +3855,16 @@ addEventListener('keydown', e => {
   if (prayOpen()) { if (e.key === 'Escape') closePrayApp(); return; }
   if (ft.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); ftShoot(); return; }
   if (dart.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); dartTap(); return; }
+  if (bowl.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); bowlTap(); return; }
+  if (pk.on && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); pkTap(); return; }
+  if (lights.on && e.code in LIGHT_KEYS) { e.preventDefault(); lightPress(LIGHT_KEYS[e.code]); return; }
   if (ft.on && e.code === 'Escape') { stopFT(true); return; }
   keys[e.code] = true;
   if (e.code === 'KeyE') toggleSit();
   if (e.code === 'KeyV') setView(cam.mode === 3 ? 1 : 3);
   if ((e.code === 'Enter' && e.target.tagName !== 'BUTTON') || e.code === 'KeyT') { e.preventDefault(); keys[e.code] = false; openThink(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!player.seat && ch.jumpY === 0 && ch.vy === 0) ch.vy = 4.2; }
-  if (e.code === 'Escape') { closeAll(); closeDress(); closeThink(); stopBP(); stopRope(); stopDart(true); }
+  if (e.code === 'Escape') { closeAll(); closeDress(); closeThink(); stopBP(); stopRope(); stopDart(true); stopBowl(true); stopPK(true); stopLights(true); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -3955,6 +3983,9 @@ function placeName() {
     if (lv === 5 && inToddler()) return '5층 · 토들러랜드';
     if (lv === 10 && (nearRope() || rope.on)) return '10층 · 체육관 · 줄넘기';
     if (lv === 10 && (nearDart() || dart.on)) return '10층 · 체육관 · 다트';
+    if (lv === 10 && (nearBowl() || bowl.on)) return '10층 · 체육관 · 볼링';
+    if (lv === 10 && (nearPK() || pk.on)) return '10층 · 체육관 · 승부차기';
+    if (lv === 10 && (nearLights() || lights.on)) return '10층 · 체육관 · 불빛 잡기';
     if (U.gym) return x < UP.hall && z < UP.win ? '10층 · 엘리베이터 홀' : nearFT() || ft.on ? '10층 · 체육관 · 자유투 선' : '10층 · 체육관';
     for (const r of U.north || []) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return `${lv}층 · ${r.name}`;
     for (const r of U.rooms) { const [z0, z1] = roomZ(r); if (x > r.x0 && x < r.x1 && z > z0 && z < z1) return `${lv}층 · ${r.name}`; }
@@ -4179,7 +4210,8 @@ function updateThink() {
 
 /* ================= 미니게임 기록 (이 기기에 저장: 최고 기록 + 최근 10번) ================= */
 var GAMES_KEY = 'oryun-games-v1';
-var GAME_INFO = { bp: { name: '풍선 터뜨리기', unit: '개', where: '5층 토들러랜드' }, rope: { name: '줄넘기', unit: '번', where: '10층 체육관' }, dart: { name: '다트', unit: '점', where: '10층 체육관' }, ft: { name: '자유투 챌린지', unit: '골', where: '10층 체육관' } };
+var GAME_INFO = { bp: { name: '풍선 터뜨리기', unit: '개', where: '5층 토들러랜드' }, rope: { name: '줄넘기', unit: '번', where: '10층 체육관' }, dart: { name: '다트', unit: '점', where: '10층 체육관' }, ft: { name: '자유투 챌린지', unit: '골', where: '10층 체육관' },
+  bowl: { name: '볼링', unit: '핀', where: '10층 체육관' }, pk: { name: '승부차기', unit: '골', where: '10층 체육관' }, lights: { name: '불빛 잡기', unit: '개', where: '10층 체육관' } };
 function loadGames() { try { return JSON.parse(localStorage.getItem(GAMES_KEY)) || {}; } catch (e) { return {}; } }
 function saveRecord(game, score) {
   const all = loadGames(), r = all[game] || { best: 0, log: [] };
@@ -4623,9 +4655,9 @@ function ledIdb(key, put) {
 }
 function playPicked(fs, ask) {
   const vids = fs.filter(f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name)).sort((a, b) => ledFileDate(b.name) - ledFileDate(a.name));
-  if (!vids.length) { if (ask) toast(fs.length ? `영상 파일이 아니에요 (${fs.map(f => f.name).join(', ').slice(0, 60)}). 7부 설교 mp4 파일을 골라 주세요` : '고른 파일이 없어요. 7부 설교 mp4 파일을 골라 주세요', 4800); return false; }
+  if (!vids.length) { if (ask) toast(fs.length ? `영상 파일이 아니에요 (${fs.map(f => f.name).join(', ').slice(0, 60)}). 설교 mp4 파일을 골라 주세요` : '고른 파일이 없어요. 설교 mp4 파일을 골라 주세요', 4800); return false; }
   ledLocal.files = vids; startLed(); playLocal(0);
-  if (ask) toast(`${ledFileLabel(vids[0].name)} 부터 ${vids.length}편을 전광판에서 계속 돌려요 · 이 컴퓨터에서만 보여요`, 4200);
+  if (ask) toast(vids.length > 1 ? `${ledFileLabel(vids[0].name)}부터 ${vids.length}편을 전광판에서 계속 돌려요 · 이 컴퓨터에서만 보여요` : `${ledFileLabel(vids[0].name)}를 전광판에서 계속 돌려요 · 이 컴퓨터에서만 보여요`, 4200);
   return true;
 }
 // 기억해 둔 파일 다시 열기 (허락이 필요하면 이 버튼을 누를 때 물어봄)
@@ -4681,7 +4713,7 @@ $('btnLedFile').onclick = async () => {
   pickSermons();
 };
 $('btnLedPick').onclick = () => { if (ledLocal.files.length) stopLocal(); pickSermons(); };
-$('ledFileIn').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; playPicked(fs, true); };var recNear = () => inToddler() ? 'bp' : nearRope() ? 'rope' : nearDart() ? 'dart' : nearFT() ? 'ft' : null;
+$('ledFileIn').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; playPicked(fs, true); };var recNear = () => inToddler() ? 'bp' : nearRope() ? 'rope' : nearDart() ? 'dart' : nearFT() ? 'ft' : nearBowl() ? 'bowl' : nearPK() ? 'pk' : nearLights() ? 'lights' : null;
 $('btnRec').onclick = () => { const g = recNear(); if (g) openRecords(g); };
 
 /* ================= 5층 토들러랜드: 풍선 터뜨리기 =================
@@ -4862,6 +4894,318 @@ $('btnRope').onclick = startRope;
 $('ropeJump').onclick = ropeJump;
 $('ropeQuit').onclick = () => stopRope();
 
+/* ================= 10층 체육관 ④ 볼링 · ⑤ 승부차기 · ⑥ 불빛 잡기 =================
+   볼링: 좌우로 움직이는 출발 자리를 멈추고, 핀 쪽 방향을 한 번 더 멈추면 굴러감. 3프레임(프레임마다 2구), 쓰러뜨린 핀 합계
+   승부차기: 좌우 조준 → 높이 조준 → 슛. 골키퍼는 왼쪽·가운데·오른쪽 중 하나로 몸을 날림. 5번 차서 넣은 골
+   불빛 잡기: 벽 3×3 불빛 중 켜진 곳과 같은 자리를 누름(화면 버튼 또는 숫자 키). 30초 동안 잡은 개수, 잡을수록 빨라짐 */
+var BOWL = { x: 19, foulZ: -5.2, headZ: -20.6, standZ: -3.8, half: 0.525, frames: 3, rollT: 1.6 };
+var BOWL_PINS = (() => { const a = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) a.push({ r, dx: (i - r / 2) * 0.3, z: BOWL.headZ - r * 0.264 }); return a; })();
+var bowl = { on: false, pins: [], ball: null, aim: null, aim2: null, frame: 0, roll: 0, total: 0, up: [], stage: 0, ax: 0, adx: 0, t0: 0, fly: null, wait: 0, last: '' };
+var nearBowl = () => player.lv === 10 && !player.seat && Math.hypot(player.x - BOWL.x, player.z - BOWL.standZ) < 1.6;
+var PK = { x: 27, goalZ: -22, spotZ: -14, standZ: -12.9, halfW: 2.5, h: 2.0, n: 5, flyT: 0.55 };
+var pk = { on: false, ball: null, keeper: null, cross: null, kicks: 0, goals: 0, stage: 0, ax: 0, ay: 1, t0: 0, fly: null, wait: 0, last: '' };
+var nearPK = () => player.lv === 10 && !player.seat && Math.hypot(player.x - PK.x, player.z - PK.standZ) < 1.6;
+var LIGHTS = { z: -5, standX: -15.2, secs: 30 };
+var lights = { on: false, bulbs: [], t0: 0, score: 0, cur: -1, last: -1, until: 0, gap: 0, flash: [0, 0, 0, 0, 0, 0, 0, 0, 0], kind: [] };
+var nearLights = () => player.lv === 10 && !player.seat && Math.hypot(player.x - LIGHTS.standX, player.z - LIGHTS.z) < 1.6;
+var LIGHT_KEYS = { Digit7: 0, Digit8: 1, Digit9: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit1: 6, Digit2: 7, Digit3: 8, Numpad7: 0, Numpad8: 1, Numpad9: 2, Numpad4: 3, Numpad5: 4, Numpad6: 5, Numpad1: 6, Numpad2: 7, Numpad3: 8 };
+function flatMark(color, r0, r1) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 28), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, depthTest: false }));
+  m.renderOrder = 20; m.visible = false; scene.add(m); return m;
+}
+// 10층 건물을 지을 때 함께: 볼링 레인·핀, 골대·골키퍼, 불빛 벽
+function buildGames10(lv, y, floorNum) {
+  // ── ④ 볼링 레인 (체육관 가운데, 안쪽으로 굴림)
+  { const lx0 = BOWL.x - BOWL.half, lx1 = BOWL.x + BOWL.half, zEnd = BOWL.headZ - 1.3, len = BOWL.foulZ + 0.6 - zEnd;
+    const laneTex = textTex(128, 2048, (g, w, h) => {
+      g.fillStyle = '#e3b97f'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(150,95,40,.12)' : 'rgba(255,240,210,.12)'; g.fillRect(i * 8, 0, 8, h); }
+      g.fillStyle = '#7a3b1e'; for (let i = 0; i < 7; i++) { const x = 8 + i * 18.6, yy = h * 0.78 - Math.abs(i - 3) * 22; g.beginPath(); g.moveTo(x, yy - 20); g.lineTo(x - 5, yy); g.lineTo(x + 5, yy); g.fill(); }
+      g.fillStyle = '#c0392b'; g.fillRect(0, h * 0.965, w, 10);
+    });
+    plane(lx1 - lx0, len, L(0xffffff, { map: laneTex }), BOWL.x, y + 0.035, zEnd + len / 2, 'up');
+    for (const s of [-1, 1]) {
+      plane(0.24, len, L(0x40444b), BOWL.x + s * (BOWL.half + 0.12), y + 0.02, zEnd + len / 2, 'up');
+      box(BOWL.x + s * (BOWL.half + 0.24) - 0.04, BOWL.x + s * (BOWL.half + 0.24) + 0.04, y, y + 0.14, zEnd, BOWL.foulZ, L(0x8a5a35));
+    }
+    box(lx0 - 0.45, lx1 + 0.45, y, y + 1.3, zEnd - 0.2, zEnd, L(0x1d1f24));
+    solid(lv, lx0 - 0.45, lx1 + 0.45, zEnd - 0.2, BOWL.headZ + 0.6);
+    sign(['④ 볼링'], 1.8, 0.5, BOWL.x, y + 1.75, zEnd + 0.01, 'pz', { bg: '#6c3483', fg: '#ffffff', sizes: [260] });
+    const pinGeo = new THREE.CylinderGeometry(0.035, 0.06, 0.34, 12), headGeo = new THREE.SphereGeometry(0.045, 12, 10), bandGeo = new THREE.CylinderGeometry(0.041, 0.041, 0.03, 12);
+    const white = L(0xf6f4ef), red = L(0xc0392b);
+    bowl.pins = BOWL_PINS.map(p => {
+      const g = new THREE.Group(), b = new THREE.Mesh(pinGeo, white), hd = new THREE.Mesh(headGeo, white), band = new THREE.Mesh(bandGeo, red);
+      b.position.y = 0.17; hd.position.y = 0.38; band.position.y = 0.3; g.add(b, hd, band);
+      g.position.set(BOWL.x + p.dx, y, p.z); g.userData.home = g.position.clone(); addTo(g); return g;
+    });
+    bowl.ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), L(0x2a3f8f)); addTo(bowl.ball);
+    box(BOWL.x + 0.9, BOWL.x + 1.5, y, y + 0.62, BOWL.standZ - 0.5, BOWL.standZ + 0.5, L(0x3a3d42)); solid(lv, BOWL.x + 0.9, BOWL.x + 1.5, BOWL.standZ - 0.5, BOWL.standZ + 0.5);
+    bowl.home = new THREE.Vector3(BOWL.x + 1.2, y + 0.73, BOWL.standZ); bowl.ball.position.copy(bowl.home);
+    floorNum('4', BOWL.x - 1.4, BOWL.standZ + 0.4, '#6c3483');
+    const bo = { tag: '10층 · 미니게임 ④', title: '볼링', body: "레인 앞에 서서 '볼링 하기'. 좌우로 움직이는 출발 자리를 멈추고, 핀 쪽 노란 표시가 움직일 때 한 번 더 누르면 굴러가요. 3프레임 동안 쓰러뜨린 핀을 더해요.", accent: '#6c3483' };
+    box(BOWL.x - 2.45, BOWL.x - 2.35, y, y + 0.7, BOWL.foulZ - 0.05, BOWL.foulZ + 0.05, L(0x888888));
+    panel(lv, BOWL.x - 2.4, BOWL.foulZ + 0.07, 2.2, 1.5, bo, false); infoRect(lv, BOWL.x - 1.2, BOWL.x + 1.0, BOWL.foulZ, BOWL.standZ + 1.0, bo);
+  }
+  // ── ⑤ 승부차기 (작은 골대, 인조 잔디)
+  { const gx0 = PK.x - PK.halfW, gx1 = PK.x + PK.halfW, gz = PK.goalZ, depth = 1.1, white = L(0xf4f4f4);
+    plane(7.0, 12.4, L(0x3f8f4a), PK.x, y + 0.02, (gz - 1.4 + PK.standZ + 1.6) / 2, 'up');
+    plane(0.3, 0.3, B(0xffffff), PK.x, y + 0.03, PK.spotZ, 'up');
+    plane(gx1 - gx0 + 2.4, 0.06, B(0xffffff), PK.x, y + 0.03, gz, 'up');
+    for (const px of [gx0, gx1]) box(px - 0.06, px + 0.06, y, y + PK.h + 0.06, gz - 0.06, gz + 0.06, white);
+    box(gx0 - 0.06, gx1 + 0.06, y + PK.h, y + PK.h + 0.12, gz - 0.06, gz + 0.06, white);
+    const netTex = textTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
+    netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
+    const net = (w, h, x, yy, z, face) => { const t = netTex.clone(); t.needsUpdate = true; t.repeat.set(w / 1.0, h / 1.0); plane(w, h, B(0xffffff, { map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false }), x, yy, z, face); };
+    net(gx1 - gx0, PK.h, PK.x, y + PK.h / 2, gz - depth, 'pz');
+    net(depth, PK.h, gx0, y + PK.h / 2, gz - depth / 2, 'px'); net(depth, PK.h, gx1, y + PK.h / 2, gz - depth / 2, 'nx');
+    net(gx1 - gx0, depth, PK.x, y + PK.h, gz - depth / 2, 'down');
+    solid(lv, gx0 - 0.2, gx1 + 0.2, gz - depth - 0.1, gz + 0.1);
+    const kp = new THREE.Group(), jersey = L(0xf1c40f), dark = L(0x222428), skin = L(0xf0c8a0);
+    const part = (w, h, d, x, yy, m) => { const b = new THREE.Mesh(UNIT, m); b.scale.set(w, h, d); b.position.set(x, yy, 0); kp.add(b); return b; };
+    part(0.16, 0.8, 0.18, -0.13, 0.4, dark); part(0.16, 0.8, 0.18, 0.13, 0.4, dark); part(0.5, 0.62, 0.28, 0, 1.12, jersey);
+    part(0.14, 0.6, 0.14, -0.36, 1.25, jersey).rotation.z = -0.5; part(0.14, 0.6, 0.14, 0.36, 1.25, jersey).rotation.z = 0.5;
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), skin); hd.position.y = 1.6; kp.add(hd);
+    kp.position.set(PK.x, y, gz + 0.5); addTo(kp); pk.keeper = kp; pk.keeperHome = kp.position.clone();
+    pk.ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), L(0xffffff, { map: textTex(128, 64, (g, w, h) => { g.fillStyle = '#fafafa'; g.fillRect(0, 0, w, h); g.fillStyle = '#222'; for (const [cx, cy] of [[20, 20], [64, 40], [108, 18], [42, 56], [90, 60]]) { g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill(); } }) }));
+    pk.ballHome = new THREE.Vector3(PK.x, y + 0.11, PK.spotZ); pk.ball.position.copy(pk.ballHome); addTo(pk.ball);
+    floorNum('5', PK.x - 2.0, PK.standZ + 0.4, '#1e8449');
+    const po = { tag: '10층 · 미니게임 ⑤', title: '승부차기', body: "공 뒤에 서서 '승부차기 하기'. 좌우로 움직이는 조준점을 멈추고, 위아래로 움직일 때 한 번 더 누르면 슛! 골키퍼가 어디로 몸을 날릴지 몰라요. 5번 차서 넣은 골을 세요.", accent: '#1e8449' };
+    box(gx0 - 1.25, gx0 - 1.15, y, y + 0.7, gz + 0.95, gz + 1.05, L(0x888888));
+    panel(lv, gx0 - 1.2, gz + 1.07, 2.2, 1.5, po, false); infoRect(lv, PK.x - 1.2, PK.x + 1.2, PK.spotZ, PK.standZ + 1.0, po);
+  }
+  // ── ⑥ 불빛 잡기 (입구 쪽 벽의 3×3 불빛)
+  { const wx = UP.hall + 0.14, z = LIGHTS.z;
+    box(wx, wx + 0.08, y + 0.6, y + 3.0, z - 1.6, z + 1.6, L(0x1e2533));
+    const geo = new THREE.CircleGeometry(0.3, 28);
+    lights.bulbs = [];
+    for (let i = 0; i < 9; i++) {   // 왼쪽 위부터 (벽을 보고 섰을 때 오른쪽이 -z)
+      const r = Math.floor(i / 3), c = i % 3, m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x39404d }));
+      m.position.set(wx + 0.1, y + 2.55 - r * 0.78, z + (1 - c) * 0.95); m.rotation.y = Math.PI / 2; addTo(m); lights.bulbs.push(m);
+    }
+    sign(['⑥ 불빛 잡기'], 2.4, 0.5, wx + 0.1, y + 3.4, z, 'px', { bg: '#c0392b', fg: '#ffffff', sizes: [240] });
+    plane(2.0, 0.08, B(0xffffff), LIGHTS.standX + 0.45, y + 0.03, z, 'up').rotation.z = Math.PI / 2;
+    floorNum('6', LIGHTS.standX + 1.6, z + 1.6, '#c0392b');
+    const lo = { tag: '10층 · 미니게임 ⑥', title: '불빛 잡기', body: "흰 선 앞에 서서 '불빛 잡기 하기'. 벽에 켜진 불빛과 같은 자리를 화면 버튼(또는 숫자 키 7·8·9 / 4·5·6 / 1·2·3)으로 눌러요. 30초 동안 몇 개 잡을까요? 잡을수록 빨라져요.", accent: '#c0392b' };
+    panel(lv, wx + 0.02, z - 3.0, 2.2, 1.5, lo, false, 'px'); infoRect(lv, LIGHTS.standX - 1.0, LIGHTS.standX + 1.3, z - 1.6, z + 1.6, lo);
+  }
+}
+
+// ── ④ 볼링
+// 출발 자리 x0(레인 가운데 기준, m)와 핀까지 옆으로 가는 정도 dx로 쓰러지는 핀 번호들. rand: 핀끼리 부딪혀 넘어질지 (시험 때는 고정)
+function bowlKnock(x0, dx, up, rand = Math.random) {
+  const at = z => x0 + dx * (BOWL.foulZ - z) / (BOWL.foulZ - BOWL.headZ);
+  if (Math.abs(at(BOWL.headZ)) > BOWL.half - 0.03) return [];   // 핀에 닿기 전에 도랑으로
+  const down = new Set();
+  BOWL_PINS.forEach((p, i) => { if (up[i] && Math.abs(at(p.z) - p.dx) < 0.17) down.add(i); });
+  for (let r = 0; r < 3; r++) BOWL_PINS.forEach((p, i) => {
+    if (!down.has(i) || p.r !== r) return;
+    BOWL_PINS.forEach((q, j) => { if (up[j] && !down.has(j) && q.r === r + 1 && Math.abs(q.dx - p.dx) < 0.16 && rand() < 0.8) down.add(j); });
+  });
+  return [...down];
+}
+function bowlPinsReset() {
+  bowl.pins.forEach((g, i) => { g.position.copy(g.userData.home); g.rotation.set(0, 0, 0); g.visible = !bowl.on || bowl.up[i]; });
+}
+function bowlUI() {
+  $('bowlFrame').textContent = Math.min(BOWL.frames, bowl.frame + 1); $('bowlPins').textContent = bowl.total; $('bowlBest').textContent = (loadGames().bowl || {}).best || 0;
+  $('bowlMsg').textContent = bowl.last || (bowl.stage === 0 ? `${bowl.roll + 1}구 · 좌우로 움직이는 출발 자리를 멈춰요` : '이번엔 핀 쪽 노란 표시! 한 번 더 누르면 굴러가요');
+  $('bowlGo').textContent = bowl.stage === 0 ? '자리 멈추기' : '굴리기!';
+}
+function startBowl() {
+  if (bowl.on) return;
+  closeAll(); ensureFloor(10); standUp(true); dest = null;
+  Object.assign(player, { x: BOWL.x, z: BOWL.standZ, yaw: 0, pitch: 0.12 }); ch.yaw = 0;
+  if (!bowl.aim) { bowl.aim = flatMark(0x44ff88, 0.07, 0.11); bowl.aim2 = flatMark(0xffd33d, 0.09, 0.14); }
+  Object.assign(bowl, { on: true, frame: 0, roll: 0, total: 0, up: BOWL_PINS.map(() => true), stage: 0, t0: performance.now(), fly: null, wait: 0, last: '' });
+  bowlPinsReset();
+  $('bowlHud').hidden = false; document.body.classList.add('ftplay'); bowlUI();
+}
+function stopBowl(silent) {
+  if (!bowl.on) return;
+  const done = bowl.frame >= BOWL.frames;
+  bowl.on = false; bowl.fly = null; bowl.aim.visible = bowl.aim2.visible = false;
+  bowlPinsReset(); if (bowl.ball) { bowl.ball.position.copy(bowl.home); bowl.ball.visible = true; }
+  $('bowlHud').hidden = true; document.body.classList.remove('ftplay');
+  if (!silent && done) showResult('bowl', bowl.total);
+}
+// 한 번 누를 때마다: 출발 자리 멈춤 → 방향 멈춤(굴림). force: 시험용 [x0, dx, rand]
+function bowlTap(force) {
+  if (!bowl.on || bowl.fly || bowl.wait > 0) return null;
+  if (bowl.stage === 0 && !force) { bowl.stage = 1; bowl.t0 = performance.now(); bowl.last = ''; bowlUI(); return null; }
+  const x0 = force ? force[0] : bowl.ax, dx = force ? force[1] : bowl.adx;
+  const knocked = bowlKnock(x0, dx, bowl.up, force && force[2] ? force[2] : Math.random);
+  bowl.fly = { t: 0, x0, dx, knocked, fall: {}, side: {} }; bowl.stage = 0;
+  return knocked.length;
+}
+function updateBowl(dt, now = performance.now()) {
+  if (!bowl.on) return;
+  if (player.lv !== 10 || Math.hypot(player.x - BOWL.x, player.z - BOWL.standZ) > 1.4) { stopBowl(true); return; }
+  const y = LEVEL_Y[10], t = (now - bowl.t0) / 1000;
+  const aiming = !bowl.fly && bowl.wait <= 0;
+  if (aiming) {
+    if (bowl.stage === 0) { bowl.ax = Math.sin(t * 2.2) * 0.45; bowl.adx = 0; } else bowl.adx = Math.sin(t * 2.8) * 0.55;
+    bowl.aim.position.set(BOWL.x + bowl.ax, y + 0.05, BOWL.foulZ - 0.3); bowl.aim.rotation.x = -Math.PI / 2;
+    bowl.aim2.position.set(BOWL.x + bowl.ax + bowl.adx, y + 0.05, BOWL.headZ + 0.7); bowl.aim2.rotation.x = -Math.PI / 2;
+    bowl.ball.position.set(BOWL.x + bowl.ax, y + 0.11, BOWL.foulZ + 0.5);
+  }
+  bowl.aim.visible = aiming; bowl.aim2.visible = aiming && bowl.stage === 1;
+  if (bowl.fly) {
+    const f = bowl.fly; f.t = Math.min(1, f.t + dt / BOWL.rollT);
+    const z0 = BOWL.foulZ + 0.5, z1 = BOWL.headZ - 1.1, z = z0 + (z1 - z0) * f.t, g = BOWL.half + 0.12;
+    let x = f.x0 + f.dx * (BOWL.foulZ - z) / (BOWL.foulZ - BOWL.headZ), inGutter = false;
+    if (Math.abs(x) > BOWL.half - 0.03) { x = Math.sign(x) * g; inGutter = true; }
+    bowl.ball.position.set(BOWL.x + x, y + (inGutter ? 0.05 : 0.11), z); bowl.ball.rotation.x -= dt * 14;
+    for (const i of f.knocked) {
+      const p = BOWL_PINS[i], pin = bowl.pins[i];
+      if (z > p.z + 0.15) continue;
+      if (f.side[i] === undefined) f.side[i] = Math.sign(p.dx - x) || (Math.random() < 0.5 ? -1 : 1);
+      f.fall[i] = Math.min(1, (f.fall[i] || 0) + dt * 5);
+      pin.rotation.z = -f.side[i] * f.fall[i] * 1.45; pin.rotation.x = -f.fall[i] * 0.5;
+      pin.position.x = pin.userData.home.x + f.side[i] * f.fall[i] * 0.18; pin.position.z = pin.userData.home.z - f.fall[i] * 0.12;
+    }
+    if (f.t >= 1) {
+      for (const i of f.knocked) { bowl.up[i] = false; bowl.pins[i].rotation.z = -(f.side[i] || 1) * 1.45; }
+      const n = f.knocked.length, left = bowl.up.filter(Boolean).length;
+      bowl.total += n;
+      bowl.last = left === 0 ? (bowl.roll === 0 ? '스트라이크!' : '스페어!') : n === 0 ? (Math.abs(f.x0 + f.dx) > BOWL.half - 0.03 ? '도랑으로 빠졌어요' : '하나도 안 쓰러졌어요') : `${n}핀 쓰러뜨렸어요`;
+      setExpr(left === 0 ? 'happy' : n === 0 ? 'wow' : 'happy', 1);
+      bowl.fly = null; bowl.wait = 1.3; bowl.ball.visible = false; bowlUI();
+    }
+  } else if (bowl.wait > 0) {
+    bowl.wait -= dt;
+    if (bowl.wait <= 0) {
+      const allDown = bowl.up.every(u => !u);
+      if (bowl.roll === 0 && !allDown) bowl.roll = 1;
+      else { bowl.frame++; bowl.roll = 0; bowl.up = BOWL_PINS.map(() => true); }
+      if (bowl.frame >= BOWL.frames) { stopBowl(); return; }
+      bowlPinsReset(); bowl.ball.visible = true; bowl.stage = 0; bowl.t0 = performance.now(); bowl.last = ''; bowlUI();
+    }
+  }
+}
+$('btnBowl').onclick = startBowl;
+$('bowlGo').onclick = () => bowlTap();
+$('bowlQuit').onclick = () => stopBowl(true);
+
+// ── ⑤ 승부차기
+// x: 골대 가운데에서 옆으로(m, 차는 사람 기준 오른쪽 +), h: 높이(m), dive: 골키퍼 -1 왼쪽 · 0 가운데 · 1 오른쪽
+function pkResult(x, h, dive) {
+  if (Math.abs(x) > PK.halfW - 0.11 || h > PK.h - 0.11) return 'miss';
+  const save = dive === 0 ? Math.abs(x) < 0.9 && h < 1.9 : Math.sign(x) === dive && Math.abs(x) > 0.4 && Math.abs(x) < 2.25 && h < 1.55;
+  return save ? 'save' : 'goal';
+}
+function pkUI() {
+  $('pkLeft').textContent = PK.n - pk.kicks; $('pkGoals').textContent = pk.goals; $('pkBest').textContent = (loadGames().pk || {}).best || 0;
+  $('pkMsg').textContent = pk.last || (pk.stage === 0 ? '좌우로 움직이는 조준점을 멈춰요' : '이번엔 높이! 한 번 더 누르면 슛');
+  $('pkGo').textContent = pk.stage === 0 ? '좌우 멈추기' : '슛!';
+}
+function pkReset() {
+  if (pk.ball) pk.ball.position.copy(pk.ballHome);
+  if (pk.keeper) { pk.keeper.position.copy(pk.keeperHome); pk.keeper.rotation.set(0, 0, 0); }
+}
+function startPK() {
+  if (pk.on) return;
+  closeAll(); ensureFloor(10); standUp(true); dest = null;
+  Object.assign(player, { x: PK.x, z: PK.standZ, yaw: 0, pitch: 0.05 }); ch.yaw = 0;
+  if (!pk.cross) { pk.cross = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.15, 28), new THREE.MeshBasicMaterial({ color: 0x44ff88, side: THREE.DoubleSide, depthTest: false })); pk.cross.renderOrder = 20; scene.add(pk.cross); }
+  Object.assign(pk, { on: true, kicks: 0, goals: 0, stage: 0, ax: 0, ay: 1, t0: performance.now(), fly: null, wait: 0, last: '' });
+  pkReset(); pk.cross.visible = true;
+  $('pkHud').hidden = false; document.body.classList.add('ftplay'); pkUI();
+}
+function stopPK(silent) {
+  if (!pk.on) return;
+  const done = pk.kicks >= PK.n && !pk.fly;
+  pk.on = false; pk.fly = null; pk.cross.visible = false; pkReset();
+  $('pkHud').hidden = true; document.body.classList.remove('ftplay');
+  if (!silent && done) showResult('pk', pk.goals);
+}
+// 한 번 누를 때마다: 좌우 멈춤 → 높이 멈춤(슛). force: 시험용 [x, h, dive]
+function pkTap(force) {
+  if (!pk.on || pk.fly || pk.wait > 0 || pk.kicks >= PK.n) return null;
+  if (pk.stage === 0 && !force) { pk.stage = 1; pk.t0 = performance.now(); pk.last = ''; pkUI(); return null; }
+  const x = force ? force[0] : pk.ax, h = force ? force[1] : pk.ay, dive = force ? force[2] : [-1, 0, 1][Math.floor(Math.random() * 3)];
+  const res = pkResult(x, h, dive), y = LEVEL_Y[10];
+  const tz = res === 'goal' ? PK.goalZ - 0.8 : res === 'save' ? PK.goalZ + 0.45 : PK.goalZ - 1.6;
+  pk.fly = { t: 0, from: pk.ballHome.clone(), to: new THREE.Vector3(PK.x + x, y + Math.max(0.11, h), tz), res, dive, x, h };
+  pk.kicks++; pk.stage = 0;
+  return res;
+}
+function updatePK(dt, now = performance.now()) {
+  if (!pk.on) return;
+  if (player.lv !== 10 || Math.hypot(player.x - PK.x, player.z - PK.standZ) > 1.4) { stopPK(true); return; }
+  const y = LEVEL_Y[10], t = (now - pk.t0) / 1000;
+  const aiming = !pk.fly && pk.wait <= 0;
+  if (aiming) { if (pk.stage === 0) { pk.ax = Math.sin(t * 2.4) * 2.9; pk.ay = 1.0; } else pk.ay = 0.15 + (Math.sin(t * 3.0 - Math.PI / 2) + 1) / 2 * 2.3; }
+  pk.cross.visible = aiming; pk.cross.position.set(PK.x + pk.ax, y + pk.ay, PK.goalZ + 0.2);
+  if (pk.fly) {
+    const f = pk.fly; f.t = Math.min(1, f.t + dt / PK.flyT);
+    pk.ball.position.lerpVectors(f.from, f.to, f.t); pk.ball.position.y += Math.sin(f.t * Math.PI) * 0.25; pk.ball.rotation.x -= dt * 18;
+    const k = Math.min(1, f.t * 1.7);
+    pk.keeper.position.x = pk.keeperHome.x + f.dive * 1.5 * k; pk.keeper.position.y = pk.keeperHome.y - (f.dive ? 0.35 * k : 0);
+    pk.keeper.rotation.z = -f.dive * 1.1 * k;
+    if (f.t >= 1) {
+      if (f.res === 'goal') pk.goals++;
+      pk.last = f.res === 'goal' ? '골!' : f.res === 'save' ? '골키퍼가 막았어요' : f.h > PK.h - 0.11 ? '크로스바 위로 넘어갔어요' : '골대 밖으로 빗나갔어요';
+      setExpr(f.res === 'goal' ? 'happy' : 'wow', 1);
+      pk.fly = null; pk.wait = 1.3; pkUI();
+    }
+  } else if (pk.wait > 0) {
+    pk.wait -= dt;
+    if (pk.wait <= 0) {
+      if (pk.kicks >= PK.n) { stopPK(); return; }
+      pkReset(); pk.stage = 0; pk.t0 = performance.now(); pk.last = ''; pkUI();
+    }
+  }
+}
+$('btnPK').onclick = startPK;
+$('pkGo').onclick = () => pkTap();
+$('pkQuit').onclick = () => stopPK(true);
+
+// ── ⑥ 불빛 잡기
+for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.setAttribute('aria-label', `불빛 ${i + 1}`); b.onclick = () => lightPress(i); $('lightPad').appendChild(b); }
+function lightsUI(now = performance.now()) {
+  const left = Math.max(0, LIGHTS.secs - (now - lights.t0) / 1000);
+  $('lightTime').textContent = Math.ceil(left); $('lightScore').textContent = lights.score; $('lightBest').textContent = (loadGames().lights || {}).best || 0;
+  const btns = $('lightPad').children;
+  for (let i = 0; i < 9; i++) {
+    const st = lights.flash[i] > 0 ? lights.kind[i] : i === lights.cur ? 'on' : '';
+    btns[i].className = st;
+    if (lights.bulbs[i]) lights.bulbs[i].material.color.setHex(st === 'on' ? 0xffd33d : st === 'hit' ? 0x3cc48a : st === 'bad' ? 0xff5c7a : 0x39404d);
+  }
+}
+function startLights() {
+  if (lights.on) return;
+  closeAll(); ensureFloor(10); standUp(true); dest = null;
+  Object.assign(player, { x: LIGHTS.standX, z: LIGHTS.z, yaw: Math.PI / 2, pitch: 0.02 }); ch.yaw = Math.PI / 2;
+  Object.assign(lights, { on: true, t0: performance.now(), score: 0, cur: -1, last: -1, until: 0, gap: 0.8 }); lights.flash.fill(0);
+  $('lightHud').hidden = false; document.body.classList.add('ftplay'); lightsUI();
+  toast('벽에 켜진 불빛과 같은 자리를 눌러요!', 2400);
+}
+function stopLights(silent) {
+  if (!lights.on) return;
+  lights.on = false; lights.cur = -1; lights.flash.fill(0); lightsUI();
+  $('lightHud').hidden = true; document.body.classList.remove('ftplay');
+  if (!silent) showResult('lights', lights.score);
+}
+function lightPress(i) {
+  if (!lights.on) return;
+  if (i === lights.cur) { lights.score++; lights.kind[i] = 'hit'; lights.flash[i] = 0.2; lights.cur = -1; lights.gap = 0.12; setExpr('happy', 0.4); }
+  else { lights.kind[i] = 'bad'; lights.flash[i] = 0.25; }
+  lightsUI();
+}
+function updateLights(dt, now = performance.now()) {
+  if (!lights.on) return;
+  if (player.lv !== 10 || Math.hypot(player.x - LIGHTS.standX, player.z - LIGHTS.z) > 1.4) { stopLights(true); return; }
+  if ((now - lights.t0) / 1000 >= LIGHTS.secs) { stopLights(); return; }
+  for (let i = 0; i < 9; i++) if (lights.flash[i] > 0) lights.flash[i] -= dt;
+  if (lights.cur < 0) {
+    lights.gap -= dt;
+    if (lights.gap <= 0) { let n; do n = Math.floor(Math.random() * 9); while (n === lights.last); lights.cur = lights.last = n; lights.until = Math.max(0.55, 1.25 - lights.score * 0.03); }
+  } else { lights.until -= dt; if (lights.until <= 0) { lights.cur = -1; lights.gap = 0.25; } }
+  lightsUI(now);
+}
+$('btnLights').onclick = startLights;
+$('lightQuit').onclick = () => stopLights(true);
+
 /* 표정 놀이: 그림 속 표정 6가지 (4초 동안) */
 var EMOTES = [['행복해요', 'happy'], ['기대돼요', 'excite'], ['윙크!', 'wink'], ['놀랐어요', 'wow'], ['속상해요', 'sad'], ['기도해요', 'pray']];
 EMOTES.forEach(([label, kind]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.k = kind;
@@ -5032,7 +5376,7 @@ function updateSermon() {
     if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
     if (inHall && !ledLocal.files.length && ledDir.files && !ledDir.tried) { ledDir.tried = true; loadSavedSermons(false); }   // 허락돼 있으면 들어오자마자 7부 설교
-    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '설교 영상 멈추기' : ledDir.files && !ledDir.needPick && !ledDir.useInput ? '7부 설교 띄우기' : '7부 설교 파일 고르기';
+    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '설교 영상 멈추기' : ledDir.files && !ledDir.needPick && !ledDir.useInput ? '설교 띄우기' : '설교 파일 고르기';
     if (fb.textContent !== fl) fb.textContent = fl;
     fb.classList.toggle('show', !dressing && inHall);
     $('btnLedPick').classList.toggle('show', !dressing && inHall && !!ledDir.files);
@@ -5261,7 +5605,10 @@ function loop() {
       $('btnBP').classList.toggle('show', inToddler() && !bp.on);
       $('btnRope').classList.toggle('show', nearRope() && !rope.on);
       $('btnDart').classList.toggle('show', nearDart() && !dart.on);
-      $('btnRec').classList.toggle('show', !!recNear() && !bp.on && !rope.on && !ft.on && !dart.on);
+      $('btnBowl').classList.toggle('show', nearBowl() && !bowl.on);
+      $('btnPK').classList.toggle('show', nearPK() && !pk.on);
+      $('btnLights').classList.toggle('show', nearLights() && !lights.on);
+      $('btnRec').classList.toggle('show', !!recNear() && !bp.on && !rope.on && !ft.on && !dart.on && !bowl.on && !pk.on && !lights.on);
       $('btnDesk').classList.toggle('show', nearDesk());
       updateInfo();
       placeEl.textContent = placeName();
@@ -5271,7 +5618,7 @@ function loop() {
     }
   }
   else animateCharacter(dt, false, false);
-  updateFT(dt); updateBP(dt); updateRope(dt); updateDart(dt);
+  updateFT(dt); updateBP(dt); updateRope(dt); updateDart(dt); updateBowl(dt); updatePK(dt); updateLights(dt);
   if (player.lv === 1) animateStaff(performance.now() / 1000);
   updateFloorVis();
   updateCamera(dt);
@@ -5312,7 +5659,7 @@ const SPOTS = {
   f7: [7, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], chapel: [7, 3, -10.5, -Math.PI / 2, 0.15], chapelin: [7, 10, -1, -Math.PI / 2, 0.2],
   f8: [8, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], dna: [8, -9, -10.8, Math.PI, 0.1], studio: [8, 13, -10.8, Math.PI, 0.1], daniel: [8, 5, -10.2, 0, 0.1], remnant: [8, 22, -10.2, 0, 0.1],
   f9: [9, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], parish: [9, -23, -1, -Math.PI / 2, 0.15], office9: [9, -3, -10.8, Math.PI, 0.1],
-  toddler: [5, -5.5, -13.5, 0, 0.2], rope: [10, ROPE.x, ROPE.z + 1.2, 0, 0.15], dart: [10, DART.x, DART.standZ + 0.6, 0, 0.1],
+  toddler: [5, -5.5, -13.5, 0, 0.2], rope: [10, ROPE.x, ROPE.z + 1.2, 0, 0.15], dart: [10, DART.x, DART.standZ + 0.6, 0, 0.1], bowl: [10, BOWL.x, BOWL.standZ + 0.5, 0, 0.15], pk: [10, PK.x, PK.standZ + 0.5, 0, 0.1], lights: [10, LIGHTS.standX + 0.5, LIGHTS.z, Math.PI / 2, 0.05],
   f10: [10, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0], gym: [10, 5, -20, 0, 0.3], stage: [10, 18, -14, -Math.PI / 2, 0.25], ft: [10, FT.x, FT.z, 0, 0.12],
 };
 const m = location.hash.match(/spot=(\w+)/), atM = location.hash.match(/at=([-\d.,]+)/);
@@ -5487,7 +5834,7 @@ if (location.hash.includes('selftest')) {
     check('층 이동 목록에 5~10층이 열림', fl.length === 6, fl);
     const cnt = lv => INFO.filter(s => s.lv === lv).length;
     const counts = [5, 6, 7, 8, 9, 10].map(cnt);
-    check('층마다 소개판 (5층 부서 10 · 6층 기념패 18+1 · 7층 예배당 · 8층 14 · 9층 교구 4+1 · 10층 미니게임 ①자유투 ②줄넘기 ③다트)', counts[0] === 10 && counts[1] === 19 && counts[2] === 1 && counts[3] === 14 && counts[4] === 5 && counts[5] === 3, counts);
+    check('층마다 소개판 (5층 부서 10 · 6층 기념패 18+1 · 7층 예배당 · 8층 14 · 9층 교구 4+1 · 10층 미니게임 ①자유투 ②줄넘기 ③다트 ④볼링 ⑤승부차기 ⑥불빛 잡기)', counts[0] === 10 && counts[1] === 19 && counts[2] === 1 && counts[3] === 14 && counts[4] === 5 && counts[5] === 6, counts);
     const ys = HISTORY.map(h => +h[0].slice(0, 4));
     check('연표는 홈페이지 연혁만 (1988~2024, 18장)', HISTORY.length === 18 && ys[0] === 1988 && ys[ys.length - 1] === 2024 && ys.every((y, i) => !i || y > ys[i - 1]), [HISTORY.length, ys[0], ys[ys.length - 1]]);
     const sp = INFO.find(s => s.title === '꿈을 품다');
@@ -5560,8 +5907,30 @@ if (location.hash.includes('selftest')) {
     if (savedG === null) localStorage.removeItem(GAMES_KEY); else localStorage.setItem(GAMES_KEY, savedG);
     check('10층 ③ 다트: 좌우·위아래 멈춰 던지기, 불스아이 50·트리플 20 60·더블 20 40·밖 0·오른쪽 6, 세 개 합계, 끝나면 점수 창이 크게 뜸',
       sc.join() === '50,60,40,0,6' && one && three && total === 110 && endOk, [sc, one, three, total, endOk]); }
+  // 10층 ④ 볼링 · ⑤ 승부차기 · ⑥ 불빛 잡기
+  { const savedG = localStorage.getItem(GAMES_KEY), all = BOWL_PINS.map(() => true), zero = () => 0;
+    const center = bowlKnock(0, 0, all, zero).length, gutter = bowlKnock(0.3, 0.4, all, zero).length, edge = bowlKnock(0.45, 0, all, zero).length;
+    ensureFloor(10); setPlayer(10, BOWL.x, BOWL.standZ, 0, 0); const bBtn = nearBowl() && bowl.pins.length === 10;
+    startBowl(); const roll = () => { for (let i = 0; i < 200 && bowl.on && (bowl.fly || bowl.wait > 0); i++) updateBowl(0.02); };
+    bowlTap([0.45, 0, zero]); roll(); const r1 = bowl.total === edge && bowl.roll === 1 && bowl.up.filter(Boolean).length === 10 - edge;
+    bowlTap([0, 0, zero]); roll(); const spare = bowl.total === 10 && bowl.frame === 1;
+    bowlTap([0, 0, zero]); roll(); bowlTap([0, 0, zero]); roll();
+    const bEnd = !bowl.on && !$('endCard').classList.contains('hidden') && $('endScore').textContent === '30핀' && /볼링 끝/.test($('endGame').textContent); closeAll();
+    const pr = [pkResult(2.0, 1.8, 0), pkResult(2.0, 0.8, 1), pkResult(2.0, 0.8, -1), pkResult(3.0, 1, 0), pkResult(0, 2.3, 1), pkResult(0, 1, 0)].join();
+    setPlayer(10, PK.x, PK.standZ, 0, 0); const pBtn = nearPK() && !!pk.keeper;
+    startPK(); const kick = f => { pkTap(f); for (let i = 0; i < 200 && pk.on && (pk.fly || pk.wait > 0); i++) updatePK(0.02); };
+    kick([2.0, 1.8, 0]); kick([2.0, 0.8, 1]); kick([-1.8, 0.5, 1]); kick([3.0, 1, 0]); kick([0, 1, -1]);
+    const pEnd = !pk.on && $('endScore').textContent === '3골' && /승부차기 끝/.test($('endGame').textContent); closeAll();
+    setPlayer(10, LIGHTS.standX, LIGHTS.z, Math.PI / 2, 0); const lBtn = nearLights() && lights.bulbs.length === 9;
+    startLights(); lights.cur = 4; lightPress(4); lightPress(2); lights.cur = 7; lightPress(7);
+    const lit = lights.score === 2 && $('lightPad').children.length === 9;
+    updateLights(0.02, lights.t0 + 31000); const lEnd = !lights.on && $('endScore').textContent === '2개' && /불빛 잡기 끝/.test($('endGame').textContent); closeAll();
+    if (savedG === null) localStorage.removeItem(GAMES_KEY); else localStorage.setItem(GAMES_KEY, savedG);
+    check('10층 ④ 볼링(가운데 스트라이크·도랑 0·가장자리 일부, 3프레임 합계) ⑤ 승부차기(골·막힘·빗나감, 5번) ⑥ 불빛 잡기(맞으면 1개, 30초 끝) — 끝나면 점수 창',
+      center === 10 && gutter === 0 && edge > 0 && edge < 10 && bBtn && r1 && spare && bEnd && pr === 'goal,save,goal,miss,miss,save' && pBtn && pEnd && lBtn && lit && lEnd,
+      [center, gutter, edge, bBtn, r1, spare, bEnd, pr, pBtn, pEnd, lBtn, lit, lEnd]); }
   { const names = ['1129_7부설교.mp4', '20261122_7부말씀.mp4', '1206_7부설교.mp4'].sort((a, b) => ledFileDate(b) - ledFileDate(a));
-    check('전광판 내 컴퓨터 영상: 날짜 최신부터(12/6 → 11/29 → 11/22), 화면 이름표', names.join() === '1206_7부설교.mp4,1129_7부설교.mp4,20261122_7부말씀.mp4' && ledFileLabel('20261122_7부말씀.mp4') === '11월 22일 · 7부말씀' && !!$('btnLedFile')
+    check('전광판 내 컴퓨터 영상: 날짜 최신부터(12/6 → 11/29 → 11/22), 화면 이름표', names.join() === '1206_7부설교.mp4,1129_7부설교.mp4,20261122_7부말씀.mp4' && ledFileLabel('20261122_7부말씀.mp4') === '오륜교회 11월 22일 설교' && ledFileLabel('1206_7부설교.mp4') === '오륜교회 12월 6일 설교' && !!$('btnLedFile')
       && isSermon7('1206_7부설교.mp4') && isSermon7('20261122_7부말씀.mp4') && !isSermon7('1129_7부찬양+뉴스.mp4') && !isSermon7('1206_7부찬양.mp4') && !isSermon7('1115_4부설교.mp4'), [names, ledFileLabel('20261122_7부말씀.mp4')]); }
   // 기도: 중보기도 릴레이 · 기도의 잔 · 축복 보내기 (시험용 저장소로 여러 사람을 흉내 냄)
   { let mem = null; const P = makePrayStore(() => mem, s => { mem = JSON.parse(JSON.stringify(s)); }), T0 = new Date(2026, 11, 9, 10).getTime(), D = PDAY;
