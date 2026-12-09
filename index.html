@@ -955,15 +955,22 @@ T.stone = canvasTex(256, 256, (g, w, h) => {
   for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); }
 });
 // 로비 대리석 바닥: 한 칸 = 4m
-T.marble = canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#eeece6'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 40; i++) {
-    g.strokeStyle = `rgba(150,150,150,${.05 + rnd() * .08})`; g.lineWidth = 1 + rnd() * 2;
-    g.beginPath(); let x = rnd() * w, y = rnd() * h; g.moveTo(x, y);
-    for (let k = 0; k < 6; k++) { x += (rnd() - .5) * 120; y += (rnd() - .3) * 80; g.lineTo(x, y); } g.stroke();
+// 바닥 타일 (깔끔하게, 사용자 요청): 한 장 4m 무늬 안에 2m 타일 2×2, 아주 은은한 결, 얇고 밝은 줄눈
+T.marble = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#f2f0eb'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 10; i++) {   // 넓고 흐린 얼룩 (눈에 거의 안 띄게)
+    const x = rnd() * w, y = rnd() * h, r = 120 + rnd() * 220, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${200 + rnd() * 30},${195 + rnd() * 30},${185 + rnd() * 30},.06)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   }
-  g.fillStyle = '#b9b8b3'; g.fillRect(0, 0, w, 14); g.fillRect(0, 0, 14, h);
-  g.fillStyle = '#dedcd6'; g.fillRect(0, 14, w, 2); g.fillRect(14, 0, 2, h);
+  for (let i = 0; i < 8; i++) {      // 가는 결 몇 줄 (아주 옅게)
+    g.strokeStyle = `rgba(160,155,148,${.025 + rnd() * .03})`; g.lineWidth = 1;
+    g.beginPath(); let x = rnd() * w, y = rnd() * h; g.moveTo(x, y);
+    for (let k = 0; k < 5; k++) { x += (rnd() - .5) * 160; y += (rnd() - .3) * 110; g.lineTo(x, y); } g.stroke();
+  }
+  for (const p of [0, w / 2]) {      // 줄눈: 2m마다 얇고 밝게
+    g.fillStyle = '#d9d5cd'; g.fillRect(0, p, w, 3); g.fillRect(p, 0, 3, h);
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(0, p + 3, w, 1); g.fillRect(p + 3, 0, 1, h);
+  }
 });
 // 나무 패널: 한 칸 = 1.2m × 2.4m
 T.wood = canvasTex(256, 512, (g, w, h) => {
