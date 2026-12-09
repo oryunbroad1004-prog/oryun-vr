@@ -321,13 +321,34 @@
   #chatBar{bottom:calc(14px + var(--kb,0px) + env(safe-area-inset-bottom))}
   #thinkBar{bottom:calc(18px + var(--kb,0px) + env(safe-area-inset-bottom))}
   /* 폰 · 하트 서바이벌 중: 아래 창을 오른쪽 아래 작은 창으로 (왼쪽 엄지는 움직이기, 오른쪽 엄지로 하트 던지기) */
-  body.touch.edenplay #edenHud{left:auto;right:calc(10px + env(safe-area-inset-right));transform:none;width:min(230px,62vw);padding:10px 12px 12px}
-  body.touch.edenplay #edenHud .ftTop{font-size:12px;margin-bottom:2px;justify-content:space-between}
-  body.touch.edenplay #edenHud .ftTop b{font-size:17px}
-  body.touch.edenplay #edenHud .ghint{font-size:12.5px;margin:2px 0 8px;line-height:1.4}
-  body.touch.edenplay #edenHud .ghost{flex:none;padding:10px 8px;font-size:13px}
-  body.touch.edenplay #edenReady{min-height:58px;font-size:16px;padding:8px 6px;white-space:nowrap}
+  /* 폰 · 하트 서바이벌 중: 안내 창은 위쪽에 작게, 던지기는 오른쪽 아래 둥근 버튼 따로 */
+  body.touch.edenplay #edenHud{top:calc(var(--tb,56px) + 50px);bottom:auto;width:min(300px,calc(100vw - 24px));padding:8px 12px 10px}
+  body.touch.edenplay #edenHud .ftTop{font-size:12px;margin-bottom:0;justify-content:space-between}
+  body.touch.edenplay #edenHud .ftTop b{font-size:16px}
+  body.touch.edenplay #edenHud .ghint{font-size:12.5px;margin:2px 0 6px;line-height:1.4}
+  body.touch.edenplay #edenHud .row2{justify-content:flex-end}
+  body.touch.edenplay #edenHud .ghost{flex:none;padding:6px 12px;font-size:12.5px}
+  body.touch.edenplay #edenReady{display:none}
   body.ftplay #hint{display:none}
+  body.edenplay #think{display:none!important}   /* 내 말풍선이 조준점을 가리지 않게 */
+  /* 조준점: 하트가 날아갈 곳 (상대가 조준 안에 들어오면 빨갛게) */
+  #edenAim{position:fixed;z-index:4;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;border-radius:50%;
+    border:2.5px solid rgba(255,255,255,.95);box-shadow:0 0 0 1.5px rgba(0,0,0,.35),inset 0 0 0 1.5px rgba(0,0,0,.25);will-change:transform}
+  #edenAim[hidden]{display:none}
+  #edenAim::before,#edenAim::after{content:'';position:absolute;background:rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+  #edenAim::before{left:50%;top:-10px;bottom:-10px;width:2px;margin-left:-1px}
+  #edenAim::after{top:50%;left:-10px;right:-10px;height:2px;margin-top:-1px}
+  #edenAim i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ff4f86}
+  #edenAim.lock{border-color:#ff3d7a;transform-origin:center}
+  #edenAim.lock::before,#edenAim.lock::after{background:#ff3d7a}
+  #edenFire{position:fixed;z-index:6;right:calc(22px + env(safe-area-inset-right));bottom:calc(42px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;
+    border:4px solid rgba(255,255,255,.9);background:radial-gradient(circle at 40% 35%,#ff8fb3,#e0336b);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none;padding:0}
+  #edenFire[hidden]{display:none}
+  #edenFire span{font-size:34px;line-height:1}
+  #edenFire small{font-size:13px;font-weight:800}
+  #edenFire:active,#edenFire.hit{transform:scale(.92)}
+  #edenFire.cool{filter:grayscale(.6) brightness(.85)}
   /* 조이스틱을 끝까지 밀면 뛰기 */
   #joy.run{border-color:#ffd98a;background:rgba(255,217,138,.25)}
   /* ===== 기도 (함께 기도 · 중보기도 릴레이 · 나의 기도실) ===== */
@@ -702,6 +723,8 @@
   <div class="row2"><button id="edenLeave" class="ghost">교회로</button><button id="edenPractice" class="ghost">연습</button><button id="edenReady" class="primary" style="flex:2;width:auto">준비하기</button></div>
 </div>
 <div id="edenBig" hidden></div>
+<div id="edenAim" hidden><i></i></div>
+<button id="edenFire" hidden aria-label="하트 던지기"><span>💗</span><small>던지기</small></button>
 <div id="meetAsk" hidden>
   <div id="meetAskText"></div>
   <div class="mbtns"><button id="meetNo">다음에</button><button id="meetYes" class="go">함께 기도하기</button></div>
@@ -1414,7 +1437,7 @@ function floorY(lv, x, z) {
   if (inWell(x, z)) return wellY(x, z, player.sf || stopOf(lv));  // 계단실
   if ((lv === 3 || lv === 4) && z < HZ) return hallY(lv, x, z);   // 3·4층: 날개(12m)·계단식 좌석·4층 유리방
   const h = lv <= 2 ? stairH(lv, x, z) : null; let y = h === null ? LEVEL_Y[lv] : h;
-  for (const r of raised[lv]) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) y = Math.max(y, LEVEL_Y[lv] + r.h);   // 강단·무대 위
+  for (const r of raised[lv]) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && (!r.r || Math.hypot(x - r.cx, z - r.cz) <= r.r)) y = Math.max(y, LEVEL_Y[lv] + r.h);   // 강단·무대 위, 에덴동산 둥근 언덕
   return y;
 }
 
@@ -5921,30 +5944,91 @@ function buildEden() {
   tree(X - 3.6, Z - 1.2, 0xf1e6c8, glowL(0xf3d46a, 0.55), false); tree(X + 3.6, Z + 1.2, 0x6b4a2e, L(0x2f6b34), true);
   sign(['생명나무'], 1.6, 0.4, X - 3.6, 1.8, Z - 1.2 + 0.62, 'pz', { bg: '#7a6a2e', fg: '#fff6d0', sizes: [230] });
   sign(['선악과나무'], 1.8, 0.4, X + 3.6, 1.8, Z + 1.2 + 0.62, 'pz', { bg: '#5a2a1e', fg: '#ffe0d0', sizes: [220] });
-  // 숲: 나무줄기는 하트를 막음 (숨는 곳)
-  const trunks = [], crowns = [];
-  for (let n = 0, tries = 0; n < 72 && tries < 900; tries++) {
-    const a = r1() * Math.PI * 2, rr = 13 + r1() * (R - 17), x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr;
-    const riverD = Math.min(...[1, 3, 5, 7].map(k => { const b = k * Math.PI / 4; return Math.abs(Math.sin(a - b)) * rr; }));
-    if (riverD < 3.2 || (x > X + R - 14 && Math.abs(z - Z) < 5) || trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 4.2)) continue;
-    trunks.push([x, z]); crowns.push([x, z, 1.8 + r1() * 1.1, r1()]); n++;
+  // 자리 잡기 도우미: 강·가운데 샘·동쪽 문·이미 놓은 것과 겹치지 않게
+  const occ = [];   // [x, z, 반지름]
+  const riverDist = (x, z) => { const dx = x - X, dz = z - Z, rr = Math.hypot(dx, dz), a = Math.atan2(dz, dx); return Math.min(...[1, 3, 5, 7].map(k => Math.abs(Math.sin(a - k * Math.PI / 4)) * rr)); };
+  const freeAt = (x, z, rad, gap = 1.2) => {
+    const rr = Math.hypot(x - X, z - Z);
+    if (rr < 12 + rad || rr > R - 3 - rad || riverDist(x, z) < 2.4 + rad) return false;
+    if (x > X + R - 16 && Math.abs(z - Z) < 7) return false;                 // 동쪽 문 앞 길
+    return !occ.some(([ox, oz, or]) => Math.hypot(ox - x, oz - z) < or + rad + gap);
+  };
+  const spot = (rad, rMin = 13, gap) => { for (let t = 0; t < 400; t++) { const a = r1() * Math.PI * 2, rr = rMin + r1() * (R - rMin - 3), x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr; if (freeAt(x, z, rad, gap)) return [x, z]; } return null; };
+  const gy = (x, z) => floorY(1, x, z);
+  // 언덕: 0.4m씩 올라가는 계단식 둥근 언덕 (걸어서 오를 수 있음). 높은 곳에선 멀리 보이고, 언덕 너머로는 하트가 막힘
+  occ.push([X - 17, Z + 20, 2.6], [X + 22.7, Z - 23.3, 1.6], [X - 30, Z - 12, 1]);   // 아래에 놓는 사자·어린 양 자리
+  // [방향(도), 가운데서 거리, 반지름, 층 수(×0.4m)] — 네 갈래 강(45·135·225·315도)은 피함
+  const HILLS = [[90, 32, 10, 7], [180, 31, 9.5, 6], [270, 33, 10, 7], [112, 50, 7, 4], [200, 49, 7.5, 5], [248, 48, 7, 4], [292, 48, 7, 5], [20, 44, 6.5, 4]];
+  const hillSide = L(0x7d8a45), hillTop = [L(0x74b052), L(0x69a54b)];
+  for (const [deg, dist, hr, tiers] of HILLS) {
+    const a = deg * Math.PI / 180, cx = X + Math.cos(a) * dist, cz = Z + Math.sin(a) * dist;
+    for (let i = 0; i < tiers; i++) {
+      const r = hr * (1 - i / tiers * 0.82), h = (i + 1) * 0.4;
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.04, 0.4, 44), [hillSide, hillTop[i % 2], hillSide]); m.position.set(cx, h - 0.2, cz); scene.add(m);
+      raised[1].push({ x0: cx - r, x1: cx + r, z0: cz - r, z1: cz + r, h, cx, cz, r });
+    }
+    occ.push([cx, cz, hr]);
+    // 꼭대기 작은 돌무더기 (숨을 곳)
+    const top = tiers * 0.4, s = 0.75; const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), L(0x9a9a94)); m.position.set(cx + 0.9, top + s * 0.5, cz - 0.6); m.rotation.set(r1(), r1() * 3, r1()); scene.add(m);
+    solid(1, cx + 0.9 - s * 0.75, cx + 0.9 + s * 0.75, cz - 0.6 - s * 0.75, cz - 0.6 + s * 0.75);
   }
+  // 숲: 나무줄기는 하트를 막음 (숨는 곳). 언덕 위에도 몇 그루
+  const trunks = [], crowns = [];
+  for (let n = 0, tries = 0; n < 84 && tries < 1400; tries++) {
+    const a = r1() * Math.PI * 2, rr = 13 + r1() * (R - 17), x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr;
+    const onHill = gy(x, z) > 0.3;
+    if (riverDist(x, z) < 3.2 || (x > X + R - 14 && Math.abs(z - Z) < 5) || trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 4.0)) continue;
+    if (onHill ? r1() < 0.6 : occ.some(([ox, oz, or]) => Math.hypot(ox - x, oz - z) < or + 1.5)) continue;
+    trunks.push([x, z, gy(x, z)]); crowns.push([x, z, 1.8 + r1() * 1.1, r1(), gy(x, z)]); n++;
+  }
+  for (const [x, z] of trunks) occ.push([x, z, 0.6]);
   const trunkM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.42, 3.2, 8), L(0x7a5232), trunks.length);
   const crownM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 10), L(0xffffff), crowns.length);
   const greens = [0x3f8f3a, 0x4fa043, 0x2f7a35, 0x5aa84a].map(c => new THREE.Color(c));
-  trunks.forEach(([x, z], i) => { o.position.set(x, 1.6, z); o.scale.set(1, 1, 1); o.updateMatrix(); trunkM.setMatrixAt(i, o.matrix); solid(1, x - 0.42, x + 0.42, z - 0.42, z + 0.42); });
-  crowns.forEach(([x, z, s, c], i) => { o.position.set(x, 3.4 + s * 0.6, z); o.scale.set(s, s * 0.9, s); o.updateMatrix(); crownM.setMatrixAt(i, o.matrix); crownM.setColorAt(i, greens[Math.floor(c * greens.length)]); });
+  trunks.forEach(([x, z, y], i) => { o.position.set(x, y + 1.6, z); o.scale.set(1, 1, 1); o.rotation.set(0, 0, 0); o.updateMatrix(); trunkM.setMatrixAt(i, o.matrix); solid(1, x - 0.42, x + 0.42, z - 0.42, z + 0.42); });
+  crowns.forEach(([x, z, s, c, y], i) => { o.position.set(x, y + 3.4 + s * 0.6, z); o.scale.set(s, s * 0.9, s); o.updateMatrix(); crownM.setMatrixAt(i, o.matrix); crownM.setColorAt(i, greens[Math.floor(c * greens.length)]); });
   scene.add(trunkM, crownM);
   // 과일 (작은 주황·노랑 점)
   const fruitM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), L(0xffffff), crowns.length * 3); let fi = 0;
-  for (const [x, z, s] of crowns) for (let k = 0; k < 3; k++) { const a = r1() * Math.PI * 2; o.position.set(x + Math.cos(a) * s * 0.85, 3.2 + s * 0.4 + r1() * s * 0.6, z + Math.sin(a) * s * 0.85); o.scale.set(1, 1, 1); o.updateMatrix(); fruitM.setMatrixAt(fi, o.matrix); fruitM.setColorAt(fi++, new THREE.Color(r1() < 0.5 ? 0xff9a2e : 0xf3d23a)); }
+  for (const [x, z, s, , y] of crowns) for (let k = 0; k < 3; k++) { const a = r1() * Math.PI * 2; o.position.set(x + Math.cos(a) * s * 0.85, y + 3.2 + s * 0.4 + r1() * s * 0.6, z + Math.sin(a) * s * 0.85); o.scale.set(1, 1, 1); o.updateMatrix(); fruitM.setMatrixAt(fi, o.matrix); fruitM.setColorAt(fi++, new THREE.Color(r1() < 0.5 ? 0xff9a2e : 0xf3d23a)); }
   scene.add(fruitM);
-  // 바위 (숨는 곳)
+  // 옛 돌담 (무너진 담 조각, ㄱ자도 있음): 길게 몸을 숨길 수 있음
+  const stoneM = L(0xb9ad96), stoneTop = L(0xa39880);
+  for (let i = 0; i < 20; i++) {
+    const len = 3.6 + r1() * 3.4, alongX = r1() < 0.5, p = spot(len / 2 + 0.6, 14); if (!p) continue;
+    const [x, z] = p, hx = alongX ? len / 2 : 0.35, hz = alongX ? 0.35 : len / 2, hgt = 1.55 + r1() * 0.35;
+    box(x - hx, x + hx, 0, hgt, z - hz, z + hz, stoneM); solid(1, x - hx, x + hx, z - hz, z + hz);
+    box(x - hx * 0.55 - (alongX ? 0 : 0.05), x + hx * 0.3 + (alongX ? 0 : 0.05), hgt, hgt + 0.25, z - hz * (alongX ? 1.05 : 0.5), z + hz * (alongX ? 1.05 : 0.2), stoneTop);   // 위쪽 덜 무너진 돌줄
+    occ.push([x, z, len / 2 + 0.4]);
+    if (r1() < 0.45) {   // ㄱ자로 꺾인 담: 한쪽 끝에서 직각으로 2.4~4m
+      const l2 = 2.4 + r1() * 1.6, s = r1() < 0.5 ? -1 : 1, t = r1() < 0.5 ? -1 : 1;
+      const b = alongX ? [x + hx * s - 0.35 * (s + 1), x + hx * s - 0.35 * (s - 1), Math.min(z, z + t * l2), Math.max(z, z + t * l2)]
+                       : [Math.min(x, x + t * l2), Math.max(x, x + t * l2), z + hz * s - 0.35 * (s + 1), z + hz * s - 0.35 * (s - 1)];
+      const cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2;
+      const rr = Math.hypot(cx - X, cz - Z), clear = !occ.slice(0, -1).some(([ox, oz, or]) => Math.hypot(ox - cx, oz - cz) < or + l2 / 2 + 0.6);
+      if (clear && riverDist(cx, cz) > 2.4 + l2 / 2 && rr > 12 + l2 / 2 && rr < R - 4 - l2 / 2) { box(b[0], b[1], 0, hgt * 0.85, b[2], b[3], stoneM); solid(1, b[0], b[1], b[2], b[3]); occ.push([cx, cz, l2 / 2 + 0.4]); }
+    }
+  }
+  // 바위 (크기 여러 가지)
+  for (let i = 0; i < 32; i++) {
+    const s = 0.8 + r1() * 1.3, p = spot(s + 0.3, 12, 1.0); if (!p) continue; const [x, z] = p;
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), L(r1() < 0.5 ? 0x9a9a94 : 0x8c8a82)); m.position.set(x, s * 0.55, z); m.rotation.set(r1(), r1() * 3, r1()); m.scale.y = 0.8 + r1() * 0.4; scene.add(m);
+    solid(1, x - s * 0.8, x + s * 0.8, z - s * 0.8, z + s * 0.8); occ.push([x, z, s]);
+  }
+  // 덤불 (둥근 수풀 덩어리): 하트를 막음
+  const bushG = new THREE.SphereGeometry(1, 12, 9), bushC = [L(0x3d7f37), L(0x4a9040), L(0x356f31)];
   for (let i = 0; i < 18; i++) {
-    const a = r1() * Math.PI * 2, rr = 15 + r1() * (R - 20), x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr, s = 0.9 + r1() * 0.8;
-    if (trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 3)) continue;
-    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), L(0x9a9a94)); m.position.set(x, s * 0.55, z); m.rotation.set(r1(), r1() * 3, r1()); scene.add(m);
-    solid(1, x - s * 0.8, x + s * 0.8, z - s * 0.8, z + s * 0.8);
+    const p = spot(1.8, 13); if (!p) continue; const [x, z] = p;
+    for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(bushG, bushC[k % 3]), s = 0.8 + r1() * 0.5; m.scale.set(s, s * 0.85, s); m.position.set(x + (r1() - 0.5) * 1.6, s * 0.7, z + (r1() - 0.5) * 1.6); scene.add(m); }
+    solid(1, x - 1.4, x + 1.4, z - 1.4, z + 1.4); occ.push([x, z, 1.8]);
+  }
+  // 통나무 더미 (세 개 쌓음)
+  const logG = new THREE.CylinderGeometry(0.38, 0.38, 4, 12), logM = L(0x8a5c35);
+  for (let i = 0; i < 9; i++) {
+    const alongX = r1() < 0.5, p = spot(2.4, 14); if (!p) continue; const [x, z] = p;
+    for (const [off, y] of [[-0.4, 0.38], [0.4, 0.38], [0, 1.02]]) { const m = new THREE.Mesh(logG, logM); if (alongX) { m.rotation.z = Math.PI / 2; m.position.set(x, y, z + off); } else { m.rotation.x = Math.PI / 2; m.position.set(x + off, y, z); } scene.add(m); }
+    if (alongX) solid(1, x - 2, x + 2, z - 0.8, z + 0.8); else solid(1, x - 0.8, x + 0.8, z - 2, z + 2);
+    occ.push([x, z, 2.2]);
   }
   // 꽃밭
   const flowerM = new THREE.InstancedMesh(new THREE.CircleGeometry(0.14, 6), B(0xffffff), 420), fc = [0xff7fa8, 0xffffff, 0xffd84a, 0xb98aff, 0xff6b6b].map(c => new THREE.Color(c));
@@ -6039,12 +6123,45 @@ function setIce(C, on) {
   if (C.ice) C.ice.visible = !!on;
 }
 function edenSpawnHeart(from, x, z, a) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false })); s.scale.setScalar(0.55); s.position.set(x, 1.15, z); scene.add(s);
-  eden.hearts.push({ from, x, z, dx: -Math.sin(a), dz: -Math.cos(a), t: 0, s });
+  // 하트는 던진 사람 발밑 높이 + 1.15m에서 출발. 내리막에선 땅을 따라 내려가고, 오르막 언덕에 부딪히면 막힘
+  const y = floorY(1, x, z) + 1.15;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false })); s.scale.setScalar(0.55); s.position.set(x, y, z); scene.add(s);
+  eden.hearts.push({ from, x, z, y, dx: -Math.sin(a), dz: -Math.cos(a), t: 0, s });
+}
+// 조준: 화면(카메라)이 보는 쪽으로 던짐. 상대가 조준점 가까이(약 8도 안, 하트가 닿는 거리 안)에 있으면 그 사람에게 딱 맞춤
+const EDEN_REACH = EDEN.speed * EDEN.life, EDEN_LOCK = 0.14;
+function edenTargets() {
+  const out = [];
+  for (const b of eden.bots) if (!b.frozen) out.push([b.x, b.z]);
+  for (const [id, R] of tg.remotes) if (eden.roster.includes(id) && edenAlive(id)) out.push([R.x, R.z]);
+  return out;
+}
+function edenAim() {
+  const base = player.yaw; let best = null, bd = EDEN_LOCK;
+  for (const [x, z] of edenTargets()) {
+    const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); if (d < 0.8 || d > EDEN_REACH - 0.5) continue;
+    const a = Math.atan2(-dx, -dz); let df = Math.abs(((a - base + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    df -= Math.min(0.06, 0.5 / d);   // 가까운 사람은 조금 더 너그럽게
+    if (df < bd) { bd = df; best = { a, d, y: floorY(1, x, z) + 1.0 }; }
+  }
+  return best ? { ...best, lock: true } : { a: base, d: 12, y: floorY(1, player.x, player.z) + 1.15, lock: false };
+}
+const aimV = new THREE.Vector3();
+function edenAimUpdate() {
+  const el = $('edenAim'), fire = $('edenFire');
+  const on = eden.phase === 'play' && !eden.frozen && eden.roster.includes(edenMe()) && meInEden() && started;
+  el.hidden = !on; fire.hidden = !(on && isTouch);
+  if (!on) return;
+  const A = edenAim();
+  aimV.set(player.x - Math.sin(A.a) * A.d, A.y, player.z - Math.cos(A.a) * A.d).project(camera);
+  if (aimV.z > 1) { el.hidden = true; return; }
+  el.style.transform = `translate(${((aimV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - aimV.y) / 2 * innerHeight).toFixed(1)}px)${A.lock ? ' scale(.8)' : ''}`;
+  el.classList.toggle('lock', A.lock); fire.classList.toggle('cool', eden.cool > 0);
 }
 function edenThrow() {
   if (eden.phase !== 'play' || eden.frozen || eden.cool > 0 || !meInEden()) return false;
-  const a = ch.yaw, x = player.x - Math.sin(a) * 0.5, z = player.z - Math.cos(a) * 0.5;
+  const a = edenAim().a, x = player.x - Math.sin(a) * 0.5, z = player.z - Math.cos(a) * 0.5;
+  ch.yaw = a;   // 던지는 쪽을 바라봄
   edenSpawnHeart(edenMe(), x, z, a); eden.cool = 0.6; setExpr('excite', 0.4);
   if (!eden.practice) edenPub({ k: 'throw', from: edenMe(), x: +x.toFixed(2), z: +z.toFixed(2), a: +a.toFixed(3), rd: eden.rd });
   return true;
@@ -6061,12 +6178,13 @@ function updateEden(dt, now = performance.now()) {
   $('btnEden').classList.toggle('show', nearEdenPortal());
   if (!here) {   // 동산을 나오면 게임 정리, 화면 표시 끔 (다른 미니게임의 화면 표시는 건드리지 않음)
     if (eden.phase !== 'lobby' || eden.bots.length) edenReset();
-    if (eden.hudOn) { eden.hudOn = false; $('edenHud').hidden = true; document.body.classList.remove('ftplay'); }
+    if (eden.hudOn) { eden.hudOn = false; $('edenHud').hidden = true; $('edenAim').hidden = true; $('edenFire').hidden = true; document.body.classList.remove('ftplay', 'edenplay'); }
     return;
   }
   eden.hudOn = true; if (!eden.built) buildEden();
   if (eden.sword) eden.sword.rotation.y += dt * 2.4;
   eden.cool = Math.max(0, eden.cool - dt);
+  edenAimUpdate();
   // 대기실: 모두 준비되면 (가장 작은 id가) 시작 신호
   if (eden.phase === 'lobby' && !eden.practice && tg.on) {
     const ps = edenPlayers();
@@ -6096,15 +6214,19 @@ function updateEden(dt, now = performance.now()) {
         if (tgt && Math.hypot(tgt[0] - b.x, tgt[1] - b.z) < 18) { const a = Math.atan2(-(tgt[0] - b.x), -(tgt[1] - b.z)) + (Math.random() - 0.5) * 0.35; b.r = a; edenSpawnHeart(b.id, b.x - Math.sin(a) * 0.5, b.z - Math.cos(a) * 0.5, a); }
       }
       b.phase += dt * 9.5 * b.spd; const C = b.c, sw = Math.sin(b.phase) * 0.8 * b.spd;
-      C.g.position.set(b.x, 0, b.z); C.g.rotation.y = b.r; if (C.legL) { C.legL.rotation.set(sw, 0, 0); C.legR.rotation.set(-sw, 0, 0); C.armL.rotation.set(-sw * 0.9, 0, -0.5); C.armR.rotation.set(sw * 0.9, 0, 0.5); }
+      C.g.position.set(b.x, floorY(1, b.x, b.z), b.z); C.g.rotation.y = b.r; if (C.legL) { C.legL.rotation.set(sw, 0, 0); C.legR.rotation.set(-sw, 0, 0); C.armL.rotation.set(-sw * 0.9, 0, -0.5); C.armR.rotation.set(sw * 0.9, 0, 0.5); }
     }
     // 하트: 날아가다 나무·바위에 막히거나, 사람에게 맞으면 사라짐
     for (const h of eden.hearts) {
-      h.t += dt; h.x += h.dx * EDEN.speed * dt; h.z += h.dz * EDEN.speed * dt; h.s.position.set(h.x, 1.15 + Math.sin(h.t * 9) * 0.06, h.z);
-      if (h.t > EDEN.life || !canStand(1, h.x, h.z)) { h.dead = true; continue; }
-      if (h.from !== edenMe() && !eden.frozen && eden.roster.includes(edenMe()) && Math.hypot(h.x - player.x, h.z - player.z) < EDEN.hit) { h.dead = true; edenFreeze(`💗 ${edenNick(h.from)}의 하트에 맞아 얼음!`); continue; }
-      for (const b of eden.bots) if (b.id !== h.from && !b.frozen && Math.hypot(h.x - b.x, h.z - b.z) < EDEN.hit) { h.dead = true; b.frozen = true; heartsAt(b.c.g.position, 5); }
-      for (const [id, R] of tg.remotes) if (id !== h.from && edenAlive(id) && eden.roster.includes(id) && Math.hypot(h.x - R.x, h.z - R.z) < EDEN.hit) h.dead = true;
+      h.t += dt; h.x += h.dx * EDEN.speed * dt; h.z += h.dz * EDEN.speed * dt;
+      const ground = floorY(1, h.x, h.z);
+      if (h.t > EDEN.life || !canStand(1, h.x, h.z) || ground + 0.35 > h.y) { h.dead = true; continue; }   // 언덕 비탈에 부딪힘
+      h.y = Math.max(ground + 1.15, h.y - 6 * dt);   // 내리막: 땅을 따라 천천히 내려감
+      h.s.position.set(h.x, h.y + Math.sin(h.t * 9) * 0.06, h.z);
+      const hitAt = (x, z) => Math.hypot(h.x - x, h.z - z) < EDEN.hit && Math.abs(h.y - (floorY(1, x, z) + 1.0)) < 1.1;   // 높이도 맞아야 맞음
+      if (h.from !== edenMe() && !eden.frozen && eden.roster.includes(edenMe()) && hitAt(player.x, player.z)) { h.dead = true; edenFreeze(`💗 ${edenNick(h.from)}의 하트에 맞아 얼음!`); continue; }
+      for (const b of eden.bots) if (b.id !== h.from && !b.frozen && hitAt(b.x, b.z)) { h.dead = true; b.frozen = true; heartsAt(b.c.g.position, 5); }
+      for (const [id, R] of tg.remotes) if (id !== h.from && edenAlive(id) && eden.roster.includes(id) && hitAt(R.x, R.z)) h.dead = true;
     }
     for (const h of eden.hearts.filter(q => q.dead)) { scene.remove(h.s); h.s.material.dispose(); }
     eden.hearts = eden.hearts.filter(q => !q.dead);
@@ -6129,7 +6251,7 @@ function updateEden(dt, now = performance.now()) {
   } else if (eden.phase === 'play') {
     const out = !eden.frozen && eden.outside > 0;
     phase = '💗 하트 서바이벌'; cnt = `남은 사람 ${alive}명`; btn = '💗 하트 던지기';
-    msg = eden.frozen ? '얼음! 끝날 때까지 구경해요' : out ? `⚠ 안전 구역 밖! ${Math.max(0, 4 - eden.outside).toFixed(1)}초 안에 들어가요` : (now - eden.startT) / 1000 < EDEN.zoneStart ? (isTouch ? '💗 버튼으로 던져 맞히면 얼음! 나무 뒤에 숨어요' : '하트를 던져 맞히면 얼음! (F키 · 버튼) · 나무 뒤에 숨어요') : '안전 구역이 줄어들어요 · 분홍 벽 안으로!';
+    msg = eden.frozen ? '얼음! 끝날 때까지 구경해요' : out ? `⚠ 안전 구역 밖! ${Math.max(0, 4 - eden.outside).toFixed(1)}초 안에 들어가요` : (now - eden.startT) / 1000 < EDEN.zoneStart ? (isTouch ? '오른쪽을 끌어 조준점을 맞추고 💗 버튼! 빨개지면 맞아요' : '화면을 끌어 조준점을 맞추고 F키! 빨개지면 맞아요 · 나무 뒤에 숨어요') : '안전 구역이 줄어들어요 · 분홍 벽 안으로!';
     if ((now - eden.startT) / 1000 < 1.5) bigT = '시작!';
   } else if (eden.phase === 'end') {
     phase = '하트 서바이벌 끝'; cnt = ''; msg = '잠시 뒤 대기실로 돌아가요'; btn = '끝';
@@ -6142,6 +6264,11 @@ function updateEden(dt, now = performance.now()) {
   big.hidden = !bigT; big.textContent = bigT;
 }
 $('edenReady').onclick = () => { if (eden.phase === 'lobby') { eden.ready = !eden.ready; eden.hudT = 0; tgSend(true); } else if (eden.phase === 'play') edenThrow(); };
+// 폰: 따로 떨어진 둥근 던지기 버튼 (누르는 순간 바로 던짐, 화면 돌리기와 동시에 가능)
+$('edenFire').addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  const f = $('edenFire'); if (edenThrow()) { f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 120); if (navigator.vibrate) navigator.vibrate(15); }
+});
 $('edenPractice').onclick = () => { edenPractice(); eden.hudT = 0; toast('연습: 가상 친구 6명과 해요 · 5초 뒤 시작!', 2400); };
 $('edenLeave').onclick = () => { document.body.classList.remove('ftplay', 'edenplay'); leaveEden(); };
 $('btnEden').onclick = goEden;
