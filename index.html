@@ -26,6 +26,8 @@
     background:rgba(248,245,239,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     border:1px solid rgba(0,0,0,.06);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
   #place{top:calc(12px + env(safe-area-inset-top));left:12px;padding:8px 14px 8px 10px;font-size:14px;font-weight:600}
+  #together{top:calc(56px + env(safe-area-inset-top));left:12px;padding:6px 12px;font-size:13px;font-weight:700;color:#17345c;display:none}
+  #together.show{display:flex}
   #place .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
   #tools{top:calc(12px + env(safe-area-inset-top));right:12px;padding:4px}
   #tools button{border:0;background:transparent;padding:7px 12px;border-radius:999px;font-size:14px;font-weight:600}
@@ -410,6 +412,7 @@
 <div id="loading">공간을 준비하고 있어요…</div>
 
 <div id="place" class="chip"><span class="dot"></span><span id="placeText">오륜교회 앞 · 강동대로</span></div>
+<div id="together" class="chip"></div>
 <div id="music" class="chip" hidden>
   <span class="note" aria-hidden="true">♪</span><span id="musicTitle">찬송가</span>
   <button id="btnMute">소리 끄기</button>
@@ -5490,6 +5493,117 @@ $('pilsaIn').addEventListener('input', pilsaInput);
 $('pilsaNext').onclick = () => openPilsa(true);
 $('pilsaClose').onclick = () => standUp();
 
+/* ================= 함께 접속: 무료 공개 중계 서버(MQTT)로, 같은 시간에 들어온 사람끼리 한 공간에서 서로 보임 =================
+   주고받는 것: 별명 · 캐릭터 모습(고른 번호) · 층 · 위치 · 방향 · 앉음 · 말풍선 글. 그 밖의 개인 정보는 보내지 않음.
+   공개 서버라 누구나 볼 수 있는 정보만 다룸. 서버에 못 붙으면 혼자 둘러보기로 그대로 동작 */
+var TG = { NS: 'oryunvr-together/v1/world', max: 60,
+  brokers: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'] };
+var tg = { on: false, tried: false, client: null, id: Math.random().toString(36).slice(2, 10), last: 0, lastKey: '', seq: 0, remotes: new Map() };
+const TG_FACE = ['eyeClosed', 'eyeHappy', 'eyeWink', 'eyeWow', 'eyeSad', 'eyeExcite', 'mouthO', 'mouthOpen', 'mouthSad'];
+function tgLook() { const o = { nick: (look.nick || '').trim().slice(0, 10) }; for (const k of Object.keys(LOOK_OPTS)) o[k] = look[k] | 0; return o; }
+function tgCleanLook(v) {
+  const o = { ...DEFAULT_LOOK };
+  if (v && typeof v === 'object') { for (const k of Object.keys(LOOK_OPTS)) if (Number.isFinite(+v[k])) o[k] = +v[k] | 0; o.nick = String(v.nick || '').slice(0, 10); }
+  return o;
+}
+function tgStatus() {
+  const el = $('together'); if (!el) return;
+  el.textContent = tg.on ? `🟢 함께 ${tg.remotes.size + 1}명` : tg.tried ? '혼자 둘러보는 중' : '';
+  el.classList.toggle('show', started && !!el.textContent);
+}
+async function togetherStart() {
+  if (tg.tried) return; tg.tried = true; tgStatus();
+  let mqtt; try { mqtt = (await import('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.esm.js')).default; } catch (e) { tgStatus(); return; }
+  tgConnect(mqtt, 0);
+}
+function tgConnect(mqtt, i) {
+  if (i >= TG.brokers.length) { tgStatus(); return; }
+  let ok = false, c;
+  try {
+    c = mqtt.connect(TG.brokers[i], { clientId: 'ovr_' + tg.id + '_' + i, clean: true, connectTimeout: 7000, reconnectPeriod: 5000, keepalive: 30,
+      will: { topic: `${TG.NS}/s/${tg.id}`, payload: '{"bye":1}', qos: 0, retain: false } });
+  } catch (e) { tgConnect(mqtt, i + 1); return; }
+  const fail = setTimeout(() => { if (!ok) { try { c.end(true); } catch (e) { } tgConnect(mqtt, i + 1); } }, 9000);   // 안 붙으면 다음 서버
+  c.on('connect', () => { ok = true; clearTimeout(fail); tg.client = c; tg.on = true; c.subscribe(`${TG.NS}/s/+`); tg.last = 0; tgSend(true); tgStatus(); });
+  c.on('close', () => { if (tg.client === c) { tg.on = false; tgStatus(); } });
+  c.on('message', (topic, buf) => tgMessage(topic, buf));
+}
+function tgSend(force) {
+  if (!tg.on || !tg.client) return;
+  const now = performance.now(), p = player, th = (thought || '').slice(0, 40);
+  const key = `${p.lv}|${p.x.toFixed(2)}|${p.z.toFixed(2)}|${ch.yaw.toFixed(2)}|${p.seat ? 1 : 0}|${th}|${look.nick}`;
+  const changed = key !== tg.lastKey;
+  if (!force && now - tg.last < (changed ? 200 : 2500)) return;   // 움직일 땐 1초에 5번, 가만히 있으면 2.5초마다 (50명이 모여도 가볍게)
+  tg.last = now; tg.lastKey = key; tg.seq++;
+  const msg = { lv: p.lv, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +ch.yaw.toFixed(2), s: p.seat ? 1 : 0, t: th, n: (look.nick || '').trim().slice(0, 10) };
+  if (force || tg.seq % 10 === 1) msg.k = tgLook();   // 모습은 가끔만 (나중에 들어온 사람도 받게)
+  try { tg.client.publish(`${TG.NS}/s/${tg.id}`, JSON.stringify(msg), { qos: 0 }); } catch (e) { }
+}
+function tgMessage(topic, buf) {
+  const id = String(topic).slice(String(topic).lastIndexOf('/') + 1); if (!id || id === tg.id) return;
+  let m; try { m = JSON.parse(String(buf)); } catch (e) { return; }
+  if (!m || typeof m !== 'object') return;
+  let R = tg.remotes.get(id);
+  if (m.bye) { if (R) tgRemove(id); return; }
+  if (![m.lv, m.x, m.z].every(Number.isFinite) || LEVEL_Y[m.lv] === undefined || Math.abs(m.x) > 400 || Math.abs(m.z) > 400) return;
+  if (!R) {
+    if (tg.remotes.size >= TG.max) return;
+    R = { c: makeCharacter(), x: m.x, z: m.z, r: +m.r || 0, built: '', nick: '', t: '', phase: 0, spd: 0, tagDirty: true };
+    R.c.tag.material.depthTest = true; R.c.tagC.height = 256; tgBuild(R, DEFAULT_LOOK); tg.remotes.set(id, R);
+  }
+  Object.assign(R, { tx: m.x, tz: m.z, tr: Number.isFinite(+m.r) ? +m.r : R.r, lv: m.lv, s: !!m.s, seen: performance.now() });
+  const nick = String(m.n || '').slice(0, 10), t = String(m.t || '').slice(0, 40);
+  if (m.k) { const lk = tgCleanLook(m.k), key = JSON.stringify(lk); if (key !== R.built) { tgBuild(R, lk); R.built = key; } }
+  if (nick !== R.nick || t !== R.t) { R.nick = nick; R.t = t; R.tagDirty = true; }
+  tgStatus();
+}
+function tgBuild(R, lk) {
+  buildCharacter(lk, R.c); R.c.g.scale.setScalar(lookVal(lk, 'size'));
+  const F = R.c.F; if (F) { F.eyeBase.visible = true; F.mouthBase.visible = true; for (const k of TG_FACE) if (F[k]) F[k].visible = false; }
+  R.tagDirty = true;
+}
+function tgRemove(id) { const R = tg.remotes.get(id); if (!R) return; scene.remove(R.c.g); disposeTree(R.c.g); tg.remotes.delete(id); tgStatus(); }
+// 머리 위: 말풍선 글(있으면) + 별명
+function tgDrawTag(R) {
+  const C = R.c, g = C.tagC.getContext('2d'), W = 512, H = 256; g.clearRect(0, 0, W, H);
+  const nick = R.nick || '손님';
+  if (R.t) {
+    g.font = `600 34px ${FONT}`; const lines = wrapPrayer(g, R.t, 440).slice(0, 2), w = Math.min(W - 8, Math.max(...lines.map(l => g.measureText(l).width)) + 48), h = lines.length * 42 + 30;
+    g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.roundRect((W - w) / 2, 8, w, h, 26); g.fill();
+    g.beginPath(); g.moveTo(W / 2 - 12, 8 + h); g.lineTo(W / 2 + 12, 8 + h); g.lineTo(W / 2, 8 + h + 14); g.fill();
+    g.fillStyle = '#1c2230'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, W / 2, 8 + 36 + i * 42));
+  }
+  g.font = `700 44px ${FONT}`; const w2 = Math.min(W - 8, g.measureText(nick).width + 56);
+  g.fillStyle = 'rgba(248,245,239,.92)'; g.beginPath(); g.roundRect((W - w2) / 2, H - 76, w2, 68, 34); g.fill();
+  g.fillStyle = '#17345c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nick, W / 2, H - 42);
+  C.tagT.needsUpdate = true; C.tag.scale.set(1.8, 0.9, 1); C.tag.position.y = (C.topY || 1.4) + 0.7; C.tag.visible = true;
+}
+function updateTogether(dt) {
+  if (!started || location.hash.includes('selftest')) return;
+  if (!tg.tried) togetherStart();
+  tgSend(false);
+  const now = performance.now(), k = Math.min(1, dt * 10);
+  for (const [id, R] of tg.remotes) {
+    if (now - R.seen > 9000) { tgRemove(id); continue; }   // 소식이 끊긴 사람은 사라짐
+    const vis = R.lv === player.lv || (isHallLv(R.lv) && isHallLv(player.lv));
+    R.c.g.visible = vis; if (!vis) continue;
+    const dx = R.tx - R.x, dz = R.tz - R.z, d = Math.hypot(dx, dz);
+    if (d > 6) { R.x = R.tx; R.z = R.tz; } else { R.x += dx * k; R.z += dz * k; }
+    R.r = angleLerp(R.r, R.tr, k);
+    R.spd += ((d > 0.04 && !R.s ? 1 : 0) - R.spd) * Math.min(1, dt * 8); R.phase += dt * 9.5 * Math.max(R.spd, 0.0001);
+    const C = R.c, sw = Math.sin(R.phase) * 0.8 * R.spd;
+    C.g.position.set(R.x, floorY(R.lv, R.x, R.z), R.z); C.g.rotation.y = R.r;
+    C.body.position.set(0, R.s ? 0.24 : Math.abs(Math.sin(R.phase)) * 0.08 * R.spd, R.s ? -0.12 : 0);
+    if (C.legL) {
+      if (R.s) { C.legL.rotation.set(1.35, 0, 0); C.legR.rotation.set(1.35, 0, 0); C.armL.rotation.set(0.3, 0, -0.5); C.armR.rotation.set(0.3, 0, 0.5); }
+      else { C.legL.rotation.set(sw, 0, 0); C.legR.rotation.set(-sw, 0, 0); C.armL.rotation.set(-sw * 0.9, 0, -0.5); C.armR.rotation.set(sw * 0.9, 0, 0.5); }
+    }
+    if (R.tagDirty) { tgDrawTag(R); R.tagDirty = false; }
+  }
+}
+addEventListener('pagehide', () => { try { if (tg.on) tg.client.publish(`${TG.NS}/s/${tg.id}`, '{"bye":1}'); } catch (e) { } });
+
+
 $('lightQuit').onclick = () => stopLights(true);
 
 /* 표정 놀이: 그림 속 표정 6가지 (4초 동안) */
@@ -5906,7 +6020,7 @@ function loop() {
     }
   }
   else animateCharacter(dt, false, false);
-  updateFT(dt); updateBP(dt); updateRope(dt); updateDart(dt); updateBowl(dt); updatePK(dt); updateLights(dt);
+  updateFT(dt); updateBP(dt); updateRope(dt); updateDart(dt); updateBowl(dt); updatePK(dt); updateLights(dt); updateTogether(dt);
   staff.g.visible = player.lv === 1;   // 1층에 있을 때만 (이름표가 위층 바닥을 뚫고 보이지 않게)
   if (player.lv === 1) animateStaff(performance.now() / 1000);
   updateFloorVis();
@@ -6242,6 +6356,16 @@ if (location.hash.includes('selftest')) {
     check('6층 나눔 게시판(10자 이상, 분류, 아멘은 한 번만, 이름은 성만, 내 글 지우기, 벽 게시판) · 4층 창가 자리 말씀 필사(앉으면 열림, 다 쓰면 노트에 저장)',
       short && a1 && !a2 && btnLounge && onlyThanks && masked && del && boardOk && part.ratio > 0 && !part.ok && wrong.wrong && full.ok && opened && saved && closed,
       [short, a1, a2, btnLounge, onlyThanks, masked, del, boardOk, +part.ratio.toFixed(2), wrong.wrong, full.ok, opened, saved, closed]); }
+  // 함께 접속: 다른 사람 소식을 받으면 캐릭터가 생기고, 위치·말풍선이 따라오고, 나가면 사라짐 (서버 없이 메시지만 흉내)
+  { const T = `${TG.NS}/s/test1`, sizeBefore = tg.remotes.size;
+    tgMessage(T, JSON.stringify({ lv: 1, x: 2, z: 5, r: 0.5, s: 0, t: '안녕하세요', n: '시험친구', k: { ...tgLook(), nick: '시험친구' } }));
+    const R = tg.remotes.get('test1'), made = !!R && R.nick === '시험친구' && R.t === '안녕하세요' && tg.remotes.size === sizeBefore + 1;
+    tgMessage(T, JSON.stringify({ lv: 1, x: 4, z: 5 })); const moved = R.tx === 4;
+    tgMessage(`${TG.NS}/s/${tg.id}`, JSON.stringify({ lv: 1, x: 0, z: 0 })); const selfIgnored = !tg.remotes.has(tg.id);
+    tgMessage(`${TG.NS}/s/bad`, '<script>'); tgMessage(`${TG.NS}/s/bad2`, JSON.stringify({ lv: 99, x: 1, z: 1 })); const junk = !tg.remotes.has('bad') && !tg.remotes.has('bad2');
+    tgDrawTag(R); const tagged = R.c.tag.visible;
+    tgMessage(T, '{"bye":1}'); const gone = !tg.remotes.has('test1');
+    check('함께 접속: 다른 사람이 보이고(별명·말풍선), 움직임이 따라오고, 내 소식·이상한 소식은 무시, 나가면 사라짐', made && moved && selfIgnored && junk && tagged && gone, [made, moved, selfIgnored, junk, tagged, gone]); }
   { const names = ['1129_7부설교.mp4', '20261122_7부말씀.mp4', '1206_7부설교.mp4'].sort((a, b) => ledFileDate(b) - ledFileDate(a));
     check('전광판 내 컴퓨터 영상: 날짜 최신부터(12/6 → 11/29 → 11/22), 화면 이름표', names.join() === '1206_7부설교.mp4,1129_7부설교.mp4,20261122_7부말씀.mp4' && ledFileLabel('20261122_7부말씀.mp4') === '오륜교회 11월 22일 설교' && ledFileLabel('1206_7부설교.mp4') === '오륜교회 12월 6일 설교' && !!$('btnLedFile')
       && isSermon7('1206_7부설교.mp4') && isSermon7('20261122_7부말씀.mp4') && !isSermon7('1129_7부찬양+뉴스.mp4') && !isSermon7('1206_7부찬양.mp4') && !isSermon7('1115_4부설교.mp4'), [names, ledFileLabel('20261122_7부말씀.mp4')]); }
