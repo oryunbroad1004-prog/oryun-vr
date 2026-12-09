@@ -4623,7 +4623,7 @@ function ledIdb(key, put) {
 }
 function playPicked(fs, ask) {
   const vids = fs.filter(f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name)).sort((a, b) => ledFileDate(b.name) - ledFileDate(a.name));
-  if (!vids.length) { if (ask) toast('영상 파일이 아니에요. 7부 설교 mp4 파일을 골라 주세요'); return false; }
+  if (!vids.length) { if (ask) toast(fs.length ? `영상 파일이 아니에요 (${fs.map(f => f.name).join(', ').slice(0, 60)}). 7부 설교 mp4 파일을 골라 주세요` : '고른 파일이 없어요. 7부 설교 mp4 파일을 골라 주세요', 4800); return false; }
   ledLocal.files = vids; startLed(); playLocal(0);
   if (ask) toast(`${ledFileLabel(vids[0].name)} 부터 ${vids.length}편을 전광판에서 계속 돌려요 · 이 컴퓨터에서만 보여요`, 4200);
   return true;
@@ -4650,7 +4650,7 @@ async function loadSavedSermons(ask) {
   } finally { ledDir.busy = false; }
 }
 async function pickSermons() {
-  if (!('showOpenFilePicker' in window)) { $('ledFileIn').click(); return; }
+  if (!('showOpenFilePicker' in window) || ledDir.useInput) { $('ledFileIn').click(); return; }
   let hs;
   try {
     const opt = { id: 'oryun-sermon', multiple: true, startIn: (ledDir.files && ledDir.files[0]) || 'desktop', excludeAcceptAllOption: false,
@@ -4662,8 +4662,13 @@ async function pickSermons() {
     try { $('ledFileIn').click(); } catch (_) { toast('파일 고르는 창을 열지 못했어요. 버튼을 한 번 더 눌러 주세요'); }   // 기본 파일 창으로 대신
     return;
   }
-  const fs = [];
-  for (const h of hs) { try { fs.push(await h.getFile()); } catch (e) { } }
+  const fs = []; let err = '';
+  for (const h of hs) { try { fs.push(await h.getFile()); } catch (e) { err = (e && (e.name || e.message)) || '알 수 없음'; } }
+  if (!fs.length && hs.length) {   // 고르긴 했는데 이 브라우저가 파일을 못 엶 → 다음 클릭부터 기본 파일 창으로
+    ledDir.useInput = true;
+    toast(`고른 파일을 이 브라우저가 열지 못했어요 (${err}). 버튼을 한 번 더 누르면 기본 파일 창이 열려요`, 5200);
+    return;
+  }
   if (playPicked(fs, true)) {
     ledDir.files = hs; ledDir.needPick = false;
     ledIdb('files', hs).then(ok => { if (!ok) setTimeout(() => toast('이 브라우저는 고른 파일을 기억하지 못해요. 다음에 들어오면 한 번 더 골라 주세요', 4200), 4400); });
@@ -4672,7 +4677,7 @@ async function pickSermons() {
 ledIdb('files').then(hs => { if (Array.isArray(hs) && hs.length) ledDir.files = hs; });
 $('btnLedFile').onclick = async () => {
   if (ledLocal.files.length) { stopLocal(); toast('설교 영상을 멈추고 말씀 화면으로 돌려놓았어요'); return; }
-  if (ledDir.files && !ledDir.needPick) { await loadSavedSermons(true); return; }   // 실패해도 여기서 끝 (허락 창 뒤에는 파일 창이 막힘)
+  if (ledDir.files && !ledDir.needPick && !ledDir.useInput) { await loadSavedSermons(true); return; }   // 실패해도 여기서 끝 (허락 창 뒤에는 파일 창이 막힘)
   pickSermons();
 };
 $('btnLedPick').onclick = () => { if (ledLocal.files.length) stopLocal(); pickSermons(); };
@@ -5027,7 +5032,7 @@ function updateSermon() {
     if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
     if (inHall && !ledLocal.files.length && ledDir.files && !ledDir.tried) { ledDir.tried = true; loadSavedSermons(false); }   // 허락돼 있으면 들어오자마자 7부 설교
-    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '설교 영상 멈추기' : ledDir.files && !ledDir.needPick ? '7부 설교 띄우기' : '7부 설교 파일 고르기';
+    const fb = $('btnLedFile'), fl = ledLocal.files.length ? '설교 영상 멈추기' : ledDir.files && !ledDir.needPick && !ledDir.useInput ? '7부 설교 띄우기' : '7부 설교 파일 고르기';
     if (fb.textContent !== fl) fb.textContent = fl;
     fb.classList.toggle('show', !dressing && inHall);
     $('btnLedPick').classList.toggle('show', !dressing && inHall && !!ledDir.files);
