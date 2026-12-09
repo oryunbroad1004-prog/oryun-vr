@@ -4992,7 +4992,7 @@ function buildGames10(lv, y, floorNum) {
     plane(2.0, 0.08, B(0xffffff), x, y + 0.03, LIGHTS.standZ + 0.45, 'up');
     floorNum('6', x + 1.6, LIGHTS.standZ - 1.2, '#c0392b').rotation.z = Math.PI;
     const lo = { tag: '10층 · 미니게임 ⑥', title: '불빛 잡기', body: "흰 선 앞에 서서 '불빛 잡기 하기'. 판에 켜진 불빛과 같은 자리를 화면 버튼(또는 숫자 키 7·8·9 / 4·5·6 / 1·2·3)으로 눌러요. 30초 동안 몇 개 잡을까요? 잡을수록 빨라져요.", accent: '#c0392b' };
-    post(x - 4.2, bz - 0.2, face, lo);
+    post(x + 3.4, bz - 0.2, face, lo);   // 불빛 판 오른쪽 (승부차기 팻말과 안 겹치게)
     infoRect(lv, x - 1.5, x + 1.5, LIGHTS.standZ - 1.0, bz - 0.3, lo);
   }
 }
