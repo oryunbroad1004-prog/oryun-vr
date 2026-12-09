@@ -27,7 +27,10 @@
     border:1px solid rgba(0,0,0,.06);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
   #place{top:calc(12px + env(safe-area-inset-top));left:12px;padding:8px 14px 8px 10px;font-size:14px;font-weight:600}
   #together{top:calc(56px + env(safe-area-inset-top));left:12px;padding:6px 12px;font-size:13px;font-weight:700;color:#17345c;display:none}
-  #together.show{display:flex}
+  #together.show{display:flex;cursor:pointer}
+  .tgrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .tgrow b{color:var(--navy)} .tgrow small{color:var(--muted);display:block;font-size:12.5px;margin-top:2px}
+  .tgrow button{border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;padding:8px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap}
   #place .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
   #tools{top:calc(12px + env(safe-area-inset-top));right:12px;padding:4px}
   #tools button{border:0;background:transparent;padding:7px 12px;border-radius:999px;font-size:14px;font-weight:600}
@@ -202,6 +205,15 @@
     background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);display:none;pointer-events:none}
   #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
     background:rgba(255,255,255,.85)}
+  #chatLog{position:fixed;z-index:4;left:12px;bottom:calc(52px + env(safe-area-inset-bottom));max-width:min(380px,70vw);display:none;flex-direction:column;gap:4px;pointer-events:none}
+  #chatLog.show{display:flex}
+  #chatLog .cl{background:rgba(20,26,38,.72);color:#fff;border-radius:12px;padding:6px 10px;font-size:13.5px;line-height:1.45;word-break:break-all}
+  #chatLog .cl b{color:#ffd98a;margin-right:6px;font-weight:700} #chatLog .cl.me b{color:#9fe3b0}
+  #chatBar{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(560px,94vw);display:flex;gap:6px;
+    background:rgba(248,245,239,.96);border-radius:16px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+  #chatBar[hidden]{display:none}
+  #chatBar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px}
+  #chatBar .primary{width:auto;padding:10px 14px;font-size:14px} #chatBar .ghost{padding:10px 12px;font-size:14px}
   #hint{position:fixed;z-index:4;left:16px;bottom:calc(24px + env(safe-area-inset-bottom));color:rgba(255,255,255,.85);
     font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
   #loading{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0d1118;color:#cfd6e2;font-size:15px}
@@ -420,6 +432,7 @@
 <div id="tools" class="chip">
   <button id="btnPrayApp">기도</button>
   <button id="btnThink">말풍선</button>
+  <button id="btnChat">대화</button>
   <button id="btnEmote">표정</button>
   <button id="btnDress">꾸미기</button>
   <button id="btnView">1인칭으로</button>
@@ -477,6 +490,14 @@
   <div class="ghint" id="lightMsg">벽에 켜진 불빛과 같은 자리를 눌러요</div>
   <div id="lightPad"></div>
   <div class="row2"><button id="lightQuit" class="ghost">그만하기</button></div>
+</div>
+<div id="tgList" class="overlay hidden">
+  <div class="card">
+    <div class="sub">지금 함께 접속한 사람</div>
+    <h2 id="tgTitle">함께 1명</h2>
+    <div id="tgItems"></div>
+    <button class="primary" data-close="tgList" style="margin-top:12px">닫기</button>
+  </div>
 </div>
 <div id="storyApp" class="overlay hidden">
   <div class="card storyCard">
@@ -613,6 +634,11 @@
   </div>
 </div>
 <div id="hint"></div>
+<div id="chatLog"></div>
+<div id="chatBar" hidden>
+  <input id="chatIn" maxlength="120" placeholder="함께 있는 사람들에게 말하기 (Enter로 보내기)" autocomplete="off">
+  <button id="chatSend" class="primary">보내기</button><button id="chatX" class="ghost">닫기</button>
+</div>
 <div id="toast"></div>
 <div id="fade"></div>
 <div id="joy"><i></i></div>
@@ -4112,7 +4138,7 @@ const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT;
 function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
-function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard', 'storyApp', 'pilsaApp'].forEach(id => $(id).classList.add('hidden')); closeThink(); if (prayOpen()) closePrayApp(); }
+function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard', 'storyApp', 'pilsaApp', 'tgList'].forEach(id => $(id).classList.add('hidden')); closeThink(); if (prayOpen()) closePrayApp(); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 
 function placeName() {
@@ -5524,7 +5550,7 @@ function tgConnect(mqtt, i) {
       will: { topic: `${TG.NS}/s/${tg.id}`, payload: '{"bye":1}', qos: 0, retain: false } });
   } catch (e) { tgConnect(mqtt, i + 1); return; }
   const fail = setTimeout(() => { if (!ok) { try { c.end(true); } catch (e) { } tgConnect(mqtt, i + 1); } }, 9000);   // 안 붙으면 다음 서버
-  c.on('connect', () => { ok = true; clearTimeout(fail); tg.client = c; tg.on = true; c.subscribe(`${TG.NS}/s/+`); tg.last = 0; tgSend(true); tgStatus(); });
+  c.on('connect', () => { ok = true; clearTimeout(fail); tg.client = c; tg.on = true; c.subscribe(`${TG.NS}/s/+`); c.subscribe(`${TG.NS}/c`); tg.last = 0; tgSend(true); tgStatus(); });
   c.on('close', () => { if (tg.client === c) { tg.on = false; tgStatus(); } });
   c.on('message', (topic, buf) => tgMessage(topic, buf));
 }
@@ -5540,9 +5566,10 @@ function tgSend(force) {
   try { tg.client.publish(`${TG.NS}/s/${tg.id}`, JSON.stringify(msg), { qos: 0 }); } catch (e) { }
 }
 function tgMessage(topic, buf) {
-  const id = String(topic).slice(String(topic).lastIndexOf('/') + 1); if (!id || id === tg.id) return;
   let m; try { m = JSON.parse(String(buf)); } catch (e) { return; }
   if (!m || typeof m !== 'object') return;
+  if (String(topic) === `${TG.NS}/c`) { tgChatIn(m); return; }
+  const id = String(topic).slice(String(topic).lastIndexOf('/') + 1); if (!id || id === tg.id) return;
   let R = tg.remotes.get(id);
   if (m.bye) { if (R) tgRemove(id); return; }
   if (![m.lv, m.x, m.z].every(Number.isFinite) || LEVEL_Y[m.lv] === undefined || Math.abs(m.x) > 400 || Math.abs(m.z) > 400) return;
@@ -5566,9 +5593,9 @@ function tgRemove(id) { const R = tg.remotes.get(id); if (!R) return; scene.remo
 // 머리 위: 말풍선 글(있으면) + 별명
 function tgDrawTag(R) {
   const C = R.c, g = C.tagC.getContext('2d'), W = 512, H = 256; g.clearRect(0, 0, W, H);
-  const nick = R.nick || '손님';
-  if (R.t) {
-    g.font = `600 34px ${FONT}`; const lines = wrapPrayer(g, R.t, 440).slice(0, 2), w = Math.min(W - 8, Math.max(...lines.map(l => g.measureText(l).width)) + 48), h = lines.length * 42 + 30;
+  const nick = R.nick || '손님', say = R.chatUntil > performance.now() ? R.chat : R.t;   // 방금 한 말이 있으면 잠시 그 말을, 아니면 말풍선 글
+  if (say) {
+    g.font = `600 34px ${FONT}`; const lines = wrapPrayer(g, say, 440).slice(0, 2), w = Math.min(W - 8, Math.max(...lines.map(l => g.measureText(l).width)) + 48), h = lines.length * 42 + 30;
     g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.roundRect((W - w) / 2, 8, w, h, 26); g.fill();
     g.beginPath(); g.moveTo(W / 2 - 12, 8 + h); g.lineTo(W / 2 + 12, 8 + h); g.lineTo(W / 2, 8 + h + 14); g.fill();
     g.fillStyle = '#1c2230'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, W / 2, 8 + 36 + i * 42));
@@ -5598,10 +5625,77 @@ function updateTogether(dt) {
       if (R.s) { C.legL.rotation.set(1.35, 0, 0); C.legR.rotation.set(1.35, 0, 0); C.armL.rotation.set(0.3, 0, -0.5); C.armR.rotation.set(0.3, 0, 0.5); }
       else { C.legL.rotation.set(sw, 0, 0); C.legR.rotation.set(-sw, 0, 0); C.armL.rotation.set(-sw * 0.9, 0, -0.5); C.armR.rotation.set(sw * 0.9, 0, 0.5); }
     }
+    if (R.chatUntil && R.chatUntil < now) { R.chatUntil = 0; R.tagDirty = true; }   // 한 말은 6초 뒤 사라짐
     if (R.tagDirty) { tgDrawTag(R); R.tagDirty = false; }
   }
 }
 addEventListener('pagehide', () => { try { if (tg.on) tg.client.publish(`${TG.NS}/s/${tg.id}`, '{"bye":1}'); } catch (e) { } });
+// '함께 N명'을 누르면 접속한 사람 목록 (별명 · 어디), '만나러 가기'로 그 사람 옆으로 이동 (다른 층에 있으면 서로 안 보이므로)
+function tgWhere(R) {
+  const keep = { lv: player.lv, x: player.x, z: player.z };
+  try { Object.assign(player, { lv: R.lv, x: R.tx, z: R.tz }); return placeName(); } catch (e) { return `${R.lv}층`; } finally { Object.assign(player, keep); }
+}
+function tgMeet(id) {
+  const R = tg.remotes.get(id); if (!R) return;
+  standUp(true); dest = null;
+  const spots = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.6, 0.6], [-0.6, -0.6]].map(([dx, dz]) => [R.tx + dx, R.tz + dz]);
+  ensureFloor(R.lv);
+  const at = spots.find(([x, z]) => canStand(R.lv, x, z)) || [R.tx, R.tz];
+  setPlayer(R.lv, at[0], at[1], Math.atan2(at[0] - R.tx, at[1] - R.tz), 0); ch.yaw = player.yaw;
+  closeAll(); toast(`${R.nick || '손님'} 님 옆으로 왔어요`, 2400);
+}
+function openTgList() {
+  closeAll();
+  $('tgTitle').textContent = tg.on ? `함께 ${tg.remotes.size + 1}명` : '혼자 둘러보는 중';
+  const box = $('tgItems'); box.innerHTML = '';
+  const me = document.createElement('div'); me.className = 'tgrow';
+  const mt = document.createElement('div'), mb = document.createElement('b'), ms = document.createElement('small');
+  mb.textContent = `${(look.nick || '').trim() || '나'} (나)`; ms.textContent = placeName(); mt.append(mb, ms); me.appendChild(mt); box.appendChild(me);
+  if (!tg.on) { const p = document.createElement('p'); p.style.cssText = 'color:var(--muted);font-size:14px;margin:12px 0 0'; p.textContent = '함께 접속 서버에 연결되지 않았어요. 잠시 뒤 다시 열어 보세요.'; box.appendChild(p); }
+  for (const [id, R] of tg.remotes) {
+    const row = document.createElement('div'); row.className = 'tgrow';
+    const tx = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
+    b.textContent = R.nick || '손님'; s.textContent = tgWhere(R) + (R.lv === player.lv ? '' : ' · 다른 층'); tx.append(b, s);
+    const go = document.createElement('button'); go.textContent = '만나러 가기'; go.onclick = () => tgMeet(id);
+    row.append(tx, go); box.appendChild(row);
+  }
+  $('tgList').classList.remove('hidden');
+}
+$('together').onclick = openTgList;
+// 대화: 함께 접속한 모두에게 보내는 짧은 말 (120자). 왼쪽 아래에 쌓이고, 보낸 사람 머리 위에 6초 동안 뜸
+var chat = { log: [], lastSend: 0 };
+function chatAdd(name, text, lv, mine) { chat.log.push({ name, text, lv, mine, at: performance.now() }); chat.log = chat.log.slice(-8); renderChat(); }
+function renderChat() {
+  const box = $('chatLog'), now = performance.now(); box.innerHTML = '';
+  for (const m of chat.log) {
+    if (now - m.at > 90000) continue;   // 1분 반 지나면 사라짐
+    const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
+    d.className = 'cl' + (m.mine ? ' me' : ''); b.textContent = m.name + (m.lv !== player.lv ? ` · ${m.lv}층` : ''); s.textContent = m.text;
+    d.append(b, s); box.appendChild(d);
+  }
+  box.classList.toggle('show', started && box.children.length > 0);
+}
+setInterval(renderChat, 5000);
+function tgChatIn(m) {
+  const id = String(m.id || ''), t = String(m.t || '').trim().slice(0, 120); if (!t || id === tg.id) return;
+  const lv = Number.isFinite(+m.lv) ? +m.lv : 1, nick = String(m.n || '').slice(0, 10) || '손님';
+  chatAdd(nick, t, lv, false);
+  const R = tg.remotes.get(id); if (R) { R.chat = t; R.chatUntil = performance.now() + 6000; R.tagDirty = true; }
+}
+function sendChat() {
+  const t = $('chatIn').value.trim().slice(0, 120); if (!t) return;
+  const now = performance.now(); if (now - chat.lastSend < 800) return; chat.lastSend = now;
+  $('chatIn').value = ''; const nick = (look.nick || '').trim().slice(0, 10);
+  chatAdd(nick || '나', t, player.lv, true);
+  if (tg.on && tg.client) { try { tg.client.publish(`${TG.NS}/c`, JSON.stringify({ id: tg.id, n: nick, t, lv: player.lv }), { qos: 0 }); } catch (e) { } }
+  else toast('함께 접속이 연결되지 않아 나에게만 보여요', 2400);
+}
+function openChat() { closeAll(); $('chatBar').hidden = false; setTimeout(() => $('chatIn').focus(), 30); }
+function closeChat() { $('chatBar').hidden = true; $('chatIn').blur(); }
+$('btnChat').onclick = () => $('chatBar').hidden ? openChat() : closeChat();
+$('chatSend').onclick = sendChat;
+$('chatX').onclick = closeChat;
+$('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendChat(); } else if (e.key === 'Escape') closeChat(); });
 
 
 $('lightQuit').onclick = () => stopLights(true);
@@ -6360,12 +6454,19 @@ if (location.hash.includes('selftest')) {
   { const T = `${TG.NS}/s/test1`, sizeBefore = tg.remotes.size;
     tgMessage(T, JSON.stringify({ lv: 1, x: 2, z: 5, r: 0.5, s: 0, t: '안녕하세요', n: '시험친구', k: { ...tgLook(), nick: '시험친구' } }));
     const R = tg.remotes.get('test1'), made = !!R && R.nick === '시험친구' && R.t === '안녕하세요' && tg.remotes.size === sizeBefore + 1;
-    tgMessage(T, JSON.stringify({ lv: 1, x: 4, z: 5 })); const moved = R.tx === 4;
+    tgMessage(T, JSON.stringify({ lv: 1, x: 4, z: 5, n: '시험친구' })); const moved = R.tx === 4;
     tgMessage(`${TG.NS}/s/${tg.id}`, JSON.stringify({ lv: 1, x: 0, z: 0 })); const selfIgnored = !tg.remotes.has(tg.id);
     tgMessage(`${TG.NS}/s/bad`, '<script>'); tgMessage(`${TG.NS}/s/bad2`, JSON.stringify({ lv: 99, x: 1, z: 1 })); const junk = !tg.remotes.has('bad') && !tg.remotes.has('bad2');
     tgDrawTag(R); const tagged = R.c.tag.visible;
+    const logN = chat.log.length; tgMessage(`${TG.NS}/c`, JSON.stringify({ id: 'test1', n: '시험친구', t: '같이 기도해요', lv: 1 }));
+    const chatIn = chat.log.length === logN + 1 && R.chat === '같이 기도해요' && R.chatUntil > performance.now() && /같이 기도해요/.test($('chatLog').textContent);
+    tgMessage(`${TG.NS}/c`, JSON.stringify({ id: tg.id, n: '나', t: '내 말', lv: 1 })); const selfChat = chat.log.length === logN + 1;
+    const wasOn = tg.on; tg.on = true; let listErr = ''; try { openTgList(); } catch (e) { listErr = String(e); } const listed = $('tgItems').children.length >= 2 && /시험친구/.test($('tgItems').textContent); tg.on = wasOn;
+    R.tx = 4; R.tz = 5; setPlayer(3, 0, 0, 0, 0); tgMeet('test1'); const met = player.lv === 1 && Math.hypot(player.x - 4, player.z - 5) < 1.3 && $('tgList').classList.contains('hidden');
+    chat.log = chat.log.slice(0, logN); renderChat();
     tgMessage(T, '{"bye":1}'); const gone = !tg.remotes.has('test1');
-    check('함께 접속: 다른 사람이 보이고(별명·말풍선), 움직임이 따라오고, 내 소식·이상한 소식은 무시, 나가면 사라짐', made && moved && selfIgnored && junk && tagged && gone, [made, moved, selfIgnored, junk, tagged, gone]); }
+    check('함께 접속: 다른 사람이 보이고(별명·말풍선), 움직임이 따라오고, 내 소식·이상한 소식은 무시, 대화가 오면 대화창·머리 위에 뜸, 목록에서 만나러 가기, 나가면 사라짐',
+      made && moved && selfIgnored && junk && tagged && chatIn && selfChat && listed && met && gone, [made, moved, selfIgnored, junk, tagged, chatIn, selfChat, listed, met, gone, listErr]); }
   { const names = ['1129_7부설교.mp4', '20261122_7부말씀.mp4', '1206_7부설교.mp4'].sort((a, b) => ledFileDate(b) - ledFileDate(a));
     check('전광판 내 컴퓨터 영상: 날짜 최신부터(12/6 → 11/29 → 11/22), 화면 이름표', names.join() === '1206_7부설교.mp4,1129_7부설교.mp4,20261122_7부말씀.mp4' && ledFileLabel('20261122_7부말씀.mp4') === '오륜교회 11월 22일 설교' && ledFileLabel('1206_7부설교.mp4') === '오륜교회 12월 6일 설교' && !!$('btnLedFile')
       && isSermon7('1206_7부설교.mp4') && isSermon7('20261122_7부말씀.mp4') && !isSermon7('1129_7부찬양+뉴스.mp4') && !isSermon7('1206_7부찬양.mp4') && !isSermon7('1115_4부설교.mp4'), [names, ledFileLabel('20261122_7부말씀.mp4')]); }
