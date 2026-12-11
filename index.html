@@ -3802,6 +3802,7 @@ function disposeTree(o) {
 // 고른 모습대로 몸을 새로 지음 (C0: 꾸밀 캐릭터. 사무국 직원 같은 다른 캐릭터에도 씀)
 function buildCharacter(lk, C0 = ch) {
   for (const c of [...C0.body.children]) { C0.body.remove(c); disposeTree(c); }
+  C0.ghostOn = false;   // 몸을 새로 지으면 '숨는 망토'(반투명) 표시는 처음부터 다시
   const v = k => lookVal(lk, k), PI = Math.PI;
   const root = C0.body, add = (o, name, parent = root) => { if (name) o.name = name; parent.add(o); return o; };
   const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
@@ -4274,7 +4275,7 @@ addEventListener('mouseup', e => { if (e.button === 0 && eden.hold === 'mouse') 
 addEventListener('blur', () => { eden.hold = ''; });
 
 function tryMove(dx, dz) {
-  if (eden.frozen && eden.phase === 'play') return;   // 하트 서바이벌: 얼음이면 멈춤
+  if ((eden.frozen || fxOn('stop')) && eden.phase === 'play') return;   // 하트 서바이벌: 얼음이거나 '잠시 멈춤'이면 못 움직임
   const lv = player.lv;
   const y0 = floorY(lv, player.x, player.z);
   const inW = inWell(player.x, player.z);   // 계단실은 층계참 번호가 바뀌며 높이를 따로 셈
@@ -5803,8 +5804,8 @@ function tgSend(force) {
   if (!tg.on || !tg.client) return;
   const now = performance.now(), p = player, th = (thought || '').slice(0, 40);
   const ex = ch.expr && ch.expr.until > now / 1000 ? ch.expr.kind : '';   // 표정·자세 (기도·손 흔들기 등)도 함께
-  const eg = meInEden() ? { r: eden.ready && eden.phase === 'lobby' ? 1 : 0, f: eden.frozen ? 1 : 0, rd: eden.rd } : null;   // '준비'는 대기실에 있을 때만 (판 중인 사람이 준비된 걸로 보이지 않게)   // 에덴동산: 준비·얼음 상태
-  const key = `${p.lv}|${p.x.toFixed(2)}|${p.z.toFixed(2)}|${ch.yaw.toFixed(2)}|${p.seat ? 1 : 0}|${th}|${look.nick}|${ex}|${eg ? eg.r + eg.f + eg.rd : ''}|${player.prone ? 1 : 0}`;
+  const eg = meInEden() ? { r: eden.ready && eden.phase === 'lobby' ? 1 : 0, f: eden.frozen ? 1 : 0, rd: eden.rd, x: edenFxFlags(now) } : null;   // '준비'는 대기실에 있을 때만 (판 중인 사람이 준비된 걸로 보이지 않게)   // 에덴동산: 준비·얼음 상태
+  const key = `${p.lv}|${p.x.toFixed(2)}|${p.z.toFixed(2)}|${ch.yaw.toFixed(2)}|${p.seat ? 1 : 0}|${th}|${look.nick}|${ex}|${eg ? eg.r + eg.f + eg.rd + eg.x : ''}|${player.prone ? 1 : 0}`;
   const changed = key !== tg.lastKey;
   if (!force && now - tg.last < (changed ? 200 : 2500)) return;   // 움직일 땐 1초에 5번, 가만히 있으면 2.5초마다 (50명이 모여도 가볍게)
   tg.last = now; tg.lastKey = key; tg.seq++;
@@ -5838,7 +5839,7 @@ function tgMessage(topic, buf) {
   Object.assign(R, { tx: m.x, tz: m.z, tr: Number.isFinite(+m.r) ? +m.r : R.r, lv: m.lv, s: !!m.s, p: !!m.p && !m.s, seen: performance.now() });
   const nick = String(m.n || '').slice(0, 10), t = String(m.t || '').slice(0, 40);
   R.e = ['pray', 'happy', 'wow', 'sad', 'excite', 'wink'].includes(m.e) ? m.e : '';
-  R.g = m.g && typeof m.g === 'object' ? { r: !!m.g.r, f: !!m.g.f, rd: String(m.g.rd || '').slice(0, 12) } : null;
+  R.g = m.g && typeof m.g === 'object' ? { r: !!m.g.r, f: !!m.g.f, rd: String(m.g.rd || '').slice(0, 12), x: String(m.g.x || '').slice(0, 4) } : null;   // x: 방패(s)·망토(c)·들킴(n)
   if (m.k) { const lk = tgCleanLook(m.k), key = JSON.stringify(lk); if (key !== R.built) { tgBuild(R, lk); R.built = key; } }
   if (nick !== R.nick || t !== R.t) { R.nick = nick; R.t = t; R.tagDirty = true; }
   tgStatus();
@@ -5895,6 +5896,8 @@ function updateTogether(dt) {
     }
     C.body.rotation.x = 0; if (R.p) poseProne(C, R.spd, R.phase);   // 엎드린 사람
     setIce(C, !!(R.g && R.g.f && R.g.rd && (eden.phase === 'lobby' || R.g.rd === eden.rd)));   // 하트 서바이벌에서 얼음 (대기실에서 구경하는 사람에게도 보임)
+    const gx = R.g && R.g.rd && !R.g.f && (eden.phase === 'lobby' || R.g.rd === eden.rd) ? R.g.x || '' : '';   // 열매 효과: 방패는 빛 공, 망토는 반투명
+    setShield(C, gx.includes('s')); setGhost(C, gx.includes('c'));
     if (R.chatUntil && R.chatUntil < now) { R.chatUntil = 0; R.tagDirty = true; }   // 한 말은 6초 뒤 사라짐
     if (R.tagDirty) { tgDrawTag(R); R.tagDirty = false; }
   }
@@ -6060,10 +6063,10 @@ $('meetNo').onclick = () => { $('meetAsk').hidden = true; tgAct(meet.askFrom, 'p
    게임: 동산에 있는 사람이 모두 '준비'를 누르면 30초 뒤 시작 → 사랑의 하트를 던져 맞히면 상대는 얼음(멈춤).
    20초 뒤부터 안전 구역이 줄어듦(밖에 4초 넘게 있으면 얼음). 마지막까지 안 언 사람이 우승. 혼자일 땐 가상 친구와 '연습'.
    여러 명: 함께 접속 서버로 준비·얼음은 각자 상태에, 시작·하트는 'eden' 소식으로 나눔. 맞았는지는 맞은 사람이 스스로 판정 */
-var EDEN = { x: 1000, z: 0, R: 62, count: 30, zoneStart: 20, zoneEnd: 150, zoneMin: 8, speed: 16, life: 1.35, hit: 0.6,
+var EDEN = { x: 1000, z: 0, R: 110, count: 30, zoneStart: 25, zoneEnd: 210, zoneMin: 8, speed: 16, life: 1.35, hit: 0.6,
   portal: { x: 12, z: -14.5 } };
 var eden = { built: false, phase: 'lobby', ready: false, frozen: false, rd: '', roster: [], playAt: 0, endAt: 0, startT: 0, winner: '',
-  hearts: [], cool: 0, bots: [], practice: false, outside: 0, sentStart: '', zoneR: 62, zone: null, sword: null, hudT: 0 };
+  hearts: [], cool: 0, bots: [], practice: false, outside: 0, sentStart: '', zoneR: 62, zone: null, sword: null, hudT: 0, fx: {}, fr: { e: 0, plan: null, gone: new Set(), note: '' }, zone0: 110 };
 const inEden = (x, z) => Math.abs(x - EDEN.x) < 150 && Math.abs(z - EDEN.z) < 150;
 const meInEden = () => player.lv === 1 && inEden(player.x, player.z);
 const nearEdenPortal = () => player.lv === 10 && !player.seat && Math.hypot(player.x - EDEN.portal.x, player.z - EDEN.portal.z) < 2.2;
@@ -6105,12 +6108,14 @@ function buildEden() {
     if (x > X + R - 16 && Math.abs(z - Z) < 7) return false;                 // 동쪽 문 앞 길
     return !occ.some(([ox, oz, or]) => Math.hypot(ox - x, oz - z) < or + rad + gap);
   };
-  const spot = (rad, rMin = 13, gap) => { for (let t = 0; t < 400; t++) { const a = r1() * Math.PI * 2, rr = rMin + r1() * (R - rMin - 3), x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr; if (freeAt(x, z, rad, gap)) return [x, z]; } return null; };
+  const spot = (rad, rMin = 13, gap) => { for (let t = 0; t < 400; t++) { const a = r1() * Math.PI * 2, rr = Math.sqrt(rMin * rMin + r1() * ((R - 3) * (R - 3) - rMin * rMin)), x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr; if (freeAt(x, z, rad, gap)) return [x, z]; } return null; };
   const gy = (x, z) => floorY(1, x, z);
   // 언덕: 0.4m씩 올라가는 계단식 둥근 언덕 (걸어서 오를 수 있음). 높은 곳에선 멀리 보이고, 언덕 너머로는 하트가 막힘
   occ.push([X - 17, Z + 20, 2.6], [X + 22.7, Z - 23.3, 1.6], [X - 30, Z - 12, 1]);   // 아래에 놓는 사자·어린 양 자리
   // [방향(도), 가운데서 거리, 반지름, 층 수(×0.4m)] — 네 갈래 강(45·135·225·315도)은 피함
-  const HILLS = [[90, 32, 10, 7], [180, 31, 9.5, 6], [270, 33, 10, 7], [112, 50, 7, 4], [200, 49, 7.5, 5], [248, 48, 7, 4], [292, 48, 7, 5], [20, 44, 6.5, 4]];
+  const HILLS = [[90, 32, 10, 7], [180, 31, 9.5, 6], [270, 33, 10, 7], [112, 50, 7, 4], [200, 49, 7.5, 5], [248, 48, 7, 4], [292, 48, 7, 5], [20, 44, 6.5, 4],
+    [60, 70, 11, 7], [150, 72, 10, 6], [240, 74, 11, 7], [330, 72, 10, 6], [350, 60, 8, 5],                                  // 넓어진 동산의 가운데 띠
+    [100, 92, 9, 5], [170, 95, 8, 5], [205, 90, 9, 6], [260, 95, 8, 5], [290, 88, 9, 5], [30, 88, 8, 5], [75, 98, 8, 4], [125, 85, 8, 5]];   // 바깥 띠
   const hillSide = L(0x7d8a45), hillTop = [L(0x74b052), L(0x69a54b)];
   eden.hillMap = [];   // 미니맵에 그릴 언덕 [x, z, 반지름]
   for (const [deg, dist, hr, tiers] of HILLS) {
@@ -6128,8 +6133,8 @@ function buildEden() {
   }
   // 숲: 나무줄기는 하트를 막음 (숨는 곳). 언덕 위에도 몇 그루
   const trunks = [], crowns = [];
-  for (let n = 0, tries = 0; n < 84 && tries < 1400; tries++) {
-    const a = r1() * Math.PI * 2, rr = 13 + r1() * (R - 17), x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr;
+  for (let n = 0, tries = 0; n < 250 && tries < 6000; tries++) {
+    const a = r1() * Math.PI * 2, rr = Math.sqrt(169 + r1() * ((R - 4) * (R - 4) - 169)), x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr;
     const onHill = gy(x, z) > 0.3;
     if (riverDist(x, z) < 3.2 || (x > X + R - 14 && Math.abs(z - Z) < 5) || trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 4.0)) continue;
     if (onHill ? r1() < 0.6 : occ.some(([ox, oz, or]) => Math.hypot(ox - x, oz - z) < or + 1.5)) continue;
@@ -6148,7 +6153,7 @@ function buildEden() {
   scene.add(fruitM);
   // 옛 돌담 (무너진 담 조각, ㄱ자도 있음): 길게 몸을 숨길 수 있음
   const stoneM = L(0xb9ad96), stoneTop = L(0xa39880);
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 60; i++) {
     const len = 3.6 + r1() * 3.4, alongX = r1() < 0.5, p = spot(len / 2 + 0.6, 14); if (!p) continue;
     const [x, z] = p, hx = alongX ? len / 2 : 0.35, hz = alongX ? 0.35 : len / 2, hgt = 1.55 + r1() * 0.35;
     box(x - hx, x + hx, 0, hgt, z - hz, z + hz, stoneM); solid(1, x - hx, x + hx, z - hz, z + hz);
@@ -6164,29 +6169,35 @@ function buildEden() {
     }
   }
   // 바위 (크기 여러 가지)
-  for (let i = 0; i < 32; i++) {
+  // (바위·덤불·통나무는 수가 많아 한 묶음으로 그림: 폰에서도 가볍게)
+  const ROCK_N = 95, rockM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), L(0xffffff), ROCK_N), rockC = [new THREE.Color(0x9a9a94), new THREE.Color(0x8c8a82)]; let ri = 0;
+  for (let i = 0; i < ROCK_N; i++) {
     const s = 0.8 + r1() * 1.3, p = spot(s + 0.3, 12, 1.0); if (!p) continue; const [x, z] = p;
-    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), L(r1() < 0.5 ? 0x9a9a94 : 0x8c8a82)); m.position.set(x, s * 0.55, z); m.rotation.set(r1(), r1() * 3, r1()); m.scale.y = 0.8 + r1() * 0.4; scene.add(m);
+    o.position.set(x, s * 0.55, z); o.rotation.set(r1(), r1() * 3, r1()); o.scale.set(s, s * (0.8 + r1() * 0.4), s); o.updateMatrix(); rockM.setMatrixAt(ri, o.matrix); rockM.setColorAt(ri++, rockC[r1() < 0.5 ? 0 : 1]);
     solid(1, x - s * 0.8, x + s * 0.8, z - s * 0.8, z + s * 0.8); occ.push([x, z, s]);
   }
+  rockM.count = ri; scene.add(rockM);
   // 덤불 (둥근 수풀 덩어리): 하트를 막음
-  const bushG = new THREE.SphereGeometry(1, 12, 9), bushC = [L(0x3d7f37), L(0x4a9040), L(0x356f31)];
-  for (let i = 0; i < 18; i++) {
+  const BUSH_N = 55, bushM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), L(0xffffff), BUSH_N * 4), bushC = [0x3d7f37, 0x4a9040, 0x356f31].map(c => new THREE.Color(c)); let bi = 0;
+  for (let i = 0; i < BUSH_N; i++) {
     const p = spot(1.8, 13); if (!p) continue; const [x, z] = p;
-    for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(bushG, bushC[k % 3]), s = 0.8 + r1() * 0.5; m.scale.set(s, s * 0.85, s); m.position.set(x + (r1() - 0.5) * 1.6, s * 0.7, z + (r1() - 0.5) * 1.6); scene.add(m); }
+    for (let k = 0; k < 4; k++) { const s = 0.8 + r1() * 0.5; o.rotation.set(0, 0, 0); o.scale.set(s, s * 0.85, s); o.position.set(x + (r1() - 0.5) * 1.6, s * 0.7, z + (r1() - 0.5) * 1.6); o.updateMatrix(); bushM.setMatrixAt(bi, o.matrix); bushM.setColorAt(bi++, bushC[k % 3]); }
     solid(1, x - 1.4, x + 1.4, z - 1.4, z + 1.4); occ.push([x, z, 1.8]);
   }
+  bushM.count = bi; scene.add(bushM);
   // 통나무 더미 (세 개 쌓음)
-  const logG = new THREE.CylinderGeometry(0.38, 0.38, 4, 12), logM = L(0x8a5c35);
-  for (let i = 0; i < 9; i++) {
+  const LOG_N = 26, logM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.38, 0.38, 4, 12), L(0x8a5c35), LOG_N * 3); let li = 0;
+  for (let i = 0; i < LOG_N; i++) {
     const alongX = r1() < 0.5, p = spot(2.4, 14); if (!p) continue; const [x, z] = p;
-    for (const [off, y] of [[-0.4, 0.38], [0.4, 0.38], [0, 1.02]]) { const m = new THREE.Mesh(logG, logM); if (alongX) { m.rotation.z = Math.PI / 2; m.position.set(x, y, z + off); } else { m.rotation.x = Math.PI / 2; m.position.set(x + off, y, z); } scene.add(m); }
+    for (const [off, y] of [[-0.4, 0.38], [0.4, 0.38], [0, 1.02]]) { o.scale.set(1, 1, 1); if (alongX) { o.rotation.set(0, 0, Math.PI / 2); o.position.set(x, y, z + off); } else { o.rotation.set(Math.PI / 2, 0, 0); o.position.set(x + off, y, z); } o.updateMatrix(); logM.setMatrixAt(li++, o.matrix); }
     if (alongX) solid(1, x - 2, x + 2, z - 0.8, z + 0.8); else solid(1, x - 0.8, x + 0.8, z - 2, z + 2);
     occ.push([x, z, 2.2]);
   }
+  logM.count = li; scene.add(logM);
+  o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1);
   // 꽃밭
-  const flowerM = new THREE.InstancedMesh(new THREE.CircleGeometry(0.14, 6), B(0xffffff), 420), fc = [0xff7fa8, 0xffffff, 0xffd84a, 0xb98aff, 0xff6b6b].map(c => new THREE.Color(c));
-  for (let i = 0; i < 420; i++) { const a = r1() * Math.PI * 2, rr = 11 + r1() * (R - 12); o.position.set(X + Math.cos(a) * rr, 0.05, Z + Math.sin(a) * rr); o.rotation.set(-Math.PI / 2, 0, 0); o.scale.setScalar(1); o.updateMatrix(); flowerM.setMatrixAt(i, o.matrix); flowerM.setColorAt(i, fc[i % fc.length]); }
+  const flowerM = new THREE.InstancedMesh(new THREE.CircleGeometry(0.14, 6), B(0xffffff), 1200), fc = [0xff7fa8, 0xffffff, 0xffd84a, 0xb98aff, 0xff6b6b].map(c => new THREE.Color(c));
+  for (let i = 0; i < 1200; i++) { const a = r1() * Math.PI * 2, rr = Math.sqrt(121 + r1() * ((R - 1) * (R - 1) - 121)); o.position.set(X + Math.cos(a) * rr, 0.05, Z + Math.sin(a) * rr); o.rotation.set(-Math.PI / 2, 0, 0); o.scale.setScalar(1); o.updateMatrix(); flowerM.setMatrixAt(i, o.matrix); flowerM.setColorAt(i, fc[i % fc.length]); }
   scene.add(flowerM);
   // 이리와 어린 양이 함께 (이사야 11:6)
   const lamb = (x, z, r) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), L(0xf6f3ec)); b.scale.set(1.3, 0.9, 1); b.position.y = 0.5; const h = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), L(0xf0e6d8)); h.position.set(0.62, 0.72, 0); g.add(b, h); g.position.set(x, 0, z); g.rotation.y = r; scene.add(g); solid(1, x - 0.6, x + 0.6, z - 0.6, z + 0.6); };
@@ -6244,10 +6255,13 @@ function edenNet(m) {
     // 내가 하는 판의 하트이거나, 대기실에서 구경 중일 때 지금 동산에서 진행 중인 판의 하트만 받음
     const from = String(m.from), R = tg.remotes.get(from), now = performance.now();
     const mine = eden.phase === 'play' && m.rd === eden.rd, watch = eden.phase === 'lobby' && !!R && !!R.g && R.g.rd === m.rd;
-    if (!(mine || watch) || !inEden(m.x, m.z) || now - (edenThrowAt.get(from) || 0) < 350 || eden.hearts.length > 200) return;
+    if (!(mine || watch) || !inEden(m.x, m.z) || now - (edenThrowAt.get(from) || 0) < 200 || eden.hearts.length > 200) return;
     edenThrowAt.set(from, now); if (edenThrowAt.size > 200) edenThrowAt.clear();
     const g = floorY(1, m.x, m.z), y = Number.isFinite(m.y) ? Math.max(g + 0.2, Math.min(g + 1.6, m.y)) : undefined, vy = Number.isFinite(m.vy) ? Math.max(-6, Math.min(6, m.vy)) : 0;
-    edenSpawnHeart(from, m.x, m.z, m.a, y, vy);
+    edenSpawnHeart(from, m.x, m.z, m.a, y, vy, m.L ? EDEN.life * 1.5 : EDEN.life);
+  }
+  else if (m.k === 'fruit' && m.rd === eden.rd && eden.phase === 'play' && m.from !== edenMe() && Number.isInteger(m.e) && Number.isInteger(m.i) && m.e >= 0 && m.e < 99 && m.i >= 0 && m.i < FRUIT.n) {
+    edenFruitGone(m.e, m.i);   // 다른 사람이 열매를 주움
   }
 }
 function edenStart(m, now = performance.now()) {
@@ -6269,11 +6283,13 @@ function edenPractice(now = performance.now()) {
 function edenClearBots() { for (const b of eden.bots) { scene.remove(b.c.g); disposeTree(b.c.g); } eden.bots = []; }
 function edenSpawn(i, n) {
   const a = i / Math.max(1, n) * Math.PI * 2 + 0.3;
-  for (let rr = 42; rr > 20; rr -= 3) { const x = EDEN.x + Math.cos(a) * rr, z = EDEN.z + Math.sin(a) * rr; if (canStand(1, x, z)) return [x, z, Math.atan2(x - EDEN.x, z - EDEN.z)]; }
+  for (let rr = (eden.zone0 || EDEN.R) * 0.7; rr > 20; rr -= 3) { const x = EDEN.x + Math.cos(a) * rr, z = EDEN.z + Math.sin(a) * rr; if (canStand(1, x, z)) return [x, z, Math.atan2(x - EDEN.x, z - EDEN.z)]; }
   return [EDEN.x + Math.cos(a) * 30, EDEN.z + Math.sin(a) * 30, Math.atan2(Math.cos(a), Math.sin(a))];
 }
 function edenPlay(now) {
   eden.phase = 'play'; eden.startT = now; eden.endChk = 0; eden.hearts.forEach(h => scene.remove(h.s)); eden.hearts = [];
+  // 동산이 넓어서, 사람이 적은 판은 처음부터 좁은 구역에서 시작 (2명 56m … 9명부터 동산 전체 110m)
+  eden.zone0 = Math.max(56, Math.min(EDEN.R, 40 + 8 * eden.roster.length)); eden.zoneR = eden.zone0; edenFruitClear(); eden.fx = {};
   dest = null; marker.visible = false;   // 카운트 중에 눌러 둔 걷기 목적지는 지움 (시작 자리에서 저절로 걸어가지 않게)
   const n = eden.roster.length, me = eden.roster.indexOf(edenMe());
   if (me >= 0) { const [x, z, yaw] = edenSpawn(me, n); standUp(true); player.prone = false; setPlayer(1, x, z, yaw, 0); }
@@ -6282,13 +6298,14 @@ function edenPlay(now) {
 function edenReset() {
   Object.assign(eden, { phase: 'lobby', frozen: false, rd: '', roster: [], winner: '', outside: 0, practice: false, sentStart: '', ready: false, endChk: 0, hold: '' });
   player.prone = false;   // 엎드린 채 판이 끝나도 일어난 채로 대기실에 (폰은 대기실에 엎드리기 버튼이 없음)
+  edenFruitClear(); eden.fx = {}; edenFxLook();
   eden.hearts.forEach(h => scene.remove(h.s)); eden.hearts = []; edenClearBots(); setIce(ch, false); if (eden.zone) eden.zone.visible = false; $('edenBig').hidden = true;
 }
 function setIce(C, on) {
   if (on && !C.ice) { C.ice = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.9, 0.95), B(0xbfe9ff, { transparent: true, opacity: 0.42, depthWrite: false })); C.ice.position.y = 0.95; C.g.add(C.ice); }
   if (C.ice) C.ice.visible = !!on;
 }
-function edenSpawnHeart(from, x, z, a, y, vy = 0) {
+function edenSpawnHeart(from, x, z, a, y, vy = 0, life = EDEN.life) {
   // 하트는 던진 사람 발밑 높이 + 1.15m(엎드렸으면 0.45m)에서 출발.
   // 조준이 맞았으면(vy) 그 사람 몸 높이로 곧게 날아가고, 아니면 땅을 따라 날아감. 언덕·바위·나무에 부딪히면 막힘
   if (!Number.isFinite(y)) y = floorY(1, x, z) + 1.15;
@@ -6304,14 +6321,15 @@ const EDEN_REACH = EDEN.speed * EDEN.life, EDEN_LOCK = 0.14;
 const botProne = (b, now = performance.now()) => b.proneUntil > now;
 function edenTargets() {
   const out = [];
-  for (const b of eden.bots) if (!b.frozen) out.push([b.x, b.z, botProne(b)]);
-  for (const [id, R] of tg.remotes) if (eden.roster.includes(id) && edenAlive(id)) out.push([R.x, R.z, !!R.p]);
+  const now = performance.now();   // 숨는 망토를 쓴 사람은 조준이 안 잡힘
+  for (const b of eden.bots) if (!b.frozen && !botFx(b, 'cloak', now)) out.push([b.x, b.z, botProne(b)]);
+  for (const [id, R] of tg.remotes) if (eden.roster.includes(id) && edenAlive(id) && !(R.g.x || '').includes('c')) out.push([R.x, R.z, !!R.p]);
   return out;
 }
 function edenAim() {
-  const base = player.yaw; let best = null, bd = EDEN_LOCK;
+  const base = player.yaw, reach = EDEN_REACH * (fxOn('zoom') ? 1.5 : 1); let best = null, bd = fxOn('shaky') ? -1 : EDEN_LOCK;   // 줌 스코프: 더 멀리, 흔들리는 손: 조준이 안 잡힘
   for (const [x, z, pr] of edenTargets()) {
-    const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); if (d < 0.8 || d > (pr ? 15 : EDEN_REACH - 0.5)) continue;
+    const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); if (d < 0.8 || d > (pr ? 15 : reach - 0.5)) continue;
     const a = Math.atan2(-dx, -dz), T = Math.PI * 2; let df = Math.abs((((a - base + Math.PI) % T) + T) % T - Math.PI);   // 몇 바퀴를 돌았어도 각도 차이를 바르게 (음수 나머지 주의)
     df -= Math.min(0.06, 0.5 / d);   // 가까운 사람은 조금 더 너그럽게
     if (pr) df += EDEN_LOCK * 0.45;   // 엎드린 사람은 더 정확히 겨눠야 잡힘
@@ -6334,19 +6352,20 @@ function edenAimUpdate() {
   aimV.set(player.x - Math.sin(A.a) * A.d, A.y, player.z - Math.cos(A.a) * A.d).project(camera);
   if (aimV.z > 1) { el.hidden = true; return; }
   el.style.transform = `translate(${((aimV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - aimV.y) / 2 * innerHeight).toFixed(1)}px)${A.lock ? ' scale(.8)' : ''}`;
-  el.classList.toggle('lock', A.lock); fire.classList.toggle('cool', eden.cool > 0); fire.style.setProperty('--cd', (eden.cool / EDEN_COOL).toFixed(2));
+  el.classList.toggle('lock', A.lock); fire.classList.toggle('cool', eden.cool > 0 || fxOn('empty')); fire.style.setProperty('--cd', fxOn('empty') ? '1' : (eden.cool / (eden.coolMax || EDEN_COOL)).toFixed(2));
 }
 const EDEN_COOL = 0.6;
 // 출발 높이 y에서 d m 떨어진 몸 높이 ty로 곧게 가는 위아래 속도. 너무 가까우면 출발 높이를 맞춰 줌 → [출발 높이, 위아래 속도]
 function edenLob(y, ty, d) { const t = Math.max(0.05, (d - 0.5) / EDEN.speed); y = Math.max(ty - 6 * t, Math.min(ty + 6 * t, y)); return [y, (ty - y) / t]; }
 function edenThrow() {
-  if (eden.phase !== 'play' || eden.frozen || eden.cool > 0 || !meInEden()) return false;
+  if (eden.phase !== 'play' || eden.frozen || eden.cool > 0 || !meInEden() || fxOn('empty')) return false;   // '빈손'이면 못 던짐
   const A = edenAim(), a = A.a, x = player.x - Math.sin(a) * 0.5, z = player.z - Math.cos(a) * 0.5;
   let y = floorY(1, x, z) + (player.prone ? 0.45 : 1.15), vy = 0;
   if (A.lock) [y, vy] = edenLob(y, A.y, A.d);   // 맞춘 사람 몸 높이로 곧게
   ch.yaw = a;   // 던지는 쪽을 바라봄
-  edenSpawnHeart(edenMe(), x, z, a, y, vy); eden.cool = EDEN_COOL; setExpr('excite', 0.4);
-  if (!eden.practice) edenPub({ k: 'throw', from: edenMe(), x: +x.toFixed(2), z: +z.toFixed(2), a: +a.toFixed(3), y: +y.toFixed(2), vy: +vy.toFixed(2), rd: eden.rd });
+  const far = fxOn('zoom');   // 줌 스코프: 하트가 1.5배 멀리
+  edenSpawnHeart(edenMe(), x, z, a, y, vy, far ? EDEN.life * 1.5 : EDEN.life); eden.cool = eden.coolMax = fxOn('rapid') ? 0.28 : EDEN_COOL; setExpr('excite', 0.4);   // 연속 하트: 더 빨리
+  if (!eden.practice) { const m = { k: 'throw', from: edenMe(), x: +x.toFixed(2), z: +z.toFixed(2), a: +a.toFixed(3), y: +y.toFixed(2), vy: +vy.toFixed(2), rd: eden.rd }; if (far) m.L = 1; edenPub(m); }
   return true;
 }
 // 엎드리기 / 일어나기 (에덴동산 안에서만. 얼음이면 못 함)
@@ -6360,13 +6379,15 @@ function setProne(on) {
 const EDEN_SEE = 20, EDEN_SEE_PRONE = 8;
 function edenMapDots(now = performance.now()) {
   const game = eden.phase !== 'lobby', out = [];
-  const add = (x, z, pr, fr) => {
+  const eagle = fxOn('eagle', now);   // 독수리 눈: 모두 보임. fl: 상대의 망토(c)·들킴(n)
+  const add = (x, z, pr, fr, fl = '') => {
     if (fr) { if (game) out.push({ x, z, k: 'ice' }); return; }   // 얼은 사람은 늘 하늘색
     const d = Math.hypot(x - player.x, z - player.z);
-    if (!game) out.push({ x, z, k: 'friend' }); else if (d <= (pr ? EDEN_SEE_PRONE : EDEN_SEE)) out.push({ x, z, k: 'foe' });
+    if (!game) out.push({ x, z, k: 'friend' });
+    else if (fl.includes('c') ? d <= 5 : fl.includes('n') || eagle || d <= (pr ? EDEN_SEE_PRONE : EDEN_SEE)) out.push({ x, z, k: 'foe' });
   };
-  for (const b of eden.bots) add(b.x, b.z, botProne(b, now), b.frozen);
-  for (const [id, R] of tg.remotes) if (R.lv === 1 && inEden(R.x, R.z)) add(R.x, R.z, !!R.p, !!(game && R.g && R.g.f && R.g.rd === eden.rd));
+  for (const b of eden.bots) add(b.x, b.z, botProne(b, now), b.frozen, (botFx(b, 'cloak', now) ? 'c' : '') + (botFx(b, 'seen', now) ? 'n' : ''));
+  for (const [id, R] of tg.remotes) if (R.lv === 1 && inEden(R.x, R.z)) add(R.x, R.z, !!R.p, !!(game && R.g && R.g.f && R.g.rd === eden.rd), game && R.g && R.g.rd === eden.rd ? R.g.x || '' : '');
   return out;
 }
 const emap = { t: 0 };
@@ -6385,7 +6406,9 @@ function edenMapUpdate(dt, now) {
   if (box.lastChild.textContent !== cap) box.lastChild.textContent = cap;
   const c = box.firstChild, css = isTouch ? 112 : 164, W = Math.round(css * Math.min(2, devicePixelRatio || 1));
   if (c.width !== W) { c.width = c.height = W; }
-  const g = c.getContext('2d'), C = W / 2, S = (C - 3) / (EDEN.R + 4), u = W / css;
+  // 게임 중엔 안전 구역 크기에 맞춰 확대 (구역 밖은 어차피 못 있으므로). 구역이 줄면 지도도 따라 커져 보임
+  const viewR = (eden.phase === 'play' || eden.phase === 'end' ? Math.max(28, eden.zoneR) : EDEN.R) + 4;
+  const g = c.getContext('2d'), C = W / 2, S = (C - 3) / viewR, u = W / css;
   const sn = Math.sin(player.yaw), cs = Math.cos(player.yaw);
   const P = (x, z) => { const dx = x - EDEN.x, dz = z - EDEN.z; return [C + (dx * cs - dz * sn) * S, C + (dx * sn + dz * cs) * S]; };   // 내가 보는 쪽이 위
   const dot = (x, y, r, fill, line) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); if (line) { g.lineWidth = 1.5 * u; g.strokeStyle = line; g.stroke(); } };
@@ -6403,11 +6426,137 @@ function edenMapUpdate(dt, now) {
   }
   const [mx, my] = P(player.x, player.z);
   if (eden.phase !== 'lobby') { g.beginPath(); g.setLineDash([3 * u, 3 * u]); g.arc(mx, my, EDEN_SEE * S, 0, 7); g.lineWidth = 1.2 * u; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); g.setLineDash([]); }
+  // 열매: 알림 중엔 나무 자리에 깜빡이는 고리, 열리면 열매 점
+  const FP = eden.phase === 'play' && eden.fr.plan;
+  if (FP) {
+    const T = EDEN_TREES[FP.tree], col = FP.tree === 'life' ? '#ffd84a' : '#ff3b3b', left = FP.t - (now - eden.startT) / 1000;
+    if (left > 0 && left <= FRUIT.warn) { const [x, y] = P(T.x, T.z); g.beginPath(); g.arc(x, y, (5 + 3 * Math.sin(now / 150)) * u, 0, 7); g.lineWidth = 2 * u; g.strokeStyle = col; g.stroke(); }
+    else if (eden.fr.meshes) FP.fruits.forEach((f, i) => { if (eden.fr.meshes[i]) { const [x, y] = P(f.x, f.z); dot(x, y, 2.6 * u, col, '#fff'); } });
+  }
   for (const d of edenMapDots(now)) { const [x, y] = P(d.x, d.z); if (d.k === 'foe') dot(x, y, 4 * u, '#ff2d6b', '#fff'); else if (d.k === 'ice') dot(x, y, 3 * u, '#bfe9ff', 'rgba(0,0,0,.35)'); else dot(x, y, 3.5 * u, '#ffe27a', 'rgba(0,0,0,.35)'); }
   g.beginPath(); g.moveTo(mx, my - 7 * u); g.lineTo(mx + 5 * u, my + 5 * u); g.lineTo(mx, my + 2.5 * u); g.lineTo(mx - 5 * u, my + 5 * u); g.closePath();   // 나: 보는 쪽(위)을 가리키는 화살표
   g.fillStyle = eden.frozen && eden.phase === 'play' ? '#bfe9ff' : '#ffffff'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = '#17345c'; g.stroke();
   g.restore(); g.beginPath(); g.arc(C, C, C - 1.5 * u, 0, 7); g.lineWidth = 3 * u; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke();
 }
+/* ---------- 열매 아이템 ----------
+   게임 중 약 40초마다 가운데 두 나무에 번갈아 열매 3개가 열림 (10초 전에 알림). 먼저 닿은 사람이 가지고, 20초 뒤 사라짐.
+   생명나무: 좋은 것만. 선악과나무: 좋은 것·나쁜 것 반반 (먹어 봐야 앎).
+   서버가 없으므로 열매가 열리는 때·자리·내용은 판 번호(rd)로 모두 똑같이 셈하고, 주운 것만 서로 알림 */
+var FRUIT = { first: 30, every: 40, warn: 10, life: 20, n: 3, reach: 1.3 };
+var EDEN_TREES = { life: { x: EDEN.x - 3.6, z: EDEN.z - 1.2, name: '생명나무', icon: '✨', color: 0xffd84a }, know: { x: EDEN.x + 3.6, z: EDEN.z + 1.2, name: '선악과나무', icon: '🍎', color: 0xe0282e } };
+var EDEN_ITEMS = {
+  life: { icon: '🛡', name: '생명 하나 더', d: '한 번은 맞아도 안 얼어요', t: 0 },
+  zoom: { icon: '🔭', name: '줌 스코프', d: '20초 동안 멀리 보고 멀리 던져요', t: 20 },
+  fast: { icon: '👟', name: '빠른 발', d: '15초 동안 빨리 달려요', t: 15 },
+  rapid: { icon: '💞', name: '연속 하트', d: '15초 동안 빨리 던져요', t: 15 },
+  eagle: { icon: '🦅', name: '독수리 눈', d: '15초 동안 미니맵에 모두 보여요', t: 15 },
+  cloak: { icon: '👻', name: '숨는 망토', d: '10초 동안 미니맵과 조준에 안 잡혀요', t: 10 },
+  slow: { icon: '🐢', name: '느려지기', d: '10초 동안 느려져요', t: 10, bad: 1 },
+  stop: { icon: '⏸', name: '잠시 멈춤', d: '3초 동안 발이 묶여요', t: 3, bad: 1 },
+  seen: { icon: '📍', name: '들킴', d: '15초 동안 모두의 미니맵에 보여요', t: 15, bad: 1 },
+  shaky: { icon: '💫', name: '흔들리는 손', d: '10초 동안 조준이 안 잡혀요', t: 10, bad: 1 },
+  empty: { icon: '🚫', name: '빈손', d: '8초 동안 하트를 못 던져요', t: 8, bad: 1 },
+};
+const EDEN_GOOD = ['life', 'zoom', 'fast', 'rapid', 'eagle', 'cloak'], EDEN_BAD = ['slow', 'stop', 'seen', 'shaky', 'empty'];
+// 글자(판 번호)에서 늘 같은 순서의 난수를 만듦 → 모든 사람의 화면에서 열매 자리·내용이 같음
+function edenRng(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } if (!h) h = 1; return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; }; }
+// e번째 열매: 짝수 번째는 생명나무, 홀수 번째는 선악과나무. 나무 둘레 2.4~3.8m에 3개
+function edenFruitPlan(e, rd = eden.rd) {
+  const rnd = edenRng(rd + ':' + e), tree = e % 2 ? 'know' : 'life', T = EDEN_TREES[tree], a0 = rnd() * Math.PI * 2, fruits = [];
+  for (let i = 0; i < FRUIT.n; i++) {
+    const a = a0 + i * Math.PI * 2 / FRUIT.n, rr = 2.4 + rnd() * 1.4, good = tree === 'life' || rnd() < 0.5, list = good ? EDEN_GOOD : EDEN_BAD;
+    fruits.push({ x: T.x + Math.cos(a) * rr, z: T.z + Math.sin(a) * rr, item: list[Math.floor(rnd() * list.length)] });
+  }
+  return { e, tree, t: FRUIT.first + e * FRUIT.every, fruits };
+}
+function edenFruitClear() {
+  const F = eden.fr; for (const m of F.meshes || []) if (m) { scene.remove(m); disposeTree(m); }
+  Object.assign(F, { e: 0, plan: null, meshes: null, note: '', said: -1 }); F.gone.clear();
+}
+function edenFruitMesh(T, f) {
+  const g = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), glowL(T.color, 0.9)); ball.position.y = 0.95;
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), L(0x3f8f3a)); leaf.scale.set(1.4, 0.4, 0.8); leaf.position.set(0.12, 1.32, 0);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 16, 12, 1, true), B(T.color, { transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 8;   // 멀리서도 보이는 빛기둥
+  g.add(ball, leaf, beam); g.position.set(f.x, floorY(1, f.x, f.z), f.z); scene.add(g); return g;
+}
+// 열매가 없어짐 (누가 주웠음). 아직 안 열린 열매의 소식이 먼저 와도 기억해 둠
+function edenFruitGone(e, i) {
+  const F = eden.fr; F.gone.add(e + ':' + i);
+  if (F.plan && F.plan.e === e && F.meshes && F.meshes[i]) { scene.remove(F.meshes[i]); disposeTree(F.meshes[i]); F.meshes[i] = null; }
+}
+function edenFruitUpdate(t, now, dt) {
+  const F = eden.fr; if (!F.plan) F.plan = edenFruitPlan(F.e);
+  const P = F.plan, T = EDEN_TREES[P.tree], left = P.t - t; F.note = '';
+  if (left > FRUIT.warn) return;
+  if (left > 0) {   // 10초 전 알림
+    F.note = `${T.icon} ${Math.ceil(left)}초 뒤 ${T.name}에 열매! (동산 가운데)`;
+    if (F.said !== P.e) { F.said = P.e; toast(`${T.icon} 10초 뒤 ${T.name}에 열매가 열려요!`, 3000); }
+    return;
+  }
+  if (-left > FRUIT.life) { for (const m of F.meshes || []) if (m) { scene.remove(m); disposeTree(m); } F.meshes = null; F.e++; F.plan = null; return; }   // 20초 뒤 사라지고 다음 차례로
+  if (!F.meshes) {   // 열림
+    F.meshes = P.fruits.map((f, i) => F.gone.has(P.e + ':' + i) ? null : edenFruitMesh(T, f));
+    toast(`${T.icon} ${T.name}에 열매가 열렸어요!`, 2600);
+    // 연습 친구 가운데 가까운 둘은 열매를 주우러 감
+    eden.bots.filter(b => !b.frozen).sort((p, q) => Math.hypot(p.x - T.x, p.z - T.z) - Math.hypot(q.x - T.x, q.z - T.z)).slice(0, 2).forEach((b, i) => { b.tx = P.fruits[i].x; b.tz = P.fruits[i].z; b.proneUntil = 0; });
+  }
+  if (-left < 5) F.note = `${T.icon} ${T.name}에 열매가 열렸어요! 먼저 닿으면 가져요`;
+  const tt = now / 1000, meAlive = !eden.frozen && eden.roster.includes(edenMe());
+  P.fruits.forEach((f, i) => {
+    const m = F.meshes[i]; if (!m) return;
+    m.children[0].position.y = 0.95 + Math.sin(tt * 3 + i) * 0.12; m.rotation.y = tt * 1.5;
+    if (meAlive && Math.hypot(player.x - f.x, player.z - f.z) < FRUIT.reach) {
+      edenFruitGone(P.e, i); edenGive(f.item, now);
+      if (!eden.practice) edenPub({ k: 'fruit', rd: eden.rd, e: P.e, i, from: edenMe() });
+      return;
+    }
+    for (const b of eden.bots) if (!b.frozen && Math.hypot(b.x - f.x, b.z - f.z) < FRUIT.reach) { edenFruitGone(P.e, i); edenBotGive(b, f.item, now); return; }
+  });
+}
+// 지금 걸려 있는 효과인지
+function fxOn(k, now = performance.now()) { return (eden.fx[k] || 0) > now; }
+function edenGive(item, now = performance.now()) {
+  const I = EDEN_ITEMS[item]; if (!I) return;
+  if (item === 'life') eden.fx.life = Math.min(2, (eden.fx.life || 0) + 1); else eden.fx[item] = now + I.t * 1000;
+  toast(`${I.icon} ${I.name}! ${I.d}`, 2800); setExpr(I.bad ? 'sad' : 'happy', 1.4); if (!I.bad) heartsAt(ch.g.position, 4);
+  if (item === 'stop') dest = null;
+  tg.last = 0; eden.hudT = 0; edenFxLook(now);
+}
+// 연습 친구가 주웠을 때 (보이는 효과만: 방패·빠름·느림·멈춤·망토·들킴)
+function edenBotGive(b, item, now) {
+  const I = EDEN_ITEMS[item]; if (!I) return;
+  if (item === 'life') b.shield = true; else b['fx_' + item] = now + I.t * 1000;
+}
+const botFx = (b, k, now) => (b['fx_' + k] || 0) > now;
+// 다른 사람에게 알리는 내 상태: s 방패 · c 망토 · n 들킴
+function edenFxFlags(now = performance.now()) { return eden.phase !== 'play' ? '' : (eden.fx.life > 0 ? 's' : '') + (fxOn('cloak', now) ? 'c' : '') + (fxOn('seen', now) ? 'n' : ''); }
+// '남은 사람' 옆에 붙는 작은 표시: 🛡 🔭12 🐢7
+function edenFxText(now = performance.now()) {
+  let s = eden.fx.life > 0 ? ' ' + EDEN_ITEMS.life.icon.repeat(eden.fx.life) : '';
+  for (const k of [...EDEN_GOOD, ...EDEN_BAD]) if (k !== 'life' && fxOn(k, now)) s += ` ${EDEN_ITEMS[k].icon}${Math.ceil((eden.fx[k] - now) / 1000)}`;
+  return s;
+}
+// 내 모습과 시야에 효과를 입힘: 방패(빛 공), 망토(반투명), 줌(화면을 당겨 봄)
+function edenFxLook(now = performance.now()) {
+  const play = eden.phase === 'play';
+  setShield(ch, play && eden.fx.life > 0); setGhost(ch, play && fxOn('cloak', now));
+  const fov = play && fxOn('zoom', now) ? 44 : 70; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+function setShield(C, on) {
+  if (on && !C.shield) { C.shield = new THREE.Mesh(new THREE.SphereGeometry(0.98, 20, 14), B(0xffe27a, { transparent: true, opacity: 0.24, depthWrite: false })); C.shield.position.y = 0.9; C.g.add(C.shield); }
+  if (C.shield) C.shield.visible = !!on;
+}
+function setGhost(C, on) {
+  on = !!on; if (!!C.ghostOn === on) return; C.ghostOn = on;
+  C.body.traverse(m => { if (!m.material) return; for (const mt of [].concat(m.material)) {
+    if (on) { if (mt.userData.o0 === undefined) { mt.userData.o0 = mt.opacity; mt.userData.t0 = mt.transparent; } mt.transparent = true; mt.opacity = mt.userData.o0 * 0.28; }
+    else if (mt.userData.o0 !== undefined) { mt.opacity = mt.userData.o0; mt.transparent = mt.userData.t0; }
+    mt.needsUpdate = true; } });
+  if (C.tag) C.tag.material.opacity = on ? 0.25 : 1;
+}
+// 걷는 빠르기 배수: 빠른 발 ×1.4, 느려지기 ×0.55
+function edenSpeedK(now = performance.now()) { return eden.phase !== 'play' ? 1 : (fxOn('fast', now) ? 1.4 : 1) * (fxOn('slow', now) ? 0.55 : 1); }
 function edenFreeze(msg) { if (eden.frozen) return; player.prone = false; eden.frozen = true; dest = null; eden.hold = ''; setIce(ch, true); setExpr('wow', 2); toast(msg, 2600); }
 function edenAlive(id) {
   if (id === edenMe()) return !eden.frozen;
@@ -6424,6 +6573,7 @@ function updateEden(dt, now = performance.now()) {
     if (eden.phase !== 'lobby' || eden.bots.length) edenReset();
     if (eden.hudOn) { eden.hudOn = false; $('edenHud').hidden = true; $('edenAim').hidden = true; $('edenFire').hidden = true; $('edenProne').hidden = true; $('edenMap').hidden = true; document.body.classList.remove('ftplay', 'edenplay'); }
     player.prone = false; eden.hold = ''; eden.ready = false; eden.lastTick = 0;
+    if (camera.fov !== 70) edenFxLook();   // 줌 스코프를 쓴 채 동산을 나가도 화면이 돌아오게
     if (document.pointerLockElement === cv) document.exitPointerLock();
     return;
   }
@@ -6433,7 +6583,7 @@ function updateEden(dt, now = performance.now()) {
   eden.hudOn = true; if (!eden.built) buildEden();
   if (eden.sword) eden.sword.rotation.y += dt * 2.4;
   eden.cool = Math.max(0, eden.cool - dt);
-  edenAimUpdate(); edenMapUpdate(dt, now);
+  edenAimUpdate(); edenMapUpdate(dt, now); edenFxLook(now);
   if (eden.hold && eden.cool <= 0) edenThrow();   // 누르고 있으면 계속 던짐 (0.6초마다)
   // 대기실: 모두 준비되면 (가장 작은 id가) 시작 신호
   if (eden.phase === 'lobby' && !eden.practice && tg.on) {
@@ -6446,7 +6596,8 @@ function updateEden(dt, now = performance.now()) {
   if (eden.phase === 'count' && now >= eden.playAt) edenPlay(now);
   if (eden.phase === 'play') {
     const t = (now - eden.startT) / 1000;
-    eden.zoneR = t < EDEN.zoneStart ? EDEN.R : Math.max(EDEN.zoneMin, EDEN.R - (EDEN.R - EDEN.zoneMin) * (t - EDEN.zoneStart) / (EDEN.zoneEnd - EDEN.zoneStart));
+    const Z0 = eden.zone0 || EDEN.R; eden.zoneR = t < EDEN.zoneStart ? Z0 : Math.max(EDEN.zoneMin, Z0 - (Z0 - EDEN.zoneMin) * (t - EDEN.zoneStart) / (EDEN.zoneEnd - EDEN.zoneStart));
+    edenFruitUpdate(t, now, dt);
     if (eden.zone) { eden.zone.visible = true; eden.zone.scale.set(eden.zoneR, 1, eden.zoneR); }
     if (!eden.frozen && eden.roster.includes(edenMe())) {
       if (Math.hypot(player.x - EDEN.x, player.z - EDEN.z) > eden.zoneR) { eden.outside += dt; if (eden.outside > 4) edenFreeze('안전 구역 밖에 오래 있어서 얼었어요'); } else eden.outside = 0;
@@ -6457,9 +6608,9 @@ function updateEden(dt, now = performance.now()) {
       const bp = botProne(b, now);
       if (Math.hypot(b.tx - b.x, b.tz - b.z) < 0.5 || Math.hypot(b.tx - EDEN.x, b.tz - EDEN.z) > eden.zoneR - 2) {
         const a = Math.random() * Math.PI * 2, rr = Math.random() * (eden.zoneR - 3); b.tx = EDEN.x + Math.cos(a) * rr; b.tz = EDEN.z + Math.sin(a) * rr;
-        if (!bp && Math.random() < 0.3) b.proneUntil = now + 2500 + Math.random() * 2500;   // 가끔 엎드려 숨음 (연습용)
+        if (!bp && !b.noProne && Math.random() < 0.3) b.proneUntil = now + 2500 + Math.random() * 2500;   // 가끔 엎드려 숨음 (연습용. noProne: 자체 점검에서 고정)
       }
-      const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz) || 1, st = Math.min(d, (bp ? 1.0 : 2.6) * dt), nx = b.x + dx / d * st, nz = b.z + dz / d * st;
+      const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz) || 1, st = Math.min(d, (bp ? 1.0 : 2.6) * (botFx(b, 'fast', now) ? 1.4 : 1) * (botFx(b, 'slow', now) ? 0.55 : 1) * (botFx(b, 'stop', now) ? 0 : 1) * dt), nx = b.x + dx / d * st, nz = b.z + dz / d * st;
       if (canStand(1, nx, nz)) { b.x = nx; b.z = nz; b.r = Math.atan2(-dx, -dz); b.spd = 1; } else { b.tx = b.x; b.tz = b.z; b.spd = 0; }
       if (now > b.next) {
         b.next = now + 1800 + Math.random() * 1800;
@@ -6475,6 +6626,7 @@ function updateEden(dt, now = performance.now()) {
       b.phase += dt * 9.5 * b.spd; const C = b.c, sw = Math.sin(b.phase) * 0.8 * b.spd;
       C.g.position.set(b.x, floorY(1, b.x, b.z), b.z); C.g.rotation.y = b.r; if (C.legL) { C.legL.rotation.set(sw, 0, 0); C.legR.rotation.set(-sw, 0, 0); C.armL.rotation.set(-sw * 0.9, 0, -0.5); C.armR.rotation.set(sw * 0.9, 0, 0.5); }
       if (bp) poseProne(C, b.spd, b.phase); else { C.body.rotation.x = 0; C.body.position.set(0, 0, 0); }
+      setShield(C, !!b.shield); setGhost(C, botFx(b, 'cloak', now));
     }
   }
   // 하트: 날아가다 나무·바위에 막히거나, 사람에게 맞으면 사라짐 (판이 끝난 뒤나 구경 중에도 끝까지 날아감)
@@ -6484,11 +6636,16 @@ function updateEden(dt, now = performance.now()) {
       h.t += dt; h.x += h.dx * EDEN.speed * dt; h.z += h.dz * EDEN.speed * dt;
       const ground = floorY(1, h.x, h.z);
       if (h.vy) h.y += h.vy * dt;   // 조준한 하트: 그 사람 몸 높이로 곧게
-      if (h.t > EDEN.life || !canStand(1, h.x, h.z) || ground + (h.vy ? 0.08 : h.h0 - 0.8) > h.y) { h.dead = true; continue; }   // 언덕 비탈·땅에 부딪힘
+      if (h.t > (h.life || EDEN.life) || !canStand(1, h.x, h.z) || ground + (h.vy ? 0.08 : h.h0 - 0.8) > h.y) { h.dead = true; continue; }   // 언덕 비탈·땅에 부딪힘
       if (!h.vy) h.y = Math.max(ground + h.h0, h.y - 6 * dt);   // 그냥 던진 하트: 내리막에선 땅을 따라 천천히 내려감
       h.s.position.set(h.x, h.y + Math.sin(h.t * 9) * 0.06, h.z);
-      if (playing && h.from !== edenMe() && !eden.frozen && eden.roster.includes(edenMe()) && edenHitAt(h, player.x, player.z, !!player.prone)) { h.dead = true; edenFreeze(`💗 ${edenNick(h.from)}의 하트에 맞아 얼음!`); continue; }
-      if (playing) for (const b of eden.bots) if (b.id !== h.from && !b.frozen && edenHitAt(h, b.x, b.z, botProne(b, now))) { h.dead = true; b.frozen = true; heartsAt(b.c.g.position, 5); }
+      if (playing && h.from !== edenMe() && !eden.frozen && eden.roster.includes(edenMe()) && edenHitAt(h, player.x, player.z, !!player.prone)) {
+        h.dead = true;
+        if (eden.fx.life > 0) { eden.fx.life--; toast(`${EDEN_ITEMS.life.icon} 방패가 ${edenNick(h.from)}의 하트를 막았어요!`, 2200); heartsAt(ch.g.position, 3); tg.last = 0; eden.hudT = 0; }   // 생명 하나 더
+        else edenFreeze(`💗 ${edenNick(h.from)}의 하트에 맞아 얼음!`);
+        continue;
+      }
+      if (playing) for (const b of eden.bots) if (b.id !== h.from && !b.frozen && edenHitAt(h, b.x, b.z, botProne(b, now))) { h.dead = true; if (b.shield) b.shield = false; else { b.frozen = true; setShield(b.c, false); setGhost(b.c, false); } heartsAt(b.c.g.position, 5); }
       // 다른 사람에게 닿은 하트는 사라짐 (얼었는지는 맞은 사람이 스스로 판정). 구경 중엔 그 판을 하는 사람에게 닿으면 사라짐
       for (const [id, R] of tg.remotes) if (id !== h.from && (spect ? R.lv === 1 && !!R.g && !!R.g.rd && !R.g.f : edenAlive(id) && eden.roster.includes(id)) && edenHitAt(h, R.x, R.z, !!R.p)) h.dead = true;
     }
@@ -6519,8 +6676,8 @@ function updateEden(dt, now = performance.now()) {
     const s = Math.ceil((eden.playAt - now) / 1000); phase = '하트 서바이벌'; cnt = `${eden.roster.length}명 참가`; msg = `${s}초 뒤 시작! 흩어져서 시작해요`; btn = '곧 시작'; bigT = String(s);
   } else if (eden.phase === 'play') {
     const out = !eden.frozen && eden.outside > 0;
-    phase = '💗 하트 서바이벌'; cnt = `남은 사람 ${alive}명`; btn = '💗 하트 던지기';
-    msg = eden.frozen ? '얼음! 끝날 때까지 구경해요' : out ? `⚠ 안전 구역 밖! ${Math.max(0, 4 - eden.outside).toFixed(1)}초 안에 들어가요` : (now - eden.startT) / 1000 < EDEN.zoneStart ? (isTouch ? '💗 누른 채 끌면 조준 · 조준점이 빨개지면 맞아요' : document.pointerLockElement === cv ? '마우스로 조준 · 왼쪽 클릭 던지기(누르고 있으면 연속) · C 엎드리기 · Esc 마우스 풀기' : '화면을 클릭하면 마우스로 조준 · 왼쪽 클릭 던지기 · C 엎드리기') : '안전 구역이 줄어들어요 · 분홍 벽 안으로!';
+    phase = '💗 하트 서바이벌'; cnt = `남은 사람 ${alive}명${edenFxText(now)}`; btn = '💗 하트 던지기';
+    msg = eden.frozen ? '얼음! 끝날 때까지 구경해요' : eden.fr.note && !out ? eden.fr.note : out ? `⚠ 안전 구역 밖! ${Math.max(0, 4 - eden.outside).toFixed(1)}초 안에 들어가요` : (now - eden.startT) / 1000 < EDEN.zoneStart ? (isTouch ? '💗 누른 채 끌면 조준 · 조준점이 빨개지면 맞아요' : document.pointerLockElement === cv ? '마우스로 조준 · 왼쪽 클릭 던지기(누르고 있으면 연속) · C 엎드리기 · Esc 마우스 풀기' : '화면을 클릭하면 마우스로 조준 · 왼쪽 클릭 던지기 · C 엎드리기') : '안전 구역이 줄어들어요 · 분홍 벽 안으로!';
     if ((now - eden.startT) / 1000 < 1.5) bigT = '시작!';
   } else if (eden.phase === 'end') {
     phase = '하트 서바이벌 끝'; cnt = ''; msg = '잠시 뒤 대기실로 돌아가요'; btn = '끝';
@@ -6532,7 +6689,7 @@ function updateEden(dt, now = performance.now()) {
   document.body.classList.toggle('edenplay', eden.phase !== 'lobby');   // 카운트·게임·끝 화면: 폰에서는 위쪽 메뉴를 숨기고 시야를 넓힘
   // 폰: 시작 4초 뒤부터는 안내 글을 숨김 (시야 확보). 얼음·구역 밖 경고와, 구역이 줄기 시작한 첫 4초 동안만 다시 보임
   const pt = (now - eden.startT) / 1000;
-  $('edenHud').classList.toggle('slim', isTouch && eden.phase === 'play' && !eden.frozen && !(eden.outside > 0) && pt > 4 && !(pt >= EDEN.zoneStart && pt < EDEN.zoneStart + 4));
+  $('edenHud').classList.toggle('slim', isTouch && eden.phase === 'play' && !eden.frozen && !(eden.outside > 0) && pt > 4 && !(pt >= EDEN.zoneStart && pt < EDEN.zoneStart + 4) && !eden.fr.note);   // 열매 알림 때도 펼침
   const lb = $('edenLeave'); if (!lb.classList.contains('sure')) { const lt = eden.phase === 'lobby' ? '교회로' : '나가기'; if (lb.textContent !== lt) lb.textContent = lt; }
   big.hidden = !bigT; big.textContent = bigT;
 }
@@ -6953,7 +7110,7 @@ function loop() {
     const moving = mag > 0.08;
     if (moving) {
       if (player.seat) standUp();
-      const sp = (player.prone ? 1.3 : running ? 6.5 : 3.4) * dt;   // 엎드리면 천천히 기어감
+      const sp = (player.prone ? 1.3 : running ? 6.5 : 3.4) * edenSpeedK() * dt;   // 엎드리면 천천히 기어감. 열매 효과: 빠른 발·느려지기
       const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
       const mx = -sy * fwd + cy * str, mz = -cy * fwd - sy * str;
       tryMove(mx * sp, mz * sp);
@@ -7068,6 +7225,9 @@ const SPOTS = {
 const m = location.hash.match(/spot=(\w+)/), atM = location.hash.match(/at=([-\d.,]+)/);
 if (atM) {   // 점검용: #at=층,x,z,방향,고개
   const v = atM[1].split(',').map(Number); setPlayer(v[0], v[1], v[2], v[3] || 0, v[4] || 0); ch.yaw = v[3] || 0; $('intro').classList.add('hidden'); started = true;
+  if (/fruitdemo/.test(location.hash)) {   // 점검용: 열매 두 가지와 방패 모습을 가운데 빈터에 미리 놓아 봄
+    buildEden(); edenFruitMesh(EDEN_TREES.life, { x: EDEN.x - 1.2, z: EDEN.z + 5 }); edenFruitMesh(EDEN_TREES.know, { x: EDEN.x + 1.2, z: EDEN.z + 5 }); setShield(ch, true);
+  }
 } else if (m && SPOTS[m[1]]) {
   setPlayer(...SPOTS[m[1]]); $('intro').classList.add('hidden'); started = true; startLed();
 } else if (m && m[1] === 'dress') {
@@ -7387,7 +7547,8 @@ if (location.hash.includes('selftest')) {
     const fence = !canStand(1, EDEN.x + EDEN.R + 1, EDEN.z) && canStand(1, EDEN.x + EDEN.R - 7, EDEN.z) && !canStand(1, EDEN.x + 3.6, EDEN.z + 1.2);   // 울타리 밖·선악과나무 줄기는 못 섬
     let T0 = performance.now(); edenPractice(T0); const bots6 = eden.bots.length === 6 && eden.phase === 'count' && eden.roster.length === 7;
     updateEden(0.016, T0 + 5100); const playing = eden.phase === 'play' && meInEden() && Math.hypot(player.x - EDEN.x, player.z - EDEN.z) > 15;
-    const b0 = eden.bots[0]; b0.next = Infinity; eden.bots.forEach(b => b.next = Infinity);
+    setPlayer(1, EDEN.x, EDEN.z + 6, Math.PI / 2, 0);   // 시작 자리 둘레엔 나무·바위가 있을 수 있어, 하트 시험은 가운데 빈터에서
+    const b0 = eden.bots[0]; b0.next = Infinity; eden.bots.forEach(b => { b.next = Infinity; b.proneUntil = 0; b.noProne = true; b.x = EDEN.x + 60; b.z = EDEN.z + 60; b.tx = b.x; b.tz = b.z; });
     const a = player.yaw; Object.assign(b0, { x: player.x - Math.sin(a) * 3, z: player.z - Math.cos(a) * 3 }); b0.tx = b0.x; b0.tz = b0.z; ch.yaw = a;
     const thrown = edenThrow(); for (let i = 0; i < 30 && !b0.frozen; i++) updateEden(0.03, T0 + 5200 + i * 30);
     const hitBot = b0.frozen;
@@ -7405,7 +7566,8 @@ if (location.hash.includes('selftest')) {
       inE && fence && bots6 && playing && thrown && hitBot && iced && won && back && both && counting && left, [inE, fence, bots6, playing, thrown, hitBot, iced, won, back, both, counting, left]); }
   // 에덴동산 엎드리기: 낮게 숨으면 그냥 날아온 하트는 위로 지나가고, 조준한 하트는 맞음. 엎드린 상대도 조준해 맞힐 수 있음. 함께 접속에 엎드림이 전해짐
   { buildEden(); setPlayer(1, EDEN.x + EDEN.R - 7, EDEN.z, Math.PI / 2, 0);
-    const T0 = performance.now(); edenPractice(T0); updateEden(0.016, T0 + 5100); eden.bots.forEach(b => { b.next = Infinity; b.proneUntil = 0; });
+    const T0 = performance.now(); edenPractice(T0); updateEden(0.016, T0 + 5100); eden.bots.forEach(b => { b.next = Infinity; b.proneUntil = 0; b.x = EDEN.x + 60; b.z = EDEN.z + 60; b.tx = b.x; b.tz = b.z; });
+    setPlayer(1, EDEN.x, EDEN.z + 6, Math.PI / 2, 0);   // 가운데 빈터에서
     const a = player.yaw, b0 = eden.bots[0]; Object.assign(b0, { x: player.x - Math.sin(a) * 4, z: player.z - Math.cos(a) * 4, proneUntil: Infinity }); b0.tx = b0.x; b0.tz = b0.z;
     const A = edenAim(), lockLow = A.lock && Math.abs(A.y - edenBodyY(b0.x, b0.z, true)) < 0.01;
     eden.cool = 0; edenThrow(); for (let i = 0; i < 30 && !b0.frozen; i++) updateEden(0.03, T0 + 5200 + i * 30); const hitProne = b0.frozen;
@@ -7428,11 +7590,40 @@ if (location.hash.includes('selftest')) {
     at(B[0], 15); at(B[1], 30); at(B[2], 12, true); at(B[3], 6, true); at(B[4], 45); at(B[5], 50); B[5].frozen = true;
     const dots = edenMapDots(), has = (b, k) => dots.some(d => d.x === b.x && d.z === b.z && d.k === k);
     const rule = has(B[0], 'foe') && !has(B[1], 'foe') && !has(B[2], 'foe') && has(B[3], 'foe') && !has(B[4], 'foe') && has(B[5], 'ice') && dots.length === 3;
-    const hills = (eden.hillMap || []).length === 8;
+    const hills = (eden.hillMap || []).length === 21 && EDEN.R === 110;
     edenReset(); tg.remotes.set('zz_map', { lv: 1, x: EDEN.x + 30, z: 0, tx: EDEN.x + 30, tz: 0, seen: performance.now() });
     const lobby = edenMapDots().some(d => d.k === 'friend'); tg.remotes.delete('zz_map'); setPlayer(1, 0, 5, 0, 0); updateEden(0.016);
-    check('에덴동산 미니맵: 게임 중엔 20m 안의 상대만(엎드리면 8m), 얼은 사람은 늘 보임, 대기실에선 모두, 언덕 8개 표시, 동산을 나오면 꺼짐',
+    check('에덴동산 미니맵: 게임 중엔 20m 안의 상대만(엎드리면 8m), 얼은 사람은 늘 보임, 대기실에선 모두, 넓어진 동산(110m)의 언덕 21개 표시, 동산을 나오면 꺼짐',
       rule && hills && lobby && $('edenMap').hidden, [rule, hills, lobby, dots.map(d => d.k)]); }
+  // 열매 아이템: 판 번호로 모두 같은 열매, 10초 전 알림 → 열림 → 닿으면 가짐 → 20초 뒤 사라짐. 효과(방패·빠름·느림·멈춤·빈손·흔들림·줌·망토)
+  { buildEden(); setPlayer(1, EDEN.x + 30, EDEN.z + 2, Math.PI / 2, 0);
+    const p1 = edenFruitPlan(0, 'abc'), p2 = edenFruitPlan(0, 'abc'), p3 = edenFruitPlan(1, 'abc');
+    const same = JSON.stringify(p1) === JSON.stringify(p2) && p1.tree === 'life' && p3.tree === 'know' && p1.fruits.length === 3 && p1.fruits.every(f => EDEN_GOOD.includes(f.item) && canStand(1, f.x, f.z)) && p1.t === 30 && p3.t === 70;
+    let bad = 0, good = 0; for (let e = 1; e < 200; e += 2) for (const f of edenFruitPlan(e, 'mix').fruits) EDEN_BAD.includes(f.item) ? bad++ : good++;
+    const mixed = bad > 90 && good > 90;   // 선악과: 좋은 것·나쁜 것 반반쯤
+    const T0 = performance.now(); edenPractice(T0); updateEden(0.016, T0 + 5100); eden.bots.forEach(b => { b.next = Infinity; b.proneUntil = 0; b.x = EDEN.x + 60; b.z = EDEN.z + 60; b.tx = b.x; b.tz = b.z; });
+    const small = eden.zone0 === 96 && Math.hypot(player.x - EDEN.x, player.z - EDEN.z) < 96;   // 7명 판은 96m 구역에서 시작
+    const S = eden.startT; setPlayer(1, EDEN.x + 30, EDEN.z + 2, Math.PI / 2, 0);
+    updateEden(0.016, S + 21000); const warned = /생명나무/.test(eden.fr.note) && !eden.fr.meshes;
+    updateEden(0.016, S + 30500); const open = !!eden.fr.meshes && eden.fr.meshes.filter(Boolean).length === 3;
+    const f0 = eden.fr.plan.fruits[0]; setPlayer(1, f0.x, f0.z, 0, 0); updateEden(0.016, S + 31000);
+    const took = !eden.fr.meshes[0] && (eden.fx.life > 0 || Object.keys(eden.fx).some(k => fxOn(k, S + 31000)));
+    updateEden(0.016, S + 51000); const gone = !eden.fr.meshes && eden.fr.e === 1;
+    // 효과 하나씩
+    setPlayer(1, EDEN.x, EDEN.z + 6, Math.PI / 2, 0);   // 가운데 빈터 (나무·바위 없는 곳)
+    const N = performance.now(); eden.fx = {}; edenGive('life', N); const b1 = eden.bots[1]; Object.assign(b1, { x: player.x + 4, z: player.z, tx: player.x + 4, tz: player.z });
+    edenSpawnHeart(b1.id, b1.x - 0.5, b1.z, Math.PI / 2); for (let i = 0; i < 30 && eden.fx.life > 0; i++) updateEden(0.03, S + 52000 + i * 30); const shield = !eden.frozen && !eden.fx.life;
+    eden.fx = {}; const k0 = edenSpeedK(N); edenGive('fast', N); const kF = edenSpeedK(N); eden.fx = {}; edenGive('slow', N); const kS = edenSpeedK(N), speeds = k0 === 1 && kF === 1.4 && kS === 0.55;
+    eden.fx = {}; edenGive('stop', N); const xs = player.x; tryMove(0.2, 0); const stuck = player.x === xs; eden.fx = {}; tryMove(0.2, 0); const freeAgain = player.x !== xs;
+    eden.cool = 0; edenGive('empty', N); const noThrow = !edenThrow(); eden.fx = {}; eden.cool = 0; edenGive('rapid', N); edenThrow(); const quick = eden.cool < 0.3;
+    eden.fx = {}; const a = player.yaw, b0 = eden.bots[0]; Object.assign(b0, { x: player.x - Math.sin(a) * 26, z: player.z - Math.cos(a) * 26, proneUntil: 0, frozen: false }); b0.tx = b0.x; b0.tz = b0.z;
+    const farNo = !edenAim().lock; edenGive('zoom', N); edenFxLook(N); const farYes = edenAim().lock && camera.fov < 50; edenGive('shaky', N); const shaky = !edenAim().lock;
+    eden.fx = {}; edenFxLook(N); const fovBack = camera.fov === 70; edenBotGive(b0, 'cloak', N); b0.x = player.x - Math.sin(a) * 9; b0.z = player.z - Math.cos(a) * 9; const cloak = !edenAim().lock && !edenMapDots(N).some(d => d.x === b0.x && d.z === b0.z);
+    edenGive('cloak', N); const flags = edenFxFlags(N) === 'c'; edenGive('seen', N); edenGive('life', N); const flags2 = edenFxFlags(N) === 'scn' && /🛡/.test(edenFxText(N));
+    edenReset(); setPlayer(1, 0, 5, 0, 0); updateEden(0.016); const clean = !eden.fr.meshes && !Object.keys(eden.fx).length && camera.fov === 70;
+    check('열매 아이템: 모든 화면에서 같은 열매(생명나무는 좋은 것만·선악과는 반반), 10초 전 알림 → 열림 → 닿으면 가짐 → 사라지고 다음 차례, 방패·빠름·느림·멈춤·빈손·연속·줌·흔들림·망토, 판이 끝나면 정리',
+      same && mixed && small && warned && open && took && gone && shield && speeds && stuck && freeAgain && noThrow && quick && farNo && farYes && shaky && fovBack && cloak && flags && flags2 && clean,
+      [same, mixed, small, warned, open, took, gone, shield, speeds, stuck, freeAgain, noThrow, quick, farNo, farYes, shaky, fovBack, cloak, flags, flags2, clean, bad, good]); }
   // 검수에서 고친 것: 여럿이 하는 판의 생존 판정·대기실, 여러 바퀴 돈 뒤 조준, 겹쳐 온 소식 한 번만, 필사 한글 조합, 깨진 기록
   { buildEden(); setPlayer(1, EDEN.x + 30, EDEN.z + 2, Math.PI / 2, 0); edenReset();
     const mk = (id, g, dx) => { tgMessage(`${TG.NS}/s/${id}`, JSON.stringify({ lv: 1, x: +(player.x + dx).toFixed(2), z: player.z, r: 0, g })); const R = tg.remotes.get(id); R.x = R.tx; R.z = R.tz; return R; };
