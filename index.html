@@ -41,9 +41,21 @@
   .tgrow b{color:var(--navy)} .tgrow small{color:var(--muted);display:block;font-size:12.5px;margin-top:2px}
   .tgrow button{border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;padding:8px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap}
   #place .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
-  #tools{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));padding:4px}
-  #tools button{border:0;background:transparent;padding:7px 12px;border-radius:999px;font-size:14px;font-weight:600}
-  #tools button:hover{background:rgba(23,52,92,.08)}
+  /* 위쪽 메뉴: 반투명 유리 느낌의 막대, 그림 + 글자 버튼. 오른쪽 끝 단추로 접었다 폄 (접으면 '메뉴' 단추 하나만 남음) */
+  #tools{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));padding:5px;gap:2px;border-radius:20px;
+    background:rgba(255,255,255,.8);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
+    border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(15,25,45,.2),inset 0 1px 0 rgba(255,255,255,.7)}
+  #tools button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;padding:8px 12px;border-radius:14px;
+    font-size:14px;font-weight:700;color:#1d2a44;white-space:nowrap;transition:background .15s,transform .1s}
+  #tools button::before{content:attr(data-ic);font-size:17px;line-height:1}
+  #tools button:hover{background:rgba(23,52,92,.09)}
+  #tools button:active{transform:scale(.95);background:rgba(23,52,92,.14)}
+  #tools #btnFold{background:#17345c;color:#fff}
+  #tools #btnFold:hover{background:#21467a}
+  body.menufold #tools button:not(#btnFold){display:none}
+  body.menufold #tools{left:auto!important;display:flex!important;padding:4px;border-radius:999px}
+  body.menufold #tools #btnFold{border-radius:999px;padding:9px 14px;min-height:0;flex-direction:row;font-size:14px;gap:6px}
+  body.menufold #lstack{top:calc(12px + env(safe-area-inset-top));max-width:calc(100vw - 132px)}   /* 접으면 이름표가 메뉴 단추 옆 줄로 올라옴 */
 
   #actions{position:fixed;z-index:5;left:50%;transform:translateX(-50%);
     bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:10px}
@@ -308,9 +320,11 @@
     #emoteBar{top:calc(var(--tb,56px) + 8px)}
   }
   @media (max-width:600px){
-    #tools{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;border-radius:18px;padding:4px}
-    #tools button{padding:8px 2px;min-height:40px;font-size:14px;white-space:nowrap;border-radius:12px}
-    #tools button:active{background:rgba(23,52,92,.12)}
+    #tools{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;border-radius:20px;padding:5px}
+    #tools button{flex-direction:column;gap:2px;padding:6px 2px 5px;min-height:48px;font-size:11.5px;border-radius:12px}
+    #tools button::before{font-size:20px}
+    #tools #btnFold{grid-column:span 2;flex-direction:row;gap:6px;font-size:13px}
+    #tools #btnFold::before{font-size:15px}
     #place{font-size:13px;padding:7px 12px 7px 9px}
     .act{padding:13px 18px;font-size:15px}
     #actions{flex-wrap:wrap;justify-content:center;width:calc(100vw - 24px)}
@@ -560,14 +574,15 @@
 </div>
 </div>
 <div id="tools" class="chip">
-  <button id="btnPrayApp">기도</button>
-  <button id="btnThink">말풍선</button>
-  <button id="btnChat">대화</button>
-  <button id="btnEmote">표정</button>
-  <button id="btnDress">꾸미기</button>
-  <button id="btnView">1인칭으로</button>
-  <button id="btnFloors">층 이동</button>
-  <button id="btnHelp" aria-label="도움말">?</button>
+  <button id="btnPrayApp" data-ic="🙏">기도</button>
+  <button id="btnThink" data-ic="💭">말풍선</button>
+  <button id="btnChat" data-ic="💬">대화</button>
+  <button id="btnEmote" data-ic="😊">표정</button>
+  <button id="btnDress" data-ic="👕">꾸미기</button>
+  <button id="btnView" data-ic="👀">1인칭으로</button>
+  <button id="btnFloors" data-ic="🏢">층 이동</button>
+  <button id="btnHelp" data-ic="❔">도움말</button>
+  <button id="btnFold" data-ic="▴" aria-label="메뉴 접기" aria-expanded="true"><span>접기</span></button>
 </div>
 <div id="actions">
   <button id="btnElev" class="act light">엘리베이터 타기</button>
@@ -3486,7 +3501,22 @@ function drawLedSlide(i) {
   }
   T.led.needsUpdate = true;
 }
+// 예배 시간인데 아직 생방송이 안 나올 때(시작 전 대기 등): 전광판에 예배 안내
+function drawLedWait(ls) {
+  const g = ledCanvas.getContext('2d'), w = ledCanvas.width, h = ledCanvas.height;
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0f1a3e'); gr.addColorStop(1, '#2a2063'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const r = g.createRadialGradient(w * .5, h * .45, 0, w * .5, h * .45, w * .5); r.addColorStop(0, 'rgba(140,160,255,.22)'); r.addColorStop(1, 'rgba(140,160,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#d9c08a'; g.font = `700 46px ${FONT}`; g.fillText('오륜교회 예배 생방송', w / 2, h * .2);
+  g.fillStyle = '#ffffff'; g.font = `800 120px ${FONT}`; g.fillText(ls.name, w / 2, h * .44);
+  g.font = `700 62px ${FONT}`; g.fillStyle = '#ffe6a8';
+  g.fillText(ls.phase === 'soon' ? `${timeLabel(ls)} 시작 · ${Math.max(1, Math.ceil(ls.left))}분 남았어요` : '생방송을 기다리고 있어요', w / 2, h * .64);
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `500 38px ${FONT}`; g.fillText('방송이 시작되면 이 화면에 바로 나와요', w / 2, h * .82);
+  T.led.needsUpdate = true;
+}
 function updateLed() {
+  const ls = EMBED ? liveNow() : null;
+  if (ls) { const key = 'L' + ls.name + ls.phase + Math.ceil(ls.left || 0); if (key !== ledSlide) { ledSlide = key; drawLedWait(ls); } return; }
   const s = Math.floor(performance.now() / 10000) % (SERMONS.length + 1);
   if (s !== ledSlide) { ledSlide = s; drawLedSlide(s); }
 }
@@ -3497,7 +3527,7 @@ function updateLed() {
    유튜브 생방송이 없으면(오류) 설교 재생목록으로 돌아감 */
 const SERMON_LIST = 'PLp8m_tfOmrEOYqTFV_T49JSBWrKaDT8Yg';
 const LIVE_CH = 'UCCATFGVyXoa361VN6lELz3w';   // 오륜교회 oryunchurch 유튜브 채널
-let liveFailed = false;
+let liveFailed = false, liveFailAt = 0, ledShowT = 0;
 const LED_W = 32, LED_H = 12.2, LED_PX = 1600, LED_PH = Math.round(LED_PX * LED_H / LED_W);
 const ledSlideMat = ledMesh.material; let ledHoleMat = null;   // 말씀 화면(그림) / 영상이 비쳐 보이는 구멍
 let css = null, cssScene = null, ledBox = null, ledFrame = null, ledMode = '', ledStarted = false, ledVol = -1, ledTick = 0;
@@ -3517,9 +3547,12 @@ function ytCmd(func, args = []) {
 }
 function setLedMode(mode, ls) {
   if (!EMBED || mode === ledMode) return;
-  ledMode = mode; ledVol = -1; ledBox.textContent = ''; ledFrame = null;
+  ledMode = mode; ledVol = -1; ledBox.textContent = ''; ledFrame = null; clearTimeout(ledShowT);
   if (mode === 'slides') { ledMesh.material = ledSlideMat; ledSlide = -1; return; }   // 유튜브 설교 재생목록은 광고가 나와서 쓰지 않음 → 말씀·설교 제목 화면
-  ledMesh.material = ledHoleMat;
+  // 생방송: 유튜브가 '재생 중'이라고 알려 올 때까지는 안내 화면을 그대로 둠 (시작 전엔 오류가 와서 다시 안내 화면으로 돌아가므로, 검은 화면이 깜빡이지 않게).
+  // 알림을 못 받는 브라우저를 위해 7초 안에 오류가 없으면 영상을 보여 줌
+  if (mode === 'live') { ledMesh.material = ledSlideMat; ledShowT = setTimeout(() => { if (ledMode === 'live') ledMesh.material = ledHoleMat; }, 7000); }
+  else ledMesh.material = ledHoleMat;
   const f = document.createElement('iframe');
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.setAttribute('allowfullscreen', ''); f.title = mode === 'vod' ? '주일 설교 영상' : '오륜 TV 생방송';
@@ -3546,7 +3579,8 @@ function setLedMode(mode, ls) {
 addEventListener('message', e => {
   if (!ledFrame || e.source !== ledFrame.contentWindow || ledMode !== 'live') return;
   let d; try { d = JSON.parse(e.data); } catch (_) { return; }
-  if (d && d.event === 'onError') { liveFailed = true; updateLedVideo(); }
+  if (d && d.event === 'onError') { liveFailed = true; liveFailAt = performance.now(); updateLedVideo(); }
+  else if (d && (d.event === 'onStateChange' ? d.info === 1 || d.info === 3 : d.event === 'infoDelivery' && d.info && (d.info.playerState === 1 || d.info.playerState === 3))) { clearTimeout(ledShowT); ledMesh.material = ledHoleMat; }   // 재생이 시작됨 → 영상을 보여 줌
 });
 // 이 컴퓨터에 있는 영상 파일을 전광판에 (파일은 어디에도 올리지 않고 이 브라우저 안에서만 재생, 최신 날짜부터 차례로)
 const ledLocal = { files: [], idx: 0, url: '', video: null };
@@ -3580,11 +3614,16 @@ function stopLocal() {
 }
 function updateLedVideo() {
   if (!EMBED || !ledStarted) return;
-  if (!ledLocal.files.length) {
-    const ls = liveNow();
-    if (!ls) liveFailed = false;
-    setLedMode(ls && !liveFailed ? 'live' : 'slides', ls);
+  // 예배 시간(시작 30분 전 ~ 끝)에는 오륜교회 유튜브 생방송, 그 밖에는 영상 없이 말씀 화면.
+  // 유튜브는 방송이 실제로 시작돼야 채널 생방송을 내보냄(대기 중엔 오류 150) → 실패하면 1분마다 다시 시도함 (예전엔 한 번 실패하면 그 예배 내내 안 나왔음)
+  const ls = liveNow();
+  if (!ls) liveFailed = false;
+  else if (liveFailed && performance.now() - liveFailAt > 60000) liveFailed = false;
+  if (ls && !liveFailed && ledLocal.files.length) {   // 예배 시간에는 내 컴퓨터 영상보다 생방송이 먼저
+    const Lc = ledLocal; if (Lc.url) URL.revokeObjectURL(Lc.url);
+    Object.assign(Lc, { files: [], idx: 0, url: '', video: null }); ledMode = ''; ledVol = -1;
   }
+  if (!ledLocal.files.length) setLedMode(ls && !liveFailed ? 'live' : 'slides', ls);
   // 소리: 비전홀 안(2~4층)은 크게, 2층 로비 문 근처는 작게 새어 나옴, 그 밖은 꺼짐.
   // 들어가면 2.5초쯤 걸려 천천히 커지고(페이드 인), 나오면 천천히 작아짐(페이드 아웃)
   const target = ledTarget();
@@ -4160,7 +4199,8 @@ function updateCamera(dt) {
   const base = floorY(player.lv, player.x, player.z);
   if (cam.mode === 1) {
     ch.g.visible = false;
-    camera.position.set(player.x, base + (player.prone ? 0.45 : player.seat ? SIT_EYE : EYE), player.z);
+    if (player.seat && player.seatCam) camera.position.set(player.seatCam.x, player.seatCam.y, player.seatCam.z);   // 본당 좌석: 전광판이 다 보이는 눈 자리
+    else camera.position.set(player.x, base + (player.prone ? 0.45 : player.seat ? SIT_EYE : EYE), player.z);
     camera.rotation.set(player.pitch, player.yaw, 0);
     return;
   }
@@ -5096,7 +5136,8 @@ async function pickSermons() {
 }
 ledIdb('files').then(hs => { if (Array.isArray(hs) && hs.length) ledDir.files = hs; });
 $('btnLedFile').onclick = async () => {
-  if (ledLocal.files.length) { stopLocal(); toast('설교 영상을 멈추고 말씀 화면으로 돌려놓았어요'); return; }
+  if (ledLocal.files.length) { stopLocal(); toast('설교 영상을 멈췄어요'); return; }
+  if (liveNow() && !liveFailed) { toast('지금은 예배 생방송 시간이에요. 생방송이 끝난 뒤에 틀 수 있어요', 3200); return; }
   if (ledDir.files && !ledDir.needPick && !ledDir.useInput) { await loadSavedSermons(true); return; }   // 실패해도 여기서 끝 (허락 창 뒤에는 파일 창이 막힘)
   pickSermons();
 };
@@ -5993,10 +6034,15 @@ function meetUpdate() {
     if (!nid && meet.near && document.activeElement === $('dmIn')) nid = meet.near;   // 쓰는 중에는 닫지 않음
   }
   if (nid !== meet.near) { if (!nid) meet.dismissed = null; meet.near = nid; meetShow(); }
-  if (meet.prayUntil && performance.now() > meet.prayUntil) { meet.prayUntil = 0; $('prayer').classList.remove('show'); }
+  if (meet.prayUntil) {   // 함께 기도 중: 남은 시간을 카드 위에 보여 주고, 30초가 지나면 닫고 1:1 창을 되돌림
+    const left = Math.ceil((meet.prayUntil - performance.now()) / 1000);
+    if (left <= 0) { meet.prayUntil = 0; $('prayer').classList.remove('show'); meetShow(); }
+    else { const h = $('prayer').querySelector('.h'), t = `${meet.prayName}과 함께 기도 중 · ${left}초`; if (h.textContent !== t) h.textContent = t; }
+  }
 }
 function meetShow() {
-  const R = meet.near && tg.remotes.get(meet.near), show = !!R && meet.near !== meet.dismissed;
+  // 창은 한 번에 하나만: 함께 기도 요청 창이 떠 있거나 함께 기도 중이면 1:1 창은 잠시 숨김 (폰에서 창이 겹쳐 뜨던 것)
+  const R = meet.near && tg.remotes.get(meet.near), show = !!R && meet.near !== meet.dismissed && $('meetAsk').hidden && !(meet.prayUntil > performance.now());
   $('meetCard').hidden = !show;
   if (show) { $('meetName').textContent = R.nick || '손님'; dmRender(); }
 }
@@ -6017,7 +6063,7 @@ function meetIn(m) {
   const from = String(m.from || ''), R = tg.remotes.get(from), name = (String(m.n || '').slice(0, 10) || (R && R.nick) || '손님') + '님';
   if (m.k === 'wave') { if (R) R.waveUntil = performance.now() + 2500; setExpr('happy', 1.2); toast(`👋 ${name}이 인사했어요`, 2600); }
   else if (m.k === 'bless') { heartsAt(ch.g.position, 10); setExpr('happy', 1.5); toast(`💝 ${name}이 축복을 보냈어요`, 2800); }
-  else if (m.k === 'pray') { meet.askFrom = from; $('meetAskText').textContent = `🙏 ${name}이 함께 기도하자고 해요`; $('meetAsk').hidden = false; }
+  else if (m.k === 'pray') { meet.askFrom = from; $('meetAskText').textContent = `🙏 ${name}이 함께 기도하자고 해요 (30초 동안 함께 기도해요)`; $('meetAsk').hidden = false; meetShow(); }
   else if (m.k === 'prayYes') togetherPray(name);
   else if (m.k === 'prayNo') toast(`${name}은 지금은 어렵대요. 다음에 함께해요`, 2600);
   else if (m.k === 'dm') {
@@ -6029,9 +6075,9 @@ function meetIn(m) {
 }
 // 함께 기도: 두 사람 모두 기도 자세 + 말씀 카드 (30초)
 function togetherPray(name) {
-  setExpr('pray', 30); meet.prayUntil = performance.now() + 30000;
+  setExpr('pray', 30); meet.prayUntil = performance.now() + 30000; meet.prayName = name; $('meetAsk').hidden = true; meetShow();
   const [v, ref] = SEAT_VERSES[Math.floor(Math.random() * SEAT_VERSES.length)], card = $('prayer');
-  card.querySelector('.h').textContent = `${name}과 함께 기도 중`; card.querySelector('.v').textContent = v; card.querySelector('.r').textContent = ref;
+  card.querySelector('.h').textContent = `${name}과 함께 기도 중 · 30초`; card.querySelector('.v').textContent = v; card.querySelector('.r').textContent = ref;
   card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
 }
 // 하트가 머리 위로 피어오름
@@ -6050,13 +6096,13 @@ function heartsUpdate(dt) {
   hearts = hearts.filter(h => h.t < h.life);
 }
 $('meetWave').onclick = () => { if (tgAct(meet.near, 'wave')) { setExpr('happy', 2.5); toast('👋 인사했어요', 1600); } };
-$('meetPray').onclick = () => { if (tgAct(meet.near, 'pray')) toast('🙏 함께 기도하자고 요청했어요', 2000); };
+$('meetPray').onclick = () => { if (tgAct(meet.near, 'pray')) toast('🙏 함께 기도하자고 요청했어요 · 받아 주면 30초 동안 함께 기도해요', 2800); };
 $('meetBless').onclick = () => { const R = tg.remotes.get(meet.near); if (R && tgAct(meet.near, 'bless')) { heartsAt(R.c.g.position, 10); toast('💝 축복을 보냈어요', 1800); } };
 $('dmSend').onclick = dmSend;
 $('dmIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); dmSend(); } else if (e.key === 'Escape') $('dmIn').blur(); });
 $('meetX').onclick = () => { meet.dismissed = meet.near; meetShow(); };
 $('meetYes').onclick = () => { $('meetAsk').hidden = true; const R = tg.remotes.get(meet.askFrom); tgAct(meet.askFrom, 'prayYes'); togetherPray(`${(R && R.nick) || '손님'}님`); };
-$('meetNo').onclick = () => { $('meetAsk').hidden = true; tgAct(meet.askFrom, 'prayNo'); };
+$('meetNo').onclick = () => { $('meetAsk').hidden = true; tgAct(meet.askFrom, 'prayNo'); meetShow(); };
 
 /* ================= 에덴동산 하트 서바이벌 =================
    교회와 멀리 떨어진 둥근 동산 (1층 높이, x 1000). 가운데 생명나무·선악과나무, 네 갈래 강, 숲·바위(숨는 곳), 동쪽 문의 그룹과 불칼.
@@ -6864,6 +6910,12 @@ function nextService(now = kstNow()) {
   return { ...best, inMin: bd, today: bd < 1440 && best.day === now.getUTCDay() };
 }
 let liveOverride = null;      // 확인용 (#live=soon / #live=on)
+let liveToldFor = '';         // 이번 예배 생방송 안내를 이미 띄웠는지
+// 예배 시간에 누르면 2층 본당(전광판 앞 좌석 사이)으로 감
+function goWorship() {
+  closeAll();
+  fadeTo(() => { standUp(true); setPlayer(...SPOTS.hall2front); const ls = liveNow(); toast(ls ? `2층 비전홀 · ${ls.name} 생방송` : '2층 비전홀이에요', 2600); });
+}
 const liveNow = () => liveOverride === false ? null : (liveOverride || liveState());
 let ledTouch = false;
 function setLedTouch(on) {
@@ -6898,7 +6950,14 @@ function updateSermon() {
     if (!inHall && ledTouch) setLedTouch(false);
     if (!inHall && ledHover) setLedHover(false);
     $('btnLed').classList.toggle('show', !dressing && inHall);
-    if (inHall && !ledLocal.files.length && ledDir.files && !ledDir.tried) { ledDir.tried = true; loadSavedSermons(false); }   // 허락돼 있으면 들어오자마자 7부 설교
+    // (본당에 들어와도 저장해 둔 설교 파일을 저절로 틀지 않음: 영상은 예배 시간의 생방송만 저절로 나옴. 파일은 버튼을 눌렀을 때만)
+    const lsE = liveNow(), sb = $('btnSermon');   // 예배 시간: 건물 어디서든 '2층 본당으로' 버튼
+    const lbl = lsE ? `${lsE.phase === 'live' ? '● 생방송' : '곧 생방송'} · ${lsE.name} · 2층 본당으로` : '';
+    if (lbl && sb.textContent !== lbl) sb.textContent = lbl;
+    sb.classList.toggle('live', !!lsE); sb.classList.toggle('light', !lsE);
+    sb.classList.toggle('show', !!lsE && !inHall && !dressing && !gameOn() && !meInEden());
+    if (lsE && !liveToldFor && started) { liveToldFor = lsE.name; toast(`${lsE.phase === 'live' ? '지금' : `${timeLabel(lsE)}에`} ${lsE.name} 생방송이 2층 비전홀에서 열려요`, 4200); }
+    if (!lsE) liveToldFor = '';
     const fb = $('btnLedFile'), fl = ledLocal.files.length ? '설교 영상 멈추기' : ledDir.files && !ledDir.needPick && !ledDir.useInput ? '설교 띄우기' : '설교 파일 고르기';
     if (fb.textContent !== fl) fb.textContent = fl;
     fb.classList.toggle('show', !dressing && inHall);
@@ -6923,7 +6982,7 @@ function openLinkCard() {
   $('linkHint').hidden = true;
   $('linkCard').classList.remove('hidden');
 }
-$('btnSermon').onclick = openLinkCard;
+$('btnSermon').onclick = () => EMBED ? goWorship() : openLinkCard();
 $('btnOpenLink').onclick = () => {
   let w = null; try { w = window.open($('linkUrl').value, '_blank'); } catch (e) { }
   if (w) { try { w.opener = null; } catch (e) { } $('linkCard').classList.add('hidden'); return; }
@@ -7067,6 +7126,14 @@ function toggleSit() {
   player.seat = nearSeat; player.x = nearSeat.x; player.z = nearSeat.z; player.yaw = nearSeat.yaw; player.pitch = 0.04;
   ch.yaw = nearSeat.yaw; ch.jumpY = 0; ch.vy = 0; cam.elev = Math.max(cam.elev, 0.25);
   if (nearSeat.pilsa) { openPilsa(false); return; }
+  // 본당 좌석: 캐릭터 뒤 카메라는 발코니 밑 낮은 천장에 가려 전광판이 안 보이므로, 앉으면 내 눈높이에서 전광판을 바라보는 시점으로 바꿈.
+  // (눈높이에서는 뒤쪽 자리에서도 발코니 밑으로 전광판이 다 보임) 일어나면 원래 시점으로 돌아감
+  if (isHallLv(player.lv) && player.z < HZ) {
+    player.seatView = cam.mode; if (cam.mode !== 1) setView(1);
+    const P = ledMesh.position, C = player.seatCam = hallSeatCam(), dx = P.x - C.x, dz = P.z - C.z;
+    player.yaw = Math.atan2(-dx, -dz); player.pitch = Math.max(-0.3, Math.min(0.7, Math.atan2(P.y - C.y, Math.hypot(dx, dz))));
+    toast('자리에서 전광판을 바라봐요 · 화면을 끌면 둘러볼 수 있어요', 2600);
+  }
   if (player.lv === 1 || player.lv === 7 || nearSeat.pray) {
     const s = nearSeat, [v, ref] = SEAT_VERSES[(s.verse ?? 0) % SEAT_VERSES.length];
     const card = $('prayer');
@@ -7078,9 +7145,24 @@ function toggleSit() {
   else if (player.lv === 6) toast('자리에 앉았어요. 잠시 쉬어 가세요.');
   else toast('자리에 앉았어요. 강단을 바라보며 잠시 머물러 보세요.');
 }
+// 본당 좌석에서 전광판을 보는 눈 자리: 내 자리 눈높이에서 전광판 윗끝이 천장(발코니 밑)에 가리면, 가리지 않는 데까지 앞으로 1m씩 나아감
+const seatTop = new THREE.Vector3(), seatFrom = new THREE.Vector3(), seatDir = new THREE.Vector3();
+function hallSeatCam() {
+  const P = ledMesh.position, eye = floorY(player.lv, player.x, player.z) + SIT_EYE;
+  seatTop.set(P.x, P.y + LED_H / 2 - 0.4, P.z + 0.3);
+  let z = player.z;
+  for (let i = 0; i < 30; i++, z -= 1) {
+    seatFrom.set(player.x, eye, z); seatDir.copy(seatTop).sub(seatFrom); const d = seatDir.length(); seatDir.divideScalar(d);
+    ray.set(seatFrom, seatDir); ray.far = d - 0.8;
+    if (!ray.intersectObjects(occl, false).length) break;
+  }
+  return { x: player.x, y: eye, z };
+}
 function standUp(silent) {
   if (!player.seat) return;
+  player.seatCam = null;
   const s = player.seat; player.seat = null;
+  if (player.seatView !== undefined) { const md = player.seatView; player.seatView = undefined; if (md === 3 && cam.mode === 1) setView(3); }   // 본당에서 앉을 때 바꾼 시점을 되돌림
   // 좌석 뒤쪽 통로로 살짝 물러나서 일어서기
   const bx = s.x - Math.sin(s.yaw) * -0.5, bz = s.z - Math.cos(s.yaw) * -0.5;
   if (canStand(player.lv, bx, bz)) { player.x = bx; player.z = bz; }
@@ -7169,6 +7251,17 @@ addEventListener('resize', () => {
 // 위쪽 버튼 줄의 아래 끝(--tb): 좁은 화면에서 장소·함께 N명 칩이 그 밑으로 옴
 const rootCss = document.documentElement.style;
 const setTb = () => { tbPx = Math.round($('tools').getBoundingClientRect().bottom); rootCss.setProperty('--tb', tbPx + 'px'); };
+// 위쪽 메뉴 접기·펴기 (고른 상태는 이 기기에 기억)
+function setFold(on, save) {
+  document.body.classList.toggle('menufold', on);
+  const b = $('btnFold'); b.dataset.ic = on ? '☰' : '▴'; b.lastChild.textContent = on ? '메뉴' : '접기';
+  b.setAttribute('aria-label', on ? '메뉴 펴기' : '메뉴 접기'); b.setAttribute('aria-expanded', String(!on));
+  if (on) $('emoteBar').hidden = true;
+  if (save) { try { localStorage.setItem('oryun-menu-fold', on ? '1' : '0'); } catch (e) { } }
+  setTb();
+}
+$('btnFold').onclick = () => setFold(!document.body.classList.contains('menufold'), true);
+{ let f0 = false; try { f0 = localStorage.getItem('oryun-menu-fold') === '1'; } catch (e) { } setFold(f0, false); }
 setTb(); addEventListener('resize', setTb); if (window.ResizeObserver) new ResizeObserver(setTb).observe($('tools'));
 // 아이폰: 키보드가 올라오면 그 높이(--kb)만큼 대화칸·말풍선칸을 위로 (안드로이드는 화면 자체가 줄어듦)
 if (window.visualViewport) {
@@ -7380,8 +7473,10 @@ if (location.hash.includes('selftest')) {
   const rowY = [Math.min(...seats[3].map(s => s.y ?? 12)), Math.max(...seats[4].map(s => s.y ?? 17))];
   check('3·4층 좌석이 뒤로 갈수록 높아짐 (날개·앞 12m → 뒤 17m)', rowY[0] < 12.01 && rowY[1] > 16.9, rowY);
   check('좌석 수', seats[1].length > 1500 && seats[2].length > 1100 && seats[3].length > 400 && seats[4].length > 300, [seats[1].length, seats[2].length, seats[3].length, seats[4].length]);  const s = seats[2][500]; setPlayer(2, s.x + 0.2, s.z, 0, 0); nearSeat = findNearSeat(); toggleSit();
-  check('좌석에 앉기', player.seat === s && near(player.yaw, s.yaw, 0.001), [player.seat && player.seat.x, s.x]);
-  standUp(); check('일어나기', player.seat === null && canStand(2, player.x, player.z), [player.x, player.z]);
+  // 본당 좌석에 앉으면 내 눈높이에서 전광판 가운데를 바라보는 시점(1인칭)으로 바뀌고, 일어나면 캐릭터 시점으로 돌아옴
+  const sc = player.seatCam || { x: s.x, z: s.z }, toLed = Math.atan2(-(ledMesh.position.x - sc.x), -(ledMesh.position.z - sc.z));
+  check('좌석에 앉기 (본당: 전광판을 바라보는 시점)', player.seat === s && near(ch.yaw, s.yaw, 0.001) && cam.mode === 1 && !!player.seatCam && sc.z <= s.z && near(player.yaw, toLed, 0.001) && player.pitch > -0.3 && player.pitch < 0.7, [player.seat && player.seat.x, s.x, cam.mode, player.yaw, toLed, player.pitch]);
+  standUp(); check('일어나기', player.seat === null && canStand(2, player.x, player.z) && cam.mode === 3, [player.x, player.z, cam.mode]);
   const g = seats[1][0]; setPlayer(1, g.x, g.z + 0.3, 0, 0); nearSeat = findNearSeat(); toggleSit();
   check('그레이스홀 앉으면 기도 카드', document.getElementById('prayer').classList.contains('show'), null);
   const v0 = document.querySelector('#prayer .v').textContent;
@@ -7762,9 +7857,13 @@ if (location.hash.includes('selftest')) {
     ledStarted = true; liveOverride = false; updateLedVideo();
     const vodOk = ledMode === 'slides' && !ledFrame && !ledBox.querySelector('iframe') && ledMesh.material === ledSlideMat;
     liveOverride = { ...SERVICES[3], phase: 'live', left: -5 }; updateLedVideo();
-    const liveOk = ledMode === 'live' && /youtube\.com\/embed\/live_stream\?channel=UCCATFGV/.test(ledFrame.src) && ledMesh.material === ledHoleMat;
-    liveOverride = null; ledMode = ''; updateLedVideo();
-    check('전광판: 평소 말씀 화면(광고 나오는 유튜브 재생목록 안 씀) · 예배 시간엔 생방송', vodOk && liveOk, [vodOk, liveOk]);
+    // 생방송 창을 띄우되, 유튜브가 '재생 중'을 알려 오기 전까지는 안내 화면을 그대로 둠. 실패(오류)하면 1분 뒤 다시 시도
+    const liveOk = ledMode === 'live' && /youtube\.com\/embed\/live_stream\?channel=UCCATFGV/.test(ledFrame.src) && ledMesh.material === ledSlideMat;
+    liveFailed = true; liveFailAt = performance.now(); updateLedVideo(); const failSlides = ledMode === 'slides' && !ledBox.querySelector('iframe');
+    liveFailAt = performance.now() - 61000; updateLedVideo(); const retried = ledMode === 'live' && !liveFailed;
+    updateLed(); const waitNote = typeof ledSlide === 'string' && ledSlide.startsWith('L');   // 예배 시간엔 말씀 화면 대신 예배 안내
+    clearTimeout(ledShowT); liveOverride = null; ledMode = ''; liveFailed = false; updateLedVideo();
+    check('전광판: 평소 말씀 화면(광고 나오는 유튜브 재생목록 안 씀) · 예배 시간엔 생방송(시작 전엔 예배 안내, 실패하면 1분 뒤 다시 시도)', vodOk && liveOk && failSlides && retried && waitNote, [vodOk, liveOk, failSlides, retried, waitNote]);
     const hBefore = ledHover;
     setLedHover(true); const hOn = getComputedStyle(cv).pointerEvents;
     setLedHover(false); const hOff = getComputedStyle(cv).pointerEvents;
