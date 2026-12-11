@@ -41,7 +41,7 @@
   .tgrow b{color:var(--navy)} .tgrow small{color:var(--muted);display:block;font-size:12.5px;margin-top:2px}
   .tgrow button{border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;padding:8px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap}
   #place .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
-  #tools{top:calc(12px + env(safe-area-inset-top));right:12px;padding:4px}
+  #tools{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));padding:4px}
   #tools button{border:0;background:transparent;padding:7px 12px;border-radius:999px;font-size:14px;font-weight:600}
   #tools button:hover{background:rgba(23,52,92,.08)}
 
@@ -52,7 +52,7 @@
   .act.show{display:block}
   .act.light{background:var(--paper);color:var(--navy)}
 
-  #toast{position:fixed;z-index:7;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-8px);
+  #toast{position:fixed;z-index:30;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-8px);
     background:rgba(20,26,38,.88);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;
     opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;max-width:86vw;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -74,6 +74,7 @@
   .primary{width:100%;border:0;border-radius:12px;background:var(--navy);color:#fff;font-size:16px;font-weight:700;padding:14px}
   .note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
   .only-touch{display:none}
+  .keys>.only-mouse{display:contents}   /* 컴퓨터: 감싼 칸이 표의 두 칸(키 · 설명)으로 풀리게 */
   body.touch .only-touch{display:contents}
   body.touch .only-mouse{display:none}
 
@@ -196,7 +197,7 @@
   #thinkBar .seg,#thinkBar .tsw{flex:none}
   #thinkBar .tsw button{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid rgba(0,0,0,.18);padding:0}
   #thinkBar .tsw button.on{outline:2px solid var(--navy);outline-offset:2px}
-  #thinkBar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
+  #thinkBar{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
     width:min(440px,calc(100vw - 24px));background:rgba(248,245,239,.97);border-radius:16px;padding:12px 14px;
     box-shadow:0 10px 30px rgba(0,0,0,.3)}
   #thinkBar[hidden]{display:none}
@@ -300,7 +301,7 @@
   }
   /* ===== 폰 · 좁은 화면 =====
      위쪽 버튼 줄이 화면 폭을 다 쓰고, 그 아래(--tb: 버튼 줄 아래 끝, 스크립트가 잼)에 장소·함께 N명이 옴 */
-  @media (max-width:860px){
+  @media (max-width:1100px){   /* 1100px까지는 위 버튼 줄과 왼쪽 이름표가 한 줄에 다 안 들어가 서로 덮음 */
     #tools{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));justify-content:center;flex-wrap:wrap}
     #lstack{top:calc(var(--tb,56px) + 8px)}
     #toast{top:calc(var(--tb,56px) + 52px)}
@@ -320,6 +321,16 @@
   body.touch input,body.touch textarea{font-size:16px!important}
   #chatBar{bottom:calc(14px + var(--kb,0px) + env(safe-area-inset-bottom))}
   #thinkBar{bottom:calc(18px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  /* 대화 글: 입력 칸·키보드·게임 안내 칸에 가리지 않게 그 위로 */
+  #chatLog{bottom:calc(84px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  body.ftplay #chatLog{bottom:calc(196px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  body.touch.edenplay #chatLog{bottom:calc(84px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  /* 가로로 든 폰(높이가 낮음): 기도 요청 창·1:1 창이 화면 밖으로 나가지 않게 */
+  @media (max-height:500px){
+    #meetAsk{bottom:auto;top:calc(var(--tb,56px) + 50px)}
+    #dmList{max-height:56px}
+    #meetCard{bottom:calc(16px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  }
   /* 폰 · 하트 서바이벌 중: 아래 창을 오른쪽 아래 작은 창으로 (왼쪽 엄지는 움직이기, 오른쪽 엄지로 하트 던지기) */
   /* 폰 · 하트 서바이벌 중: 안내 창은 위쪽에 작게, 던지기는 오른쪽 아래 둥근 버튼 따로 */
   body.touch.edenplay #edenHud{top:calc(var(--tb,56px) + 50px);bottom:auto;width:min(300px,calc(100vw - 24px));padding:8px 12px 10px}
@@ -329,7 +340,22 @@
   body.touch.edenplay #edenHud .row2{justify-content:flex-end}
   body.touch.edenplay #edenHud .ghost{flex:none;padding:6px 12px;font-size:12.5px}
   body.touch.edenplay #edenReady{display:none}
+  /* 폰: 판이 시작되고 몇 초 뒤엔 안내 글을 접어 한 줄로 (작은 폰에서 안내 칸이 조준점을 가리지 않게). 경고가 있을 때만 다시 펼침 */
+  body.touch.edenplay #edenHud.slim:not([hidden]){display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;width:min(270px,calc(100vw - 24px))}
+  body.touch.edenplay #edenHud.slim .ghint{display:none}
+  body.touch.edenplay #edenHud.slim .ftTop{flex:1;margin:0;white-space:nowrap}
+  body.touch.edenplay #edenHud.slim .ftTop>span:first-child{display:none}   /* 접었을 땐 '남은 사람 N명'만 */
+  body.touch.edenplay #edenHud.slim:not([hidden]){width:auto}
+  body.touch.edenplay #edenHud.slim .row2{margin:0}
+  /* 가로로 든 폰: 안내 칸은 왼쪽 위로 비키고, 던지기·엎드리기 버튼은 아래로 내려 미니맵과 겹치지 않게 */
+  @media (max-height:500px){
+    body.touch.edenplay #edenHud{left:calc(12px + env(safe-area-inset-left));transform:none;width:250px}
+    body.touch #edenFire{bottom:calc(26px + env(safe-area-inset-bottom));width:92px;height:92px}
+    body.touch #edenProne{right:calc(132px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:62px;height:62px}
+  }
   body.ftplay #hint{display:none}
+  body.touch.dressing #lstack{display:none}   /* 폰 꾸미기: 이름표가 캐릭터 얼굴을 가리지 않게 */
+  body.touch.acting #hint{opacity:0}          /* 폰: 아래 버튼이 뜨면 조작 안내 글과 겹치지 않게 */
   body.edenplay #think{display:none!important}   /* 내 말풍선이 조준점을 가리지 않게 */
   /* 조준점: 하트가 날아갈 곳 (상대가 조준 안에 들어오면 빨갛게) */
   #edenAim{position:fixed;z-index:4;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;border-radius:50%;
@@ -514,6 +540,15 @@
 </script>
 <div id="app"></div>
 <div id="loading">공간을 준비하고 있어요…</div>
+<script>
+// 공간을 여는 데 실패했을 때(오래된 폰·브라우저, 인터넷이 막힘) "준비하고 있어요"에서 멈춰 있지 않고 까닭을 알려 줌
+(function () {
+  var msg = '이 기기에서는 공간을 열지 못했어요. 크롬이나 사파리를 최신으로 올리거나, 다른 폰·컴퓨터에서 열어 주세요. (인터넷 연결도 확인해 주세요)';
+  function fail() { var el = document.getElementById('loading'); if (el) { el.textContent = msg; el.style.padding = '0 24px'; el.style.textAlign = 'center'; el.style.lineHeight = '1.6'; } }
+  window.addEventListener('error', function () { fail(); });
+  setTimeout(fail, 25000);
+})();
+</script>
 
 <div id="lstack">
 <div id="place" class="chip"><span class="dot"></span><span id="placeText">오륜교회 앞 · 강동대로</span></div>
@@ -766,7 +801,7 @@
 
 <div id="intro" class="overlay">
   <div class="card">
-    <div class="sub">ORYUN CHURCH · VISION CENTER</div>
+    <div class="sub">온라인으로 둘러보는</div>
     <h1>오륜교회 비전센터</h1>
     <p>강동대로에서 출발해 1층 그레이스홀, 2~4층 비전홀, 5~10층의 사역 소개와 체육관까지 천천히 둘러보세요. 자리에 앉아 잠시 기도할 수도 있어요.</p>
     <div class="keys">
@@ -812,7 +847,9 @@
       <b>음악 · 설교</b><span>1층에서는 찬송가가 흐르고, 비전홀에서는 ‘설교 영상 보기’로 오륜 TV를 열 수 있어요</span>
       <b>엘리베이터</b><span>로비 왼쪽 끝 엘리베이터 앞에서 탈 수 있어요</span>
       <b>소개판</b><span>5~9층 소개판 앞에 서면 아래에 소개 글이 열려요</span>
-      <b>미니게임</b><span>10층 체육관: 자유투 · 줄넘기 · 다트 · 볼링 · 승부차기 · 불빛 잡기 (Space로도 슛·던지기)</span>
+      <b>미니게임</b><span>10층 체육관: 자유투 · 줄넘기 · 다트 · 볼링 · 승부차기 · 불빛 잡기<span class="only-mouse"> (Space로도 슛·던지기)</span></span>
+      <b>함께 접속</b><span>같은 시간에 들어온 사람이 서로 보여요. 위쪽 ‘대화’로 이야기하고, 가까이 가면 1:1 대화·인사·축복을 할 수 있어요</span>
+      <b>에덴동산</b><span>‘층 이동’ 맨 위에서 들어가요. 하트 서바이벌: <span class="only-mouse">마우스로 조준 · 왼쪽 클릭 던지기 · C 엎드리기</span><span class="only-touch">💗 버튼으로 던지기(누른 채 끌면 조준) · 🙇 엎드리기</span></span>
     </div>
     <button class="primary" data-close="help">계속 둘러보기</button>
   </div>
@@ -820,7 +857,7 @@
 
 <div id="linkCard" class="overlay hidden">
   <div class="card">
-    <div class="sub" id="linkSub">ORYUN TV</div>
+    <div class="sub" id="linkSub">오륜 TV</div>
     <h2 id="linkTitle">설교 영상 보기</h2>
     <p id="linkMsg">오륜 TV에서 주일 설교 영상을 볼 수 있어요.</p>
     <input id="linkUrl" class="urlbox" readonly aria-label="영상 주소">
@@ -835,7 +872,7 @@
 
 <div id="prayForm" class="overlay hidden">
   <div class="card">
-    <div class="sub">PRAYER REQUEST</div>
+    <div class="sub">기도제목 접수</div>
     <h2>기도제목 나누기</h2>
     <p style="font-size:14px">적어 주신 기도제목은 그레이스홀 전광판에 10초씩 차례로 나와요. 함께 기도할게요.</p>
     <label class="pf" for="prName">이름 <small>비워 두면 ‘익명’으로 나와요. 전광판에는 성만 보여요 (예: 김○○).</small>
@@ -1695,7 +1732,7 @@ function buildLobby() {
     const D = PRAYDESK, cx = (D.x0 + D.x1) / 2, cz = (D.z0 + D.z1) / 2, cream = L(0xf8f6f1);
     box(D.x0, D.x1, 0, 1.0, D.z0, D.z1, woodM); box(D.x0 - .08, D.x1 + .08, 1.0, 1.07, D.z0 - .08, D.z1 + .08, cream);
     sign('기도제목 접수처', 3.0, 0.42, cx, 0.62, D.z1 + 0.01, 'pz', { bg: '#f8f6f1', fg: '#5a3d2b', border: '#d9b25a', size: 280 });
-    sign(['기도제목 접수처', 'PRAYER REQUEST'], 4.4, 1.2, cx, 3.05, N + 0.17, 'pz', { bg: '#2a2018', fg: '#e7d3a6', sizes: [200, 80] });
+    sign(['기도제목 접수처', '함께 기도하는 교회'], 4.4, 1.2, cx, 3.05, N + 0.17, 'pz', { bg: '#2a2018', fg: '#e7d3a6', sizes: [200, 80] });
     sign(['함께 기도할게요', '적어 주신 기도제목은 그레이스홀 전광판에 나와요'], 4.4, 0.8, cx, 1.95, N + 0.17, 'pz', { bg: '#f8f6f1', fg: '#3b3226', sizes: [150, 64] });
     box(cx - 1.7, cx - 1.1, 1.07, 1.45, D.z0 + .15, D.z1 - .15, L(0x6b4a2e));          // 기도함
     plane(0.32, 0.06, B(0x111111), cx - 1.4, 1.455, cz, 'up');
@@ -4047,6 +4084,7 @@ document.getElementById('sgSend').onclick = () => {
   deskHome('소중한 의견 고마워요! 잘 받아 두었어요. (지금은 이 기기에 저장되고, 교회로 바로 전달되는 방법은 정해지는 대로 연결돼요.)');
 };
 let dressing = null;   // 꾸미는 동안 원래 카메라 상태를 보관
+let tbPx = 56;         // 위 버튼 줄의 아래 끝 (화면 px). 폰 맞춤에서 잼
 const cam = { mode: 3, elev: START.elev, dist: 4.6, cur: 4.6 };
 const ray = new THREE.Raycaster(), camDir = new THREE.Vector3(), camTgt = new THREE.Vector3();
 
@@ -4108,6 +4146,14 @@ function poseProne(C, k, phase) {
   if (C.legL) { C.armL.rotation.set(2.85 + c, 0, 0.22); C.armR.rotation.set(2.85 - c, 0, -0.22); C.legL.rotation.set(-c * 0.6, 0, 0); C.legR.rotation.set(c * 0.6, 0, 0); }
 }
 
+const camN = new THREE.Vector3(), camOff = new THREE.Vector3(), camSide = new THREE.Vector3();
+// 부딪힌 곳(h)까지 가되, 그 면에서 수직으로 0.3m는 떨어지는 거리. 비스듬히 닿을수록 더 많이 물러남 (최대 2.2m)
+function camClear(h) {
+  if (!h) return Infinity;
+  let c = 1;
+  if (h.face) { camN.copy(h.face.normal).transformDirection(h.object.matrixWorld); c = Math.abs(camN.dot(ray.ray.direction)); }
+  return Math.max(0.3, h.distance - Math.min(2.2, 0.3 / Math.max(c, 0.12)));
+}
 function updateCamera(dt) {
   const base = floorY(player.lv, player.x, player.z);
   if (cam.mode === 1) {
@@ -4122,16 +4168,27 @@ function updateCamera(dt) {
   camDir.set(Math.sin(player.yaw) * Math.cos(e), Math.sin(e), Math.cos(player.yaw) * Math.cos(e));
   ray.set(camTgt, camDir); ray.far = cam.dist + 0.3;
   const hit = ray.intersectObjects(occl, false)[0];
-  const want = hit ? Math.max(0.3, hit.distance - 0.3) : cam.dist;
+  // 카메라가 벽·천장에 비스듬히 닿으면 화면 가장자리가 그 면을 뚫고 바깥·아래층이 보였음.
+  // ① 닿은 면과 이루는 각도만큼 더 물러나 면에서 0.3m 떨어지게 하고,
+  // ② 가운데 선 말고도 카메라 왼쪽·오른쪽·위쪽으로 0.3m 벌린 선도 번갈아(한 프레임에 하나씩) 살펴, 옆 벽·모서리·천장에 가까우면 당김
+  let want = Math.min(cam.dist, camClear(hit));
+  const k = cam.sideK = ((cam.sideK || 0) + 1) % 3, sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  if (k === 2) camOff.set(0, 0.3, 0); else camOff.set(cy, 0, -sy).multiplyScalar(k ? 0.3 : -0.3);
+  camSide.copy(camDir).multiplyScalar(cam.dist).add(camOff); const sl = camSide.length(); camSide.divideScalar(sl);
+  ray.set(camTgt, camSide); ray.far = sl + 0.15;
+  cam.side = cam.side || [Infinity, Infinity, Infinity]; cam.side[k] = camClear(ray.intersectObjects(occl, false)[0]);
+  want = Math.min(want, cam.side[0], cam.side[1], cam.side[2]);
   cam.cur = want < cam.cur ? want : cam.cur + (want - cam.cur) * Math.min(1, dt * 3);
   camera.position.copy(camTgt).addScaledVector(camDir, cam.cur);
   camera.position.y = Math.max(camera.position.y, base + 0.4);
   const lookUp = cam.elev < 0.05 ? (0.05 - cam.elev) * 12 : 0;
   camera.lookAt(player.x, headY + lookUp, player.z);
-  ch.g.visible = cam.cur > 0.9;
+  // 벽에 밀려 카메라가 캐릭터에 바짝 붙으면 머리가 화면을 다 가리므로 캐릭터를 숨김 (꾸미기 중엔 늘 보임)
+  ch.g.visible = !!dressing || cam.cur > (ch.g.visible ? 1.4 : 1.65);
 }
 
 function setView(mode) {
+  if (dressing) closeDress();   // 꾸미는 중에 시점이 바뀌면(게임 시작·V키) 꾸미기를 먼저 닫음
   cam.mode = mode;
   if (mode === 1) player.pitch = 0;
   $('btnView').textContent = mode === 3 ? '1인칭으로' : '캐릭터로';
@@ -4250,6 +4307,7 @@ function walkTo(x, z) {
 }
 function handleTap(cx, cy) {
   if (!started || dressing || ft.on) return;
+  if (dart.on || bowl.on || pk.on || lights.on || rope.on) return;   // 제자리에서 하는 게임 중엔 화면을 눌러도 걸어가지 않음 (걸어가면 게임이 꺼져 버림)
   if (eden.phase === 'play' && meInEden()) return;   // 하트 서바이벌 중엔 눌러서 걷기 대신 조준·던지기
   ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
   tapRay.setFromCamera(ndc, camera);
@@ -4340,18 +4398,20 @@ function placeName() {
 }
 
 const FLOORS = [
+  ['🌳', '에덴동산 · 하트 서바이벌 (여럿이 함께)', 'eden'],   // 폰에서도 바로 보이게 맨 위에
   ['10F', '체육관 · 미니게임', 10], ['9F', '담임목사 집무실 · 교역자실 · 교구 안내', 9], ['8F', 'DNA 미니스트리 · 램넌트 스튜디오 · 청년국 · 헬스장', 8],
   ['7F', '벧엘홀 예배당', 7], ['6F', '나눔 라운지(간증 게시판) · 도서관 · 오륜교회 이야기', 6], ['5F', '부서실 · 강의실 · 친교실', 5],
   ['4F', '비전홀 발코니 · 자모실', 4], ['3F', '비전홀 발코니 · 개인기도실', 3], ['2F', '비전홀 · 본당', 2],
-  ['1F', '그레이스홀 · 로비', 1], ['B1', '식당 · 헤브론홀', ''], ['🌳', '에덴동산 · 하트 서바이벌 (여럿이 함께)', 'eden'],
+  ['1F', '그레이스홀 · 로비', 1], ['B1', '식당 · 헤브론홀', ''],
 ];
 function openFloors(viaElevator) {
   $('elevTitle').textContent = viaElevator ? '엘리베이터 · 어느 층으로 갈까요?' : '어느 층으로 갈까요?';
   const list = $('floorList'); list.innerHTML = '';
   for (const [n, t, lv] of FLOORS) {
     const b = document.createElement('button');
-    b.className = 'floor' + (lv ? ' on' : ' soon') + (lv && lv === player.lv && placeName().indexOf('강동대로') < 0 ? ' here' : '');
-    b.innerHTML = `<span class="n">${n}</span><span class="t">${t}<small>${lv ? (lv === player.lv ? '지금 있는 층' : '갈 수 있어요') : '준비 중이에요'}</small></span>`;
+    const here = lv === 'eden' ? meInEden() : !!lv && lv === player.lv && !meInEden() && placeName().indexOf('강동대로') < 0;   // 에덴동산은 1층 높이에 있지만 1층이 아님
+    b.className = 'floor' + (lv ? ' on' : ' soon') + (here ? ' here' : '');
+    b.innerHTML = `<span class="n">${n}</span><span class="t">${t}<small>${lv ? (here ? '지금 있는 곳' : '갈 수 있어요') : '준비 중이에요'}</small></span>`;
     b.onclick = () => {
       if (!lv) { toast(`${n} ${t}은(는) 아직 준비 중이에요.`); return; }
       if (lv === 'eden') { goEden(); return; }
@@ -4415,18 +4475,20 @@ function applyViewOffset() {
   if (W > 600) camera.setViewOffset(W, H, Math.min(170, W * 0.15), 0, W, H);
   else camera.setViewOffset(W, H, 0, H * 0.24, W, H);
 }
+const gameOn = () => ft.on || bp.on || rope.on || dart.on || bowl.on || pk.on || lights.on || (eden.phase !== 'lobby' && meInEden());
 function openDress() {
   if (dressing) return;
+  if (gameOn()) { toast('게임 중에는 꾸미기를 열 수 없어요. 게임을 마친 뒤에 해 주세요', 2400); return; }   // 게임과 꾸미기가 서로 카메라를 바꿔 놓지 않게
   closeAll(); if (player.seat) standUp();
   dressing = { yaw: player.yaw, elev: cam.elev, mode: cam.mode };
   cam.mode = 3; player.yaw = ch.yaw + Math.PI; cam.elev = 0.12; cam.dist = 2.8; cam.cur = 2.8;
-  renderDress(); $('dress').hidden = false; $('btnDress').textContent = '꾸미기 닫기'; applyViewOffset();
+  renderDress(); $('dress').hidden = false; $('btnDress').textContent = '꾸미기 닫기'; document.body.classList.add('dressing'); applyViewOffset();
 }
 function closeDress() {
   if (!dressing) return;
   cam.elev = dressing.elev; cam.dist = 4.6; cam.cur = 4.6; player.yaw = dressing.yaw;
   const md = dressing.mode; dressing = null; setView(md);
-  $('dress').hidden = true; $('btnDress').textContent = '꾸미기'; applyViewOffset();
+  $('dress').hidden = true; $('btnDress').textContent = '꾸미기'; document.body.classList.remove('dressing'); applyViewOffset();
 }
 /* 내 생각 말풍선: 적은 글이 캐릭터 머리 위에 떠서 따라다님 (이 기기에 기억) */
 // (closeAll이 이 아래보다 먼저 불려도 괜찮도록 상태는 var로 둠)
@@ -4519,7 +4581,7 @@ function updateThink() {
   if (!thinkSize) thinkSize = [thinkEl.offsetWidth, thinkEl.offsetHeight];
   const [w, h] = thinkSize, x = (thinkP.x + 1) / 2 * innerWidth, y = (1 - thinkP.y) / 2 * innerHeight;
   // 화면 밖으로 나가지 않게 (위쪽 메뉴 아래까지만)
-  const L = Math.min(Math.max(x - w / 2, 8), innerWidth - 8 - w), T = Math.max(y - h, 56);
+  const L = Math.min(Math.max(x - w / 2, 8), innerWidth - 8 - w), T = Math.max(y - h, isTouch ? tbPx + 46 : 56);   // 폰: 위 버튼 줄과 이름표 아래로
   thinkEl.style.transform = `translate(${L.toFixed(1)}px,${T.toFixed(1)}px)`;
   const dx = Math.max(-(w / 2 - 18), Math.min(w / 2 - 18, x - (L + w / 2)));   // 밀려나도 꼬리는 머리 쪽을 가리킴
   thinkEl.style.setProperty('--dx', dx.toFixed(1) + 'px');
@@ -4529,16 +4591,18 @@ function updateThink() {
 var GAMES_KEY = 'oryun-games-v1';
 var GAME_INFO = { bp: { name: '풍선 터뜨리기', unit: '개', where: '5층 토들러랜드' }, rope: { name: '줄넘기', unit: '번', where: '10층 체육관' }, dart: { name: '다트', unit: '점', where: '10층 체육관' }, ft: { name: '자유투 챌린지', unit: '골', where: '10층 체육관' },
   bowl: { name: '볼링', unit: '핀', where: '10층 체육관' }, pk: { name: '승부차기', unit: '골', where: '10층 체육관' }, lights: { name: '불빛 잡기', unit: '개', where: '10층 체육관' } };
-function loadGames() { try { return JSON.parse(localStorage.getItem(GAMES_KEY)) || {}; } catch (e) { return {}; } }
+function loadGames() { try { const v = JSON.parse(localStorage.getItem(GAMES_KEY)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
+// 저장된 기록이 옛 모양이거나 깨져 있어도 멈추지 않게 모양을 맞춤
+function gameRec(all, game) { const r = all[game] && typeof all[game] === 'object' ? all[game] : {}; return { best: +r.best || 0, log: Array.isArray(r.log) ? r.log.filter(e => e && Number.isFinite(e.s)) : [] }; }
 function saveRecord(game, score) {
-  const all = loadGames(), r = all[game] || { best: 0, log: [] };
+  const all = loadGames(), r = gameRec(all, game);
   const isBest = score > r.best; if (isBest) r.best = score;
   r.log.unshift({ s: score, at: Date.now() }); r.log = r.log.slice(0, 10); all[game] = r;
   try { localStorage.setItem(GAMES_KEY, JSON.stringify(all)); } catch (e) { }
   return { best: r.best, isBest };
 }
 function openRecords(game) {
-  closeAll(); const g = GAME_INFO[game], r = loadGames()[game] || { best: 0, log: [] };
+  closeAll(); const g = GAME_INFO[game], r = gameRec(loadGames(), game);
   $('recTitle').textContent = `${g.name} 기록`;
   $('recBest').textContent = r.log.length ? `최고 기록 ${r.best}${g.unit}` : '아직 기록이 없어요. 첫 기록을 남겨 보세요!';
   const ul = $('recList'); ul.innerHTML = '';
@@ -4552,6 +4616,8 @@ function openRecords(game) {
 // 게임이 끝나면 점수를 화면 가운데 크게 보여 줌 (기록도 여기서 저장)
 function showResult(game, score) {
   const g = GAME_INFO[game], r = saveRecord(game, score);
+  // 기도 창이나 말풍선을 쓰는 중에 게임 시간이 끝나면, 쓰던 것을 닫지 않고 짧게만 알림
+  if (prayOpen() || !$('thinkBar').hidden) { toast(`${g.name} 끝! ${score}${g.unit}${r.isBest ? ' · 🎉 새 최고 기록!' : ''}`, 3400); return r; }
   closeAll();
   $('endGame').textContent = `${g.name} 끝!`;
   $('endScore').innerHTML = ''; $('endScore').append(String(score)); const u = document.createElement('small'); u.textContent = g.unit; $('endScore').append(u);
@@ -4589,12 +4655,15 @@ function seasonOf(t) {
 
 // 데이터: 기도 제목(함께 기도·응원·축복·신고), 사람마다 잔·알림. uid = 기기마다 만든 익명 번호
 function makePrayStore(load, save) {
-  const S = load() || {};
-  S.requests = S.requests || []; S.cups = S.cups || {}; S.notes = S.notes || {}; S.digest = S.digest || {};
+  // 저장된 내용이 깨져 있어도 멈추지 않게 모양을 맞춤
+  const norm = L => { const o = L && typeof L === 'object' && !Array.isArray(L) ? L : {}; o.requests = Array.isArray(o.requests) ? o.requests : []; for (const k of ['cups', 'notes', 'digest']) if (!o[k] || typeof o[k] !== 'object') o[k] = {}; return o; };
+  const S = norm(load());
   const put = () => save(S), find = id => S.requests.find(q => q.id === id);
   const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   const api = {
     get state() { return S; },
+    // 다른 창에서 저장한 내용을 다시 읽어 옴 (같은 기기에서 창을 둘 열었을 때 서로 덮어쓰지 않게)
+    sync() { const N = norm(load()); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, N); },
     newId,
     expired: (r, now) => { const n = PRAY_PERIODS[r.period]; return n > 0 && now - r.created >= n * PDAY; },
     hidden: r => r.reports.length >= REPORT_HIDE,
@@ -4688,7 +4757,7 @@ var PRESENCE = {
   join(cb) { this.cb = cb; this.on = true; this.beat(); this.beatT = setInterval(() => this.beat(), 30000); this.pollT = setInterval(() => this.emit(), 5000); },
   leave() { if (!this.on) return; this.on = false; clearInterval(this.beatT); clearInterval(this.pollT); const m = this.read(); delete m[this.tab]; this.write(m); },
 };
-addEventListener('storage', e => { if (e.key === PRESENCE_KEY) PRESENCE.emit(); });
+addEventListener('storage', e => { if (e.key === PRESENCE_KEY) PRESENCE.emit(); else if (e.key === PRAY_KEY) PRAYS.sync(); });
 addEventListener('pagehide', () => PRESENCE.leave());
 
 /* ---- 잔 그림 (절기마다 다른 잔) ---- */
@@ -4773,7 +4842,7 @@ function enterPrayTab() {
 function leavePrayTab() { clearInterval(PA.timer); PA.timer = null; PRESENCE.leave(); }
 function prayTick() {
   const now = Date.now();
-  if (document.visibilityState === 'visible') PA.elapsed += now - PA.last;
+  if (document.visibilityState === 'visible') PA.elapsed += Math.min(now - PA.last, 3000);   // 화면을 껐다 켠 사이(멈춰 있던 시간)는 세지 않음
   PA.last = now;
   const s = Math.floor(PA.elapsed / 1000); $('ptimer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   if (!PA.counted && PA.elapsed >= PRAY_MIN_MS) { PA.counted = true; giveDrop(now); }
@@ -5047,7 +5116,7 @@ function bpSpawn(b) {
 }
 function startBP() {
   if (bp.on) return;
-  closeAll(); standUp(true); dest = null;
+  closeAll(); closeDress(); standUp(true); dest = null;
   if (!bp.balls.length) for (let i = 0; i < BP.n; i++) {
     const mesh = new THREE.Mesh(bpGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true })); scene.add(mesh); bp.balls.push({ mesh });
   }
@@ -5083,12 +5152,13 @@ $('bpQuit').onclick = () => stopBP();
 
 /* ================= 10층 체육관: 줄넘기 =================
    줄이 발밑을 지날 때 공중에 떠 있으면 1번. 다섯 번마다 줄이 빨라짐. 걸리면 끝 */
-var ROPE = { x: 19, z: -32.5, pad: { x0: 16.5, x1: 21.5, z0: -35, z1: -30 }, r: 1.05, h: 1.05, period0: 1.25, periodMin: 0.55 };
+var ROPE = { x: 19, z: -32.5, pad: { x0: 16.5, x1: 21.5, z0: -35, z1: -30 }, r: 1.05, h: 1.05, period0: 1.25, periodMin: 0.74 };   // 한 번 뛰면 0.65초 떠 있으므로, 줄이 그보다 빨라지면 누구도 못 넘음
 var rope = { on: false, n: 0, ph: 0, period: ROPE.period0, mesh: null, inner: null };
 var nearRope = () => player.lv === 10 && !player.seat && Math.hypot(player.x - ROPE.x, player.z - ROPE.z) < 1.6;
 function startRope() {
   if (rope.on) return;
   closeAll(); ensureFloor(10); standUp(true); dest = null;
+  rope.prevMode = cam.mode; setView(3);   // 줄넘기는 캐릭터가 보이는 시점으로 (1인칭이면 줄이 눈앞을 지나감)
   Object.assign(player, { x: ROPE.x, z: ROPE.z, yaw: 0, pitch: 0 }); ch.yaw = Math.PI; cam.elev = 0.15;   // 카메라 쪽을 보고 줄넘기
   if (!rope.mesh) {   // 반원 줄: 양 끝이 캐릭터 양옆(손), 그 축을 중심으로 빙글
     rope.mesh = new THREE.Group(); scene.add(rope.mesh);   // 줄 양 끝은 화면 왼쪽·오른쪽(캐릭터 양손)
@@ -5102,6 +5172,7 @@ function stopRope(silent) {
   if (!rope.on) return;
   rope.on = false; rope.mesh.visible = false;
   $('rope').hidden = true; document.body.classList.remove('ftplay');
+  if (rope.prevMode === 1) setView(1);
   if (!silent) showResult('rope', rope.n);
 }
 function ropeUI() { $('ropeN').textContent = rope.n; $('ropeBest').textContent = (loadGames().rope || {}).best || 0; }
@@ -5165,14 +5236,16 @@ function startDart() {
   Object.assign(player, { x: DART.x, z: DART.standZ, yaw: 0, pitch: 0.04 }); ch.yaw = 0;
   if (!dart.cross) { dart.cross = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.034, 24), new THREE.MeshBasicMaterial({ color: 0x44ff88, side: THREE.DoubleSide, depthTest: false })); dart.cross.renderOrder = 20; scene.add(dart.cross); }
   dart.darts.forEach(d => scene.remove(d)); dart.darts = [];
-  Object.assign(dart, { on: true, thrown: 0, total: 0, stage: 0, ax: 0, ay: 0, t0: performance.now(), fly: null, last: '' });
+  clearTimeout(dart.endT);
+  Object.assign(dart, { on: true, thrown: 0, total: 0, stage: 0, ax: 0, ay: 0, t0: performance.now(), fly: null, last: '', finished: false });
   dart.cross.visible = true; $('dartHud').hidden = false; document.body.classList.add('ftplay'); dartUI();
 }
 function stopDart(silent) {
   if (!dart.on) return;
   dart.on = false; dart.cross.visible = false; $('dartHud').hidden = true; document.body.classList.remove('ftplay');
+  clearTimeout(dart.endT);   // 끝난 뒤 0.9초 기다리는 예약이 다음 판을 꺼 버리지 않게
   if (dart.prevMode === 3) setView(3);
-  if (!silent && dart.thrown >= DART.n) showResult('dart', dart.total);
+  if ((!silent || dart.finished) && dart.thrown >= DART.n) showResult('dart', dart.total);   // 세 개를 다 던졌으면 '그만하기'로 닫아도 기록은 남김
 }
 function dartUI() {
   $('dartLeft').textContent = DART.n - dart.thrown; $('dartScore').textContent = dart.total; $('dartBest').textContent = (loadGames().dart || {}).best || 0;
@@ -5200,7 +5273,7 @@ function updateDart(dt, now = performance.now()) {
     const f = dart.fly; f.t = Math.min(1, f.t + dt / 0.35);
     f.d.position.lerpVectors(f.from, f.to, f.t); f.d.position.y += Math.sin(f.t * Math.PI) * 0.12;
     if (f.t >= 1) { dart.total += f.pts; dart.last = f.msg; setExpr(f.pts >= 25 ? 'happy' : f.pts === 0 ? 'wow' : 'happy', 1); dart.fly = null; dartUI();
-      if (dart.thrown >= DART.n) setTimeout(() => stopDart(), 900); }
+      if (dart.thrown >= DART.n) { dart.finished = true; dart.endT = setTimeout(() => stopDart(), 900); } }
   }
 }
 $('btnDart').onclick = startDart;
@@ -5549,8 +5622,8 @@ $('btnLights').onclick = startLights;
 var STORY_KEY = 'oryun-story-v1';
 var STORY_CATS = [['testimony', '간증', '#8c2f39'], ['thanks', '감사', '#2e7d32'], ['answer', '기도 응답', '#2f5d9c'], ['daily', '일상', '#b0702e']];
 var story = { filter: 'all', cat: 'testimony', board: null };
-function loadStory() { try { return JSON.parse(localStorage.getItem(STORY_KEY)) || { posts: [], amened: [] }; } catch (e) { return { posts: [], amened: [] }; } }
-function saveStory(s) { try { localStorage.setItem(STORY_KEY, JSON.stringify(s)); } catch (e) { } }
+function loadStory() { let v = null; try { v = JSON.parse(localStorage.getItem(STORY_KEY)); } catch (e) { } return { posts: v && Array.isArray(v.posts) ? v.posts.filter(p => p && typeof p === 'object') : [], amened: v && Array.isArray(v.amened) ? v.amened : [] }; }
+function saveStory(s) { try { localStorage.setItem(STORY_KEY, JSON.stringify(s)); story.saveFail = false; return true; } catch (e) { story.saveFail = true; return false; } }   // 저장 공간이 막혀 있으면 false
 function addStory({ cat, title, body, name }, now = Date.now()) {
   body = String(body || '').trim(); if (body.length < 10) return null;
   const s = loadStory();
@@ -5578,7 +5651,7 @@ function renderStory() {
     const m = document.createElement('div'); m.className = 'm';
     const who = document.createElement('span'); who.textContent = `${maskName(p.name)} · ${storyDate(p.at)}`; m.appendChild(who);
     const right = document.createElement('span'); right.style.cssText = 'display:flex;gap:10px;align-items:center';
-    if (p.mine) { const del = document.createElement('button'); del.className = 'linkbtn'; del.textContent = '내 글 지우기'; del.onclick = () => { if (deleteStory(p.id)) { toast('내 글을 지웠어요'); renderStory(); } }; right.appendChild(del); }
+    if (p.mine) { const del = document.createElement('button'); del.className = 'linkbtn'; del.textContent = '내 글 지우기'; del.onclick = () => { if (confirm('이 글을 지울까요? 지우면 되돌릴 수 없어요.') && deleteStory(p.id)) { toast('내 글을 지웠어요'); renderStory(); } }; right.appendChild(del); }
     const am = document.createElement('button'), done = s.amened.includes(p.id); am.className = 'amen' + (done ? ' on' : ''); am.textContent = `🙏 아멘${p.amen ? ' ' + p.amen : ''}`;
     am.onclick = () => { if (amenStory(p.id)) renderStory(); }; right.appendChild(am);
     m.appendChild(right); el.appendChild(m); box.appendChild(el);
@@ -5593,6 +5666,7 @@ function openStoryForm() { $('storyList').hidden = true; $('storyForm').hidden =
 function postStory() {
   const p = addStory({ cat: story.cat, title: $('storyTitle').value, body: $('storyBody').value, name: $('storyName').value });
   if (!p) { toast('이야기를 10자 이상 적어 주세요', 2200); return; }
+  if (story.saveFail) { toast('이 기기에 저장할 수 없어서 이야기를 올리지 못했어요. 브라우저의 저장 공간·사생활 보호 설정을 확인해 주세요', 4200); return; }   // 쓴 글은 지우지 않고 그대로 둠
   $('storyTitle').value = ''; $('storyBody').value = '';
   $('storyForm').hidden = true; $('storyList').hidden = false; story.filter = 'all'; renderStory();
   toast('이야기가 나눔 게시판에 올라갔어요. 라운지 벽 게시판에도 붙었어요', 3200);
@@ -5633,12 +5707,13 @@ $('storyClose').onclick = () => $('storyApp').classList.add('hidden');
    앉으면 오늘의 말씀이 나오고, 그대로 따라 쓰면 '내 필사 노트'에 쌓임 (이 기기에 저장). 띄어쓰기·문장부호는 안 따짐 */
 var PILSA_KEY = 'oryun-pilsa-v1';
 var pilsa = { idx: 0, done: false };
-function loadPilsa() { try { return JSON.parse(localStorage.getItem(PILSA_KEY)) || { log: [] }; } catch (e) { return { log: [] }; } }
+function loadPilsa() { let v = null; try { v = JSON.parse(localStorage.getItem(PILSA_KEY)); } catch (e) { } return { log: v && Array.isArray(v.log) ? v.log.filter(e => e && SEAT_VERSES[e.idx]) : [] }; }
 const pilsaNorm = s => String(s).replace(/[\s.,·!?'"“”‘’:;()\-~…]/g, '');
 function pilsaScore(typed, verse) {
   const a = pilsaNorm(typed), b = pilsaNorm(verse); let k = 0;
   while (k < a.length && k < b.length && a[k] === b[k]) k++;
-  return { ok: a === b && b.length > 0, ratio: b.length ? k / b.length : 0, wrong: k < a.length };
+  // 마지막 한 글자는 한글을 조합하는 중일 수 있으므로(ㅌ → 태 → 탳 → 태초) 틀린 글자로 보지 않음
+  return { ok: a === b && b.length > 0, ratio: b.length ? k / b.length : 0, wrong: k < a.length - 1 };
 }
 function pilsaToday(now = Date.now()) { const d = new Date(now); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000) % SEAT_VERSES.length; }
 function pilsaLogUI() {
@@ -5662,8 +5737,8 @@ function pilsaInput() {
   $('pilsaBar').firstChild.style.width = `${Math.round(r.ratio * 100)}%`;
   if (r.ok) {
     pilsa.done = true; const P = loadPilsa(); P.log.unshift({ at: Date.now(), idx: pilsa.idx }); P.log = P.log.slice(0, 500);
-    try { localStorage.setItem(PILSA_KEY, JSON.stringify(P)); } catch (e) { }
-    $('pilsaMsg').textContent = `필사 완료! ${ref} · 지금까지 ${P.log.length}구절을 썼어요`; $('pilsaIn').disabled = true; setExpr('happy', 1.2); pilsaLogUI();
+    let saved = true; try { localStorage.setItem(PILSA_KEY, JSON.stringify(P)); } catch (e) { saved = false; }
+    $('pilsaMsg').textContent = saved ? `필사 완료! ${ref} · 지금까지 ${P.log.length}구절을 썼어요` : `필사 완료! ${ref} · 다만 이 기기에 저장할 수 없어 노트에는 남지 않았어요`; $('pilsaIn').disabled = true; setExpr('happy', 1.2); pilsaLogUI();
   } else $('pilsaMsg').textContent = r.wrong ? '앞 구절과 다른 글자가 있어요. 천천히 다시 확인해 보세요' : `${Math.round(r.ratio * 100)}% · 계속 써 보세요`;
 }
 $('pilsaIn').addEventListener('input', pilsaInput);
@@ -5675,7 +5750,7 @@ $('pilsaClose').onclick = () => standUp();
    공개 서버라 누구나 볼 수 있는 정보만 다룸. 서버에 못 붙으면 혼자 둘러보기로 그대로 동작 */
 var TG = { NS: 'oryunvr-together/v1/world', max: 60,
   brokers: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'] };
-var tg = { on: false, tried: false, client: null, id: Math.random().toString(36).slice(2, 10), last: 0, lastKey: '', seq: 0, remotes: new Map() };
+var tg = { on: false, tried: false, client: null, clients: [], id: Math.random().toString(36).slice(2, 10), last: 0, lastKey: '', seq: 0, remotes: new Map(), got: new Set(), gotQ: [] };
 const TG_FACE = ['eyeClosed', 'eyeHappy', 'eyeWink', 'eyeWow', 'eyeSad', 'eyeExcite', 'mouthO', 'mouthOpen', 'mouthSad'];
 function tgLook() { const o = { nick: (look.nick || '').trim().slice(0, 10) }; for (const k of Object.keys(LOOK_OPTS)) o[k] = look[k] | 0; return o; }
 function tgCleanLook(v) {
@@ -5691,48 +5766,72 @@ function tgStatus() {
 async function togetherStart() {
   if (tg.tried) return; tg.tried = true; tgStatus();
   let mqtt; try { mqtt = (await import('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.esm.js')).default; } catch (e) { tgStatus(); return; }
-  tgConnect(mqtt, 0);
+  tgConnectAll(mqtt);
 }
-function tgConnect(mqtt, i) {
-  if (i >= TG.brokers.length) { tgStatus(); return; }
-  let ok = false, c;
-  try {
-    c = mqtt.connect(TG.brokers[i], { clientId: 'ovr_' + tg.id + '_' + i, clean: true, connectTimeout: 7000, reconnectPeriod: 5000, keepalive: 30,
-      will: { topic: `${TG.NS}/s/${tg.id}`, payload: '{"bye":1}', qos: 0, retain: false } });
-  } catch (e) { tgConnect(mqtt, i + 1); return; }
-  const fail = setTimeout(() => { if (!ok) { try { c.end(true); } catch (e) { } tgConnect(mqtt, i + 1); } }, 9000);   // 안 붙으면 다음 서버
-  c.on('connect', () => { ok = true; clearTimeout(fail); tg.client = c; tg.on = true; c.subscribe(`${TG.NS}/s/+`); c.subscribe(`${TG.NS}/c`); c.subscribe(`${TG.NS}/a/${tg.id}`); c.subscribe(`${TG.NS}/eden`); tg.last = 0; tgSend(true); tgStatus(); });
-  c.on('close', () => { if (tg.client === c) { tg.on = false; tgStatus(); } });
-  c.on('message', (topic, buf) => tgMessage(topic, buf));
+// 중계 서버 세 곳에 모두 붙어서, 붙은 곳 전부에 보내고 전부에서 받음.
+// (예전엔 첫 서버가 안 되면 다음 서버로 넘어갔는데, 그러면 통신 상태에 따라 서로 다른 서버에 붙은 사람끼리 영영 안 보였음)
+// 같은 소식이 여러 서버로 겹쳐 오므로 받는 쪽에서 한 번만 처리함: 위치 소식은 번호(q), 대화·인사·하트는 소식마다 붙인 이름표(i)로 가려냄
+function tgConnectAll(mqtt) {
+  TG.brokers.forEach((url, i) => {
+    let c;
+    try { c = mqtt.connect(url, { clientId: 'ovr_' + tg.id + '_' + i, clean: true, connectTimeout: 9000, reconnectPeriod: 10000, keepalive: 30 }); } catch (e) { return; }
+    tg.clients.push(c);
+    let fails = 0;   // 안 붙는 서버는 다시 시도하는 간격을 10초 → 20 → 40 → 80 → 160초로 늘림 (붙으면 다시 10초)
+    c.on('connect', () => { fails = 0; c.options.reconnectPeriod = 10000; c.subscribe(`${TG.NS}/s/+`); c.subscribe(`${TG.NS}/c`); c.subscribe(`${TG.NS}/a/${tg.id}`); c.subscribe(`${TG.NS}/eden`); tgOnline(); tg.last = 0; tgSend(true); });
+    c.on('close', () => { fails++; c.options.reconnectPeriod = 10000 * 2 ** Math.min(fails, 4); tgOnline(); }); c.on('offline', tgOnline); c.on('error', () => { });
+    c.on('message', (topic, buf) => tgMessage(topic, buf));
+  });
+  tgStatus();
+}
+function tgOnline() { tg.client = tg.clients.find(c => c.connected) || null; tg.on = !!tg.client; tgStatus(); }
+// 붙어 있는 모든 서버로 보냄. once: 겹쳐 받아도 한 번만 처리하도록 이름표(i)를 붙임
+function tgPub(topic, m, once) {
+  if (once && m && typeof m === 'object') m.i = Math.random().toString(36).slice(2, 10);
+  const s = typeof m === 'string' ? m : JSON.stringify(m); let ok = false;
+  for (const c of tg.clients) if (c.connected) { try { c.publish(topic, s, { qos: 0 }); ok = true; } catch (e) { } }
+  return ok;
+}
+// 이미 받은 소식이면 true (최근 400개를 기억)
+function tgDup(m) {
+  if (typeof m.i !== 'string' || !m.i) return false;
+  if (tg.got.has(m.i)) return true;
+  tg.got.add(m.i); tg.gotQ.push(m.i); if (tg.gotQ.length > 400) tg.got.delete(tg.gotQ.shift());
+  return false;
 }
 function tgSend(force) {
   if (!tg.on || !tg.client) return;
   const now = performance.now(), p = player, th = (thought || '').slice(0, 40);
   const ex = ch.expr && ch.expr.until > now / 1000 ? ch.expr.kind : '';   // 표정·자세 (기도·손 흔들기 등)도 함께
-  const eg = meInEden() ? { r: eden.ready ? 1 : 0, f: eden.frozen ? 1 : 0, rd: eden.rd } : null;   // 에덴동산: 준비·얼음 상태
+  const eg = meInEden() ? { r: eden.ready && eden.phase === 'lobby' ? 1 : 0, f: eden.frozen ? 1 : 0, rd: eden.rd } : null;   // '준비'는 대기실에 있을 때만 (판 중인 사람이 준비된 걸로 보이지 않게)   // 에덴동산: 준비·얼음 상태
   const key = `${p.lv}|${p.x.toFixed(2)}|${p.z.toFixed(2)}|${ch.yaw.toFixed(2)}|${p.seat ? 1 : 0}|${th}|${look.nick}|${ex}|${eg ? eg.r + eg.f + eg.rd : ''}|${player.prone ? 1 : 0}`;
   const changed = key !== tg.lastKey;
   if (!force && now - tg.last < (changed ? 200 : 2500)) return;   // 움직일 땐 1초에 5번, 가만히 있으면 2.5초마다 (50명이 모여도 가볍게)
   tg.last = now; tg.lastKey = key; tg.seq++;
-  const msg = { lv: p.lv, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +ch.yaw.toFixed(2), s: p.seat ? 1 : 0, t: th, n: (look.nick || '').trim().slice(0, 10), e: ex };
+  const msg = { q: tg.seq, lv: p.lv, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +ch.yaw.toFixed(2), s: p.seat ? 1 : 0, t: th, n: (look.nick || '').trim().slice(0, 10), e: ex };   // q: 소식 번호 (여러 서버로 겹쳐 온 같은 소식·늦게 온 옛 소식을 가려냄)
   if (eg) msg.g = eg;
   if (player.prone) msg.p = 1;   // 엎드림
   if (force || tg.seq % 10 === 1) msg.k = tgLook();   // 모습은 가끔만 (나중에 들어온 사람도 받게)
-  try { tg.client.publish(`${TG.NS}/s/${tg.id}`, JSON.stringify(msg), { qos: 0 }); } catch (e) { }
+  tgPub(`${TG.NS}/s/${tg.id}`, msg);
 }
 function tgMessage(topic, buf) {
   let m; try { m = JSON.parse(String(buf)); } catch (e) { return; }
   if (!m || typeof m !== 'object') return;
-  if (String(topic) === `${TG.NS}/c`) { tgChatIn(m); return; }
-  if (String(topic) === `${TG.NS}/a/${tg.id}`) { meetIn(m); return; }   // 나에게 온 인사·축복·기도 요청
-  if (String(topic) === `${TG.NS}/eden`) { edenNet(m); return; }        // 에덴동산 하트 서바이벌: 시작·하트
-  const id = String(topic).slice(String(topic).lastIndexOf('/') + 1); if (!id || id === tg.id) return;
+  const tp = String(topic);
+  if (tp === `${TG.NS}/c` || tp === `${TG.NS}/a/${tg.id}` || tp === `${TG.NS}/eden`) {
+    if (tgDup(m)) return;   // 다른 서버로 이미 받은 소식
+    if (tp === `${TG.NS}/c`) tgChatIn(m);
+    else if (tp === `${TG.NS}/eden`) edenNet(m);   // 에덴동산 하트 서바이벌: 시작·하트
+    else meetIn(m);                                // 나에게 온 인사·축복·기도 요청
+    return;
+  }
+  const id = tp.slice(tp.lastIndexOf('/') + 1); if (!id || id === tg.id) return;
   let R = tg.remotes.get(id);
   if (m.bye) { if (R) tgRemove(id); return; }
+  if (R && Number.isFinite(m.q)) { if (m.q <= R.q && R.q - m.q < 300) return; R.q = m.q; }   // 겹쳐 왔거나 순서가 뒤바뀐 옛 소식은 버림
   if (![m.lv, m.x, m.z].every(Number.isFinite) || LEVEL_Y[m.lv] === undefined || (Math.abs(m.x) > 400 && !(m.lv === 1 && inEden(m.x, m.z))) || Math.abs(m.z) > 400) return;   // 에덴동산(x 1000)은 멀리 있어도 받음
   if (!R) {
     if (tg.remotes.size >= TG.max) return;
-    R = { c: makeCharacter(), x: m.x, z: m.z, r: +m.r || 0, built: '', nick: '', t: '', phase: 0, spd: 0, tagDirty: true };
+    R = { c: makeCharacter(), x: m.x, z: m.z, r: Number.isFinite(+m.r) ? +m.r : 0, built: '', nick: '', t: '', phase: 0, spd: 0, tagDirty: true };
     R.c.tag.material.depthTest = true; R.c.tagC.height = 256; tgBuild(R, DEFAULT_LOOK); tg.remotes.set(id, R);
   }
   Object.assign(R, { tx: m.x, tz: m.z, tr: Number.isFinite(+m.r) ? +m.r : R.r, lv: m.lv, s: !!m.s, p: !!m.p && !m.s, seen: performance.now() });
@@ -5794,13 +5893,13 @@ function updateTogether(dt) {
       const F = C.F; if (F) { const pr = R.e === 'pray'; F.eyeBase.visible = !pr && R.e !== 'happy'; F.eyeClosed.visible = pr; F.eyeHappy.visible = R.e === 'happy'; }
     }
     C.body.rotation.x = 0; if (R.p) poseProne(C, R.spd, R.phase);   // 엎드린 사람
-    setIce(C, !!(R.g && R.g.f && R.g.rd && R.g.rd === eden.rd && eden.phase !== 'lobby'));   // 하트 서바이벌에서 얼음
+    setIce(C, !!(R.g && R.g.f && R.g.rd && (eden.phase === 'lobby' || R.g.rd === eden.rd)));   // 하트 서바이벌에서 얼음 (대기실에서 구경하는 사람에게도 보임)
     if (R.chatUntil && R.chatUntil < now) { R.chatUntil = 0; R.tagDirty = true; }   // 한 말은 6초 뒤 사라짐
     if (R.tagDirty) { tgDrawTag(R); R.tagDirty = false; }
   }
   meetUpdate(); heartsUpdate(dt);
 }
-addEventListener('pagehide', () => { try { if (tg.on) tg.client.publish(`${TG.NS}/s/${tg.id}`, '{"bye":1}'); } catch (e) { } });
+addEventListener('pagehide', () => { tgPub(`${TG.NS}/s/${tg.id}`, '{"bye":1}'); });
 // '함께 N명'을 누르면 접속한 사람 목록 (별명 · 어디), '만나러 가기'로 그 사람 옆으로 이동 (다른 층에 있으면 서로 안 보이므로)
 function tgWhere(R) {
   const keep = { lv: player.lv, x: player.x, z: player.z };
@@ -5808,8 +5907,11 @@ function tgWhere(R) {
 }
 function tgMeet(id) {
   const R = tg.remotes.get(id); if (!R) return;
+  const toEden = R.lv === 1 && inEden(R.tx, R.tz);
+  if (toEden && R.g && R.g.rd) { toast('지금 하트 서바이벌 중이에요. 판이 끝난 뒤에 만나러 가요', 2600); return; }   // 판 중인 사람 옆으로 순간이동하지 않게
+  if (toEden) buildEden();   // 동산을 아직 안 지었으면 먼저 지음 (설 자리를 찾을 수 있게)
   standUp(true); dest = null;
-  const spots = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.6, 0.6], [-0.6, -0.6]].map(([dx, dz]) => [R.tx + dx, R.tz + dz]);
+  const spots =[[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.6, 0.6], [-0.6, -0.6]].map(([dx, dz]) => [R.tx + dx, R.tz + dz]);
   ensureFloor(R.lv);
   const at = spots.find(([x, z]) => canStand(R.lv, x, z)) || [R.tx, R.tz];
   setPlayer(R.lv, at[0], at[1], Math.atan2(at[0] - R.tx, at[1] - R.tz), 0); ch.yaw = player.yaw;
@@ -5858,8 +5960,7 @@ function sendChat() {
   const now = performance.now(); if (now - chat.lastSend < 800) return; chat.lastSend = now;
   $('chatIn').value = ''; const nick = (look.nick || '').trim().slice(0, 10);
   chatAdd(nick || '나', t, player.lv, true);
-  if (tg.on && tg.client) { try { tg.client.publish(`${TG.NS}/c`, JSON.stringify({ id: tg.id, n: nick, t, lv: player.lv }), { qos: 0 }); } catch (e) { } }
-  else toast('함께 접속이 연결되지 않아 나에게만 보여요', 2400);
+  if (!tgPub(`${TG.NS}/c`, { id: tg.id, n: nick, t, lv: player.lv }, true)) toast('함께 접속이 연결되지 않아 나에게만 보여요', 2400);
 }
 function openChat() { closeAll(); $('chatBar').hidden = false; setTimeout(() => $('chatIn').focus(), 30); }
 function closeChat() { $('chatBar').hidden = true; $('chatIn').blur(); }
@@ -5875,9 +5976,9 @@ const MEET_ON = 2.2, MEET_OFF = 3.2;
 function tgAct(id, k, t) {
   if (!tg.on || !tg.client || !id) return false;
   const m = { from: tg.id, n: (look.nick || '').trim().slice(0, 10), k }; if (t) m.t = String(t).slice(0, 120);
-  try { tg.client.publish(`${TG.NS}/a/${id}`, JSON.stringify(m), { qos: 0 }); return true; } catch (e) { return false; }
+  return tgPub(`${TG.NS}/a/${id}`, m, true);
 }
-const meetBusy = () => !!dressing || ft.on || bp.on || rope.on || dart.on || bowl.on || pk.on || lights.on || storyOpen() || prayOpen() || !$('tgList').classList.contains('hidden');
+const meetBusy = () => !!dressing || ft.on || bp.on || rope.on || dart.on || bowl.on || pk.on || lights.on || (eden.phase !== 'lobby' && meInEden()) || storyOpen() || prayOpen() || !$('tgList').classList.contains('hidden');
 function meetUpdate() {
   let nid = null, bd = MEET_ON * MEET_ON;
   if (!meetBusy()) {
@@ -6128,23 +6229,30 @@ function leaveEden() {
   eden.ready = false;
   fadeTo(() => { setPlayer(10, EDEN.portal.x, EDEN.portal.z + 2.2, 0, 0.1); toast('10층 체육관으로 돌아왔어요', 2200); });
 }
-function edenPub(m) { if (tg.on && tg.client) { try { tg.client.publish(`${TG.NS}/eden`, JSON.stringify(m), { qos: 0 }); } catch (e) { } } }
+function edenPub(m) { tgPub(`${TG.NS}/eden`, m, true); }
 function edenPlayers() {
   const ps = [{ id: edenMe(), ready: eden.ready, me: true }];
-  for (const [id, R] of tg.remotes) if (R.lv === 1 && inEden(R.tx, R.tz) && performance.now() - R.seen < 9000) ps.push({ id, ready: !!(R.g && R.g.r), nick: R.nick });
+  // busy: 그 사람은 지금 다른 판을 하는 중 (판 번호 rd가 있음) → 준비 인원에 넣지 않고, 그 판이 끝날 때까지 새 판을 시작하지 않음
+  for (const [id, R] of tg.remotes) if (R.lv === 1 && inEden(R.tx, R.tz) && performance.now() - R.seen < 9000) ps.push({ id, ready: !!(R.g && R.g.r && !R.g.rd), busy: !!(R.g && R.g.rd), nick: R.nick });
   return ps;
 }
+const edenThrowAt = new Map();   // 보낸 사람별 마지막 하트 시각 (한 사람이 하트를 쏟아붓지 못하게)
 function edenNet(m) {
-  if (m.k === 'start' && Array.isArray(m.ids) && typeof m.rd === 'string') edenStart({ rd: m.rd.slice(0, 12), ids: m.ids.map(String).slice(0, 60), in: Math.min(60000, Math.max(3000, +m.in || 30000)) });
-  else if (m.k === 'throw' && m.rd === eden.rd && eden.phase === 'play' && m.from !== edenMe() && [m.x, m.z, m.a].every(Number.isFinite)) {
+  if (m.k === 'start' && Array.isArray(m.ids) && m.ids.length >= 2 && typeof m.rd === 'string' && m.rd) edenStart({ rd: m.rd.slice(0, 12), ids: m.ids.map(String).slice(0, 60), in: Math.min(60000, Math.max(3000, +m.in || 30000)) });
+  else if (m.k === 'throw' && typeof m.rd === 'string' && m.rd && m.from !== edenMe() && [m.x, m.z, m.a].every(Number.isFinite) && meInEden()) {
+    // 내가 하는 판의 하트이거나, 대기실에서 구경 중일 때 지금 동산에서 진행 중인 판의 하트만 받음
+    const from = String(m.from), R = tg.remotes.get(from), now = performance.now();
+    const mine = eden.phase === 'play' && m.rd === eden.rd, watch = eden.phase === 'lobby' && !!R && !!R.g && R.g.rd === m.rd;
+    if (!(mine || watch) || !inEden(m.x, m.z) || now - (edenThrowAt.get(from) || 0) < 350 || eden.hearts.length > 200) return;
+    edenThrowAt.set(from, now); if (edenThrowAt.size > 200) edenThrowAt.clear();
     const g = floorY(1, m.x, m.z), y = Number.isFinite(m.y) ? Math.max(g + 0.2, Math.min(g + 1.6, m.y)) : undefined, vy = Number.isFinite(m.vy) ? Math.max(-6, Math.min(6, m.vy)) : 0;
-    edenSpawnHeart(String(m.from), m.x, m.z, m.a, y, vy);
+    edenSpawnHeart(from, m.x, m.z, m.a, y, vy);
   }
 }
 function edenStart(m, now = performance.now()) {
   if (eden.phase !== 'lobby' || !meInEden()) return;
   if (!m.ids.includes(edenMe())) { toast('하트 서바이벌이 시작돼요 · 이번 판은 구경해요', 2400); return; }
-  Object.assign(eden, { rd: m.rd, roster: m.ids, phase: 'count', playAt: now + m.in, frozen: false, outside: 0, winner: '' });
+  Object.assign(eden, { rd: m.rd, roster: m.ids, phase: 'count', playAt: now + m.in, frozen: false, outside: 0, winner: '', ready: false, endChk: 0 });
 }
 function edenPractice(now = performance.now()) {
   if (eden.phase !== 'lobby') return;
@@ -6164,13 +6272,15 @@ function edenSpawn(i, n) {
   return [EDEN.x + Math.cos(a) * 30, EDEN.z + Math.sin(a) * 30, Math.atan2(Math.cos(a), Math.sin(a))];
 }
 function edenPlay(now) {
-  eden.phase = 'play'; eden.startT = now; eden.hearts.forEach(h => scene.remove(h.s)); eden.hearts = [];
+  eden.phase = 'play'; eden.startT = now; eden.endChk = 0; eden.hearts.forEach(h => scene.remove(h.s)); eden.hearts = [];
+  dest = null; marker.visible = false;   // 카운트 중에 눌러 둔 걷기 목적지는 지움 (시작 자리에서 저절로 걸어가지 않게)
   const n = eden.roster.length, me = eden.roster.indexOf(edenMe());
   if (me >= 0) { const [x, z, yaw] = edenSpawn(me, n); standUp(true); player.prone = false; setPlayer(1, x, z, yaw, 0); }
   eden.bots.forEach(b => { const [x, z, yaw] = edenSpawn(eden.roster.indexOf(b.id), n); Object.assign(b, { x, z, r: yaw, tx: x, tz: z, next: now + 1500 + Math.random() * 2000 }); });
 }
 function edenReset() {
-  Object.assign(eden, { phase: 'lobby', frozen: false, rd: '', roster: [], winner: '', outside: 0, practice: false, sentStart: '', ready: false });
+  Object.assign(eden, { phase: 'lobby', frozen: false, rd: '', roster: [], winner: '', outside: 0, practice: false, sentStart: '', ready: false, endChk: 0, hold: '' });
+  player.prone = false;   // 엎드린 채 판이 끝나도 일어난 채로 대기실에 (폰은 대기실에 엎드리기 버튼이 없음)
   eden.hearts.forEach(h => scene.remove(h.s)); eden.hearts = []; edenClearBots(); setIce(ch, false); if (eden.zone) eden.zone.visible = false; $('edenBig').hidden = true;
 }
 function setIce(C, on) {
@@ -6182,7 +6292,7 @@ function edenSpawnHeart(from, x, z, a, y, vy = 0) {
   // 조준이 맞았으면(vy) 그 사람 몸 높이로 곧게 날아가고, 아니면 땅을 따라 날아감. 언덕·바위·나무에 부딪히면 막힘
   if (!Number.isFinite(y)) y = floorY(1, x, z) + 1.15;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false })); s.scale.setScalar(0.55); s.position.set(x, y, z); scene.add(s);
-  eden.hearts.push({ from, x, z, y, vy, dx: -Math.sin(a), dz: -Math.cos(a), t: 0, s });
+  eden.hearts.push({ from, x, z, y, vy, h0: Math.max(0.3, Math.min(1.6, y - floorY(1, x, z))), dx: -Math.sin(a), dz: -Math.cos(a), t: 0, s });   // h0: 땅에서 띄운 높이 (엎드려 던지면 낮게)
 }
 // 몸 가운데 높이: 서 있으면 1.0m, 엎드리면 0.32m (엎드린 사람은 낮게 날아오는 하트에만 맞음)
 const edenBodyY = (x, z, prone) => floorY(1, x, z) + (prone ? 0.32 : 1.0);
@@ -6201,7 +6311,7 @@ function edenAim() {
   const base = player.yaw; let best = null, bd = EDEN_LOCK;
   for (const [x, z, pr] of edenTargets()) {
     const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); if (d < 0.8 || d > (pr ? 15 : EDEN_REACH - 0.5)) continue;
-    const a = Math.atan2(-dx, -dz); let df = Math.abs(((a - base + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    const a = Math.atan2(-dx, -dz), T = Math.PI * 2; let df = Math.abs((((a - base + Math.PI) % T) + T) % T - Math.PI);   // 몇 바퀴를 돌았어도 각도 차이를 바르게 (음수 나머지 주의)
     df -= Math.min(0.06, 0.5 / d);   // 가까운 사람은 조금 더 너그럽게
     if (pr) df += EDEN_LOCK * 0.45;   // 엎드린 사람은 더 정확히 겨눠야 잡힘
     if (df < bd) { bd = df; best = { a, d, y: edenBodyY(x, z, pr) }; }
@@ -6267,7 +6377,8 @@ function edenMapUpdate(dt, now) {
   // 자리: 컴퓨터는 오른쪽 위, 폰은 게임 안내 칸 아래 오른쪽
   const tools = $('tools').getBoundingClientRect().bottom, hud = $('edenHud');
   let top = tools + 14;
-  if (isTouch) { const r = !hud.hidden && hud.getBoundingClientRect(); top = r && r.top < innerHeight / 2 ? r.bottom + 8 : tools + 50; }
+  if (isTouch && innerHeight < 500) top = tools + 8;   // 가로로 든 폰: 안내 칸이 왼쪽에 있으므로 오른쪽 위에 바로
+  else if (isTouch) { const r = !hud.hidden && hud.getBoundingClientRect(); top = r && r.top < innerHeight / 2 ? r.bottom + 8 : tools + 50; }
   box.style.top = Math.round(top) + 'px';
   const cap = eden.phase === 'lobby' ? '미니맵' : isTouch ? '가까운 상대만 보여요' : '20m 안의 상대만 보여요 · 엎드리면 8m';
   if (box.lastChild.textContent !== cap) box.lastChild.textContent = cap;
@@ -6300,7 +6411,9 @@ function edenFreeze(msg) { if (eden.frozen) return; player.prone = false; eden.f
 function edenAlive(id) {
   if (id === edenMe()) return !eden.frozen;
   const b = eden.bots.find(q => q.id === id); if (b) return !b.frozen;
-  const R = tg.remotes.get(id); return !!R && R.lv === 1 && inEden(R.tx, R.tz) && !(R.g && R.g.f && R.g.rd === eden.rd);
+  // 다른 사람: 동산 안에 있고, 나와 같은 판(rd)이고, 얼지 않았을 때만 살아 있음.
+  // (나갔다 다시 들어온 구경꾼이나 다른 판을 하는 사람을 살아 있다고 세면 판이 끝나지 않음)
+  const R = tg.remotes.get(id); return !!R && R.lv === 1 && inEden(R.tx, R.tz) && !!R.g && R.g.rd === eden.rd && !R.g.f;
 }
 function edenNick(id) { if (id === edenMe()) return (look.nick || '').trim() || '나'; const b = eden.bots.find(q => q.id === id); if (b) return b.nick; const R = tg.remotes.get(id); return (R && R.nick) || '손님'; }
 function updateEden(dt, now = performance.now()) {
@@ -6309,10 +6422,13 @@ function updateEden(dt, now = performance.now()) {
   if (!here) {   // 동산을 나오면 게임 정리, 화면 표시 끔 (다른 미니게임의 화면 표시는 건드리지 않음)
     if (eden.phase !== 'lobby' || eden.bots.length) edenReset();
     if (eden.hudOn) { eden.hudOn = false; $('edenHud').hidden = true; $('edenAim').hidden = true; $('edenFire').hidden = true; $('edenProne').hidden = true; $('edenMap').hidden = true; document.body.classList.remove('ftplay', 'edenplay'); }
-    player.prone = false; eden.hold = '';
+    player.prone = false; eden.hold = ''; eden.ready = false; eden.lastTick = 0;
     if (document.pointerLockElement === cv) document.exitPointerLock();
     return;
   }
+  // 폰에서 다른 앱에 다녀오는 등 화면이 6초 넘게 멈췄다 돌아오면, 그 사이 판이 나 없이 끝났을 수 있으므로 대기실로 돌아감
+  if (eden.phase !== 'lobby' && !eden.practice && eden.lastTick && now - eden.lastTick > 6000) { edenReset(); toast('화면을 떠나 있는 동안 판이 지나갔어요 · 대기실로 돌아왔어요', 3200); }
+  eden.lastTick = now;
   eden.hudOn = true; if (!eden.built) buildEden();
   if (eden.sword) eden.sword.rotation.y += dt * 2.4;
   eden.cool = Math.max(0, eden.cool - dt);
@@ -6321,7 +6437,7 @@ function updateEden(dt, now = performance.now()) {
   // 대기실: 모두 준비되면 (가장 작은 id가) 시작 신호
   if (eden.phase === 'lobby' && !eden.practice && tg.on) {
     const ps = edenPlayers();
-    if (ps.length >= 2 && ps.every(p => p.ready)) {
+    if (ps.length >= 2 && !ps.some(p => p.busy) && ps.every(p => p.ready)) {   // 진행 중인 판이 있으면 그 판이 끝난 뒤에 시작
       const ids = ps.map(p => p.id).sort(), key = ids.join(',');
       if (ids[0] === edenMe() && eden.sentStart !== key) { eden.sentStart = key; const m = { k: 'start', rd: Math.random().toString(36).slice(2, 8), ids, in: EDEN.count * 1000 }; edenPub(m); edenStart(m, now); }
     }
@@ -6359,36 +6475,45 @@ function updateEden(dt, now = performance.now()) {
       C.g.position.set(b.x, floorY(1, b.x, b.z), b.z); C.g.rotation.y = b.r; if (C.legL) { C.legL.rotation.set(sw, 0, 0); C.legR.rotation.set(-sw, 0, 0); C.armL.rotation.set(-sw * 0.9, 0, -0.5); C.armR.rotation.set(sw * 0.9, 0, 0.5); }
       if (bp) poseProne(C, b.spd, b.phase); else { C.body.rotation.x = 0; C.body.position.set(0, 0, 0); }
     }
-    // 하트: 날아가다 나무·바위에 막히거나, 사람에게 맞으면 사라짐
+  }
+  // 하트: 날아가다 나무·바위에 막히거나, 사람에게 맞으면 사라짐 (판이 끝난 뒤나 구경 중에도 끝까지 날아감)
+  if (eden.hearts.length) {
+    const playing = eden.phase === 'play', spect = eden.phase === 'lobby';
     for (const h of eden.hearts) {
       h.t += dt; h.x += h.dx * EDEN.speed * dt; h.z += h.dz * EDEN.speed * dt;
       const ground = floorY(1, h.x, h.z);
       if (h.vy) h.y += h.vy * dt;   // 조준한 하트: 그 사람 몸 높이로 곧게
-      if (h.t > EDEN.life || !canStand(1, h.x, h.z) || ground + (h.vy ? 0.08 : 0.35) > h.y) { h.dead = true; continue; }   // 언덕 비탈·땅에 부딪힘
-      if (!h.vy) h.y = Math.max(ground + 1.15, h.y - 6 * dt);   // 그냥 던진 하트: 내리막에선 땅을 따라 천천히 내려감
+      if (h.t > EDEN.life || !canStand(1, h.x, h.z) || ground + (h.vy ? 0.08 : h.h0 - 0.8) > h.y) { h.dead = true; continue; }   // 언덕 비탈·땅에 부딪힘
+      if (!h.vy) h.y = Math.max(ground + h.h0, h.y - 6 * dt);   // 그냥 던진 하트: 내리막에선 땅을 따라 천천히 내려감
       h.s.position.set(h.x, h.y + Math.sin(h.t * 9) * 0.06, h.z);
-      if (h.from !== edenMe() && !eden.frozen && eden.roster.includes(edenMe()) && edenHitAt(h, player.x, player.z, !!player.prone)) { h.dead = true; edenFreeze(`💗 ${edenNick(h.from)}의 하트에 맞아 얼음!`); continue; }
-      for (const b of eden.bots) if (b.id !== h.from && !b.frozen && edenHitAt(h, b.x, b.z, botProne(b, now))) { h.dead = true; b.frozen = true; heartsAt(b.c.g.position, 5); }
-      for (const [id, R] of tg.remotes) if (id !== h.from && edenAlive(id) && eden.roster.includes(id) && edenHitAt(h, R.x, R.z, !!R.p)) h.dead = true;
+      if (playing && h.from !== edenMe() && !eden.frozen && eden.roster.includes(edenMe()) && edenHitAt(h, player.x, player.z, !!player.prone)) { h.dead = true; edenFreeze(`💗 ${edenNick(h.from)}의 하트에 맞아 얼음!`); continue; }
+      if (playing) for (const b of eden.bots) if (b.id !== h.from && !b.frozen && edenHitAt(h, b.x, b.z, botProne(b, now))) { h.dead = true; b.frozen = true; heartsAt(b.c.g.position, 5); }
+      // 다른 사람에게 닿은 하트는 사라짐 (얼었는지는 맞은 사람이 스스로 판정). 구경 중엔 그 판을 하는 사람에게 닿으면 사라짐
+      for (const [id, R] of tg.remotes) if (id !== h.from && (spect ? R.lv === 1 && !!R.g && !!R.g.rd && !R.g.f : edenAlive(id) && eden.roster.includes(id)) && edenHitAt(h, R.x, R.z, !!R.p)) h.dead = true;
     }
     for (const h of eden.hearts.filter(q => q.dead)) { scene.remove(h.s); h.s.material.dispose(); }
     eden.hearts = eden.hearts.filter(q => !q.dead);
-    // 끝: 안 언 사람이 한 명 이하
+  }
+  if (eden.phase === 'play') {
+    // 끝: 안 언 사람이 한 명 이하. 여럿이 할 땐 0.9초 기다렸다가 다시 세어 확정 (거의 동시에 서로 맞았을 때 화면마다 우승자가 달라지지 않게)
     const alive = eden.roster.filter(edenAlive);
     if (eden.roster.length >= 2 && alive.length <= 1 && now - eden.startT > 1200) {
-      eden.phase = 'end'; eden.endAt = now + 8000; eden.winner = alive[0] || '';
-      if (eden.winner === edenMe()) { setExpr('happy', 4); heartsAt(ch.g.position, 14); }
-    }
+      if (!eden.practice && !eden.endChk) eden.endChk = now + 900;
+      if (eden.practice || now >= eden.endChk) {
+        eden.phase = 'end'; eden.endAt = now + 8000; eden.winner = alive[0] || ''; eden.endChk = 0; eden.hold = ''; player.prone = false;
+        if (eden.winner === edenMe()) { setExpr('happy', 4); heartsAt(ch.g.position, 14); }
+      }
+    } else eden.endChk = 0;
   }
   if (eden.phase === 'end' && now >= eden.endAt) edenReset();
   // 화면 표시 (0.2초마다)
   eden.hudT -= dt; if (eden.hudT > 0) return; eden.hudT = 0.2;
   $('edenHud').hidden = false; document.body.classList.add('ftplay');
-  const big = $('edenBig'), ps = edenPlayers(), readyN = ps.filter(p => p.ready).length, alive = eden.roster.filter(edenAlive).length;
+  const big = $('edenBig'), ps = edenPlayers(), readyN = ps.filter(p => p.ready).length, busyN = ps.filter(p => p.busy).length, alive = eden.roster.filter(edenAlive).length;
   let phase = '', cnt = '', msg = '', btn = '', bigT = '';
   if (eden.phase === 'lobby') {
-    phase = '🌳 에덴동산 · 대기실'; cnt = `준비 ${readyN}/${ps.length}명`; btn = eden.ready ? '준비 취소' : '준비하기';
-    msg = ps.length < 2 ? (tg.on ? '혼자예요. 친구가 오면 함께해요 · 혼자서는 ‘연습’' : '함께 접속이 안 돼요 · ‘연습’으로 해 보세요') : readyN === ps.length ? '곧 시작해요!' : '모두 준비를 누르면 30초 뒤에 시작해요';
+    phase = '🌳 에덴동산 · 대기실'; cnt = busyN ? `${busyN}명이 판 진행 중` : `준비 ${readyN}/${ps.length}명`; btn = eden.ready ? '준비 취소' : '준비하기';
+    msg = busyN ? '지금 판이 진행 중이에요 · 구경하다가 끝나면 함께 시작해요' : ps.length < 2 ? (tg.on ? '혼자예요. 친구가 오면 함께해요 · 혼자서는 ‘연습’' : '함께 접속이 안 돼요 · ‘연습’으로 해 보세요') : readyN === ps.length ? '곧 시작해요!' : '모두 준비를 누르면 30초 뒤에 시작해요';
   } else if (eden.phase === 'count') {
     const s = Math.ceil((eden.playAt - now) / 1000); phase = '하트 서바이벌'; cnt = `${eden.roster.length}명 참가`; msg = `${s}초 뒤 시작! 흩어져서 시작해요`; btn = '곧 시작'; bigT = String(s);
   } else if (eden.phase === 'play') {
@@ -6404,6 +6529,9 @@ function updateEden(dt, now = performance.now()) {
   const rb = $('edenReady'); rb.textContent = btn; rb.disabled = eden.phase === 'count' || eden.phase === 'end' || (eden.phase === 'play' && (eden.frozen || !eden.roster.includes(edenMe())));
   $('edenPractice').hidden = eden.phase !== 'lobby';
   document.body.classList.toggle('edenplay', eden.phase === 'play' || eden.phase === 'count');
+  // 폰: 시작 7초 뒤부터는 안내 글을 접음. 얼음·구역 밖 경고와, 구역이 줄기 시작한 첫 6초 동안만 다시 펼침
+  const pt = (now - eden.startT) / 1000;
+  $('edenHud').classList.toggle('slim', isTouch && eden.phase === 'play' && !eden.frozen && !(eden.outside > 0) && pt > 7 && !(pt >= EDEN.zoneStart && pt < EDEN.zoneStart + 6));
   big.hidden = !bigT; big.textContent = bigT;
 }
 $('edenReady').onclick = () => { if (eden.phase === 'lobby') { eden.ready = !eden.ready; eden.hudT = 0; tgSend(true); } else if (eden.phase === 'play') edenThrow(); };
@@ -6618,7 +6746,7 @@ function updateSermon() {
 }
 function openLinkCard() {
   const ls = liveNow();
-  $('linkSub').textContent = ls ? 'ORYUN TV LIVE' : 'ORYUN TV';
+  $('linkSub').textContent = ls ? '오륜 TV 생방송' : '오륜 TV';
   $('linkSub').classList.toggle('live', !!ls);
   $('linkTitle').textContent = ls ? `생방송 · ${ls.name}` : '설교 영상 보기';
   $('linkMsg').textContent = ls
@@ -6671,7 +6799,7 @@ $('btnOutside').onclick = () => { closeAll(); fadeTo(() => { standUp(true); setP
 
 function setPlayer(lv, x, z, yaw, pitch, elev = 0.3) {
   ensureFloor(lv);
-  Object.assign(player, { lv, x, z, yaw, pitch, sf: stopOf(lv) }); ch.yaw = yaw; cam.elev = elev; cam.cur = cam.dist;
+  Object.assign(player, { lv, x, z, yaw, pitch, sf: stopOf(lv) }); ch.yaw = yaw; cam.elev = elev; cam.cur = cam.dist; cam.side = null;   // 옮겨 가면 옛 자리의 옆 벽 거리는 버림
 }
 
 /* 소개판 앞에 서면 소개 카드 */
@@ -6701,7 +6829,7 @@ function ftUI() {
 }
 function startFT() {
   if (ft.on) return;
-  ensureFloor(10); standUp(true); dest = null;
+  closeDress(); ensureFloor(10); standUp(true); dest = null;
   Object.assign(player, { x: FT.x, z: FT.z, yaw: 0, pitch: 0 }); ch.yaw = 0; cam.elev = 0.12;
   Object.assign(ft, { on: true, score: 0, shots: 0, t0: performance.now(), anim: null });
   $('ftMsg').textContent = '바늘이 초록 칸에 오면 슛!';
@@ -6841,6 +6969,7 @@ function loop() {
       $('btnRec').classList.toggle('show', !!recNear() && !bp.on && !rope.on && !ft.on && !dart.on && !bowl.on && !pk.on && !lights.on);
       $('btnDesk').classList.toggle('show', nearDesk());
       $('btnStory').classList.toggle('show', inLounge());
+      if (isTouch) document.body.classList.toggle('acting', !!document.querySelector('#actions .act.show'));
       updateInfo();
       placeEl.textContent = placeName();
       updateMusic();
@@ -6872,7 +7001,7 @@ addEventListener('resize', () => {
 /* ===== 폰 맞춤 ===== */
 // 위쪽 버튼 줄의 아래 끝(--tb): 좁은 화면에서 장소·함께 N명 칩이 그 밑으로 옴
 const rootCss = document.documentElement.style;
-const setTb = () => rootCss.setProperty('--tb', Math.round($('tools').getBoundingClientRect().bottom) + 'px');
+const setTb = () => { tbPx = Math.round($('tools').getBoundingClientRect().bottom); rootCss.setProperty('--tb', tbPx + 'px'); };
 setTb(); addEventListener('resize', setTb); if (window.ResizeObserver) new ResizeObserver(setTb).observe($('tools'));
 // 아이폰: 키보드가 올라오면 그 높이(--kb)만큼 대화칸·말풍선칸을 위로 (안드로이드는 화면 자체가 줄어듦)
 if (window.visualViewport) {
@@ -6889,7 +7018,13 @@ function perfWatch(dt) {
   perf.t += dt; perf.n++;
   if (perf.t < 3) return;
   const fps = perf.n / perf.t; perf.t = perf.n = 0;
-  if (fps < 36 && perf.pr > perf.min) {
+  // 해상도를 낮췄는데도 빨라지지 않았으면(절전 모드처럼 기기가 초당 30장으로 묶어 둔 경우) 되돌리고 더 낮추지 않음
+  if (perf.was) {
+    if (fps < perf.was * 1.12) { perf.pr = perf.prWas; renderer.setPixelRatio(perf.pr); renderer.setSize(innerWidth, innerHeight); perf.stop = true; }
+    perf.was = 0; perf.skip = 2; return;
+  }
+  if (fps < 36 && perf.pr > perf.min && !perf.stop) {
+    perf.was = fps; perf.prWas = perf.pr;
     perf.pr = Math.max(perf.min, Math.round((perf.pr - 0.25) * 100) / 100);
     renderer.setPixelRatio(perf.pr); renderer.setSize(innerWidth, innerHeight); perf.skip = 2;
   }
@@ -7288,6 +7423,32 @@ if (location.hash.includes('selftest')) {
     const lobby = edenMapDots().some(d => d.k === 'friend'); tg.remotes.delete('zz_map'); setPlayer(1, 0, 5, 0, 0); updateEden(0.016);
     check('에덴동산 미니맵: 게임 중엔 20m 안의 상대만(엎드리면 8m), 얼은 사람은 늘 보임, 대기실에선 모두, 언덕 8개 표시, 동산을 나오면 꺼짐',
       rule && hills && lobby && $('edenMap').hidden, [rule, hills, lobby, dots.map(d => d.k)]); }
+  // 검수에서 고친 것: 여럿이 하는 판의 생존 판정·대기실, 여러 바퀴 돈 뒤 조준, 겹쳐 온 소식 한 번만, 필사 한글 조합, 깨진 기록
+  { buildEden(); setPlayer(1, EDEN.x + 30, EDEN.z + 2, Math.PI / 2, 0); edenReset();
+    const mk = (id, g, dx) => { tgMessage(`${TG.NS}/s/${id}`, JSON.stringify({ lv: 1, x: +(player.x + dx).toFixed(2), z: player.z, r: 0, g })); const R = tg.remotes.get(id); R.x = R.tx; R.z = R.tz; return R; };
+    // 대기실: 판을 하는 사람(rd 있음)이 있으면 준비로 세지 않고 새 판도 시작하지 않음
+    mk('zq_a', { r: 1, f: 0, rd: 'old1' }, 3); mk('zq_b', { r: 1, f: 0, rd: '' }, 5);
+    const ps = edenPlayers(), lobbyOk = ps.find(p => p.id === 'zq_a').busy && !ps.find(p => p.id === 'zq_a').ready && ps.find(p => p.id === 'zq_b').ready;
+    // 판 중: 같은 판(rd)이고 안 언 사람만 살아 있음. 구경꾼(rd 없음)·다른 판 사람은 세지 않음
+    Object.assign(eden, { phase: 'play', rd: 'now1', roster: [tg.id, 'zq_a', 'zq_b'], startT: performance.now() - 5000, frozen: false, practice: false });
+    const deadOther = !edenAlive('zq_a') && !edenAlive('zq_b'); mk('zq_a', { r: 0, f: 0, rd: 'now1' }, 3); const aliveSame = edenAlive('zq_a'); mk('zq_a', { r: 0, f: 1, rd: 'now1' }, 3); const frozenDead = !edenAlive('zq_a');
+    // 조준: 왼쪽으로 여러 바퀴 돈 뒤에도 정면의 상대가 잡힘
+    mk('zq_a', { r: 0, f: 0, rd: 'now1' }, 0); const Ra = tg.remotes.get('zq_a'); Ra.x = Ra.tx = player.x - Math.sin(player.yaw) * 5; Ra.z = Ra.tz = player.z - Math.cos(player.yaw) * 5;
+    const yaw0 = player.yaw; player.yaw = yaw0 + Math.PI * 6; const aimTurn = edenAim().lock; player.yaw = yaw0 - Math.PI * 6; const aimTurn2 = edenAim().lock; player.yaw = yaw0;
+    // 여럿이 할 땐 0.9초 뒤에 다시 세어 우승자를 확정
+    mk('zq_a', { r: 0, f: 1, rd: 'now1' }, 3); const tE = performance.now(); eden.lastTick = tE; updateEden(0.016, tE); const waits = eden.phase === 'play'; updateEden(0.016, tE + 1000); const ended = eden.phase === 'end' && eden.winner === tg.id;
+    edenReset(); tgRemove('zq_a'); tgRemove('zq_b');
+    // 같은 소식이 여러 서버로 겹쳐 와도 한 번만
+    const n0 = chat.log.length; for (let k = 0; k < 3; k++) tgMessage(`${TG.NS}/c`, JSON.stringify({ id: 'zq_c', n: '겹침', t: '한 번만', lv: 1, i: 'dupTest1' })); const once = chat.log.length === n0 + 1; chat.log = chat.log.slice(0, n0); renderChat();
+    tgMessage(`${TG.NS}/s/zq_d`, JSON.stringify({ q: 5, lv: 1, x: 2, z: 3 })); tgMessage(`${TG.NS}/s/zq_d`, JSON.stringify({ q: 6, lv: 1, x: 4, z: 3 })); tgMessage(`${TG.NS}/s/zq_d`, JSON.stringify({ q: 5, lv: 1, x: 2, z: 3 }));
+    const stale = tg.remotes.get('zq_d').tx === 4; tgRemove('zq_d');
+    // 필사: 마지막 글자는 조합 중일 수 있어 틀렸다고 하지 않음. 앞에서 틀리면 알려 줌
+    const ime = !pilsaScore('태초에 하나님이 천지를 창조하시니ㄹ', '태초에 하나님이 천지를 창조하시니라').wrong && pilsaScore('태초애 하나', '태초에 하나님이').wrong;
+    // 깨진 기록이 있어도 멈추지 않음
+    const rec = gameRec({ bp: { best: 5 } }, 'bp'), recOk = rec.best === 5 && Array.isArray(rec.log) && gameRec({ bp: 3 }, 'bp').best === 0;
+    setPlayer(1, 0, 5, 0, 0); updateEden(0.016);
+    check('검수 수정: 대기실은 진행 중인 판을 기다림, 같은 판의 안 언 사람만 생존, 여러 바퀴 돌아도 조준, 우승은 0.9초 뒤 확정, 겹친 소식은 한 번만·옛 위치 소식은 버림, 필사 한글 조합, 깨진 기록에도 안 멈춤',
+      lobbyOk && deadOther && aliveSame && frozenDead && aimTurn && aimTurn2 && waits && ended && once && stale && ime && recOk, [lobbyOk, deadOther, aliveSame, frozenDead, aimTurn, aimTurn2, waits, ended, once, stale, ime, recOk]); }
   { const names = ['1129_7부설교.mp4', '20261122_7부말씀.mp4', '1206_7부설교.mp4'].sort((a, b) => ledFileDate(b) - ledFileDate(a));
     check('전광판 내 컴퓨터 영상: 날짜 최신부터(12/6 → 11/29 → 11/22), 화면 이름표', names.join() === '1206_7부설교.mp4,1129_7부설교.mp4,20261122_7부말씀.mp4' && ledFileLabel('20261122_7부말씀.mp4') === '오륜교회 11월 22일 설교' && ledFileLabel('1206_7부설교.mp4') === '오륜교회 12월 6일 설교' && !!$('btnLedFile')
       && isSermon7('1206_7부설교.mp4') && isSermon7('20261122_7부말씀.mp4') && !isSermon7('1129_7부찬양+뉴스.mp4') && !isSermon7('1206_7부찬양.mp4') && !isSermon7('1115_4부설교.mp4'), [names, ledFileLabel('20261122_7부말씀.mp4')]); }
