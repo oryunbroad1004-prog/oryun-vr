@@ -1108,8 +1108,9 @@ function floorRect(base, tile, x0, x1, z0, z1, y, opt = {}) {
 }
 
 function signTex(lines, o = {}) {
-  const w = o.w || 1024, h = o.h || 256;
-  return canvasTex(w, h, (g) => {
+  const w = o.w || 1024, h = o.h || 256, k = o.k || 1;   // k: 실제 그림 크기 배율 (그리는 좌표는 그대로 w×h)
+  const draw = (g) => {
+    g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = o.bg || '#17345c'; g.fillRect(0, 0, w, h);
     if (o.border) { g.strokeStyle = o.border; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20); }
     g.fillStyle = o.fg || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1122,11 +1123,28 @@ function signTex(lines, o = {}) {
       while (g.measureText(t).width > w * 0.92 && s > 24) { s -= 6; g.font = `${i === 0 ? (o.weight || 800) : 500} ${s}px ${o.font || FONT}`; }   // 넘치면 글자를 줄임
       y += sizes[i] * 1.15 / 2; g.fillText(t, w / 2, y); y += sizes[i] * 1.15 / 2;
     });
-  });
+  };
+  if (o.grab) o.grab(draw);
+  return canvasTex(Math.max(8, Math.round(w * k)), Math.max(8, Math.round(h * k)), draw);
 }
+/* 안내판 그림의 메모리 줄이기 (폰에서 메모리가 모자라 페이지가 저절로 다시 열려 처음 화면으로 돌아가던 문제)
+   ① 그림 크기를 안내판의 실제 크기에 맞춤 (작은 안내판까지 512줄로 그리지 않음)
+   ② 그래픽 메모리에 올린 뒤에는 그림판을 비움. 그래픽이 끊겼다 돌아오면 다시 그려서 올림 */
+const SIGN_PPM = isTouch ? 190 : 280, SIGN_MAXH = isTouch ? 256 : 512, SIGN_MAXW = isTouch ? 1536 : 3072;   // 1m에 몇 줄로 그릴지, 가장 큰 크기
+const leanSigns = [];
+function leanTex(t, redraw) {
+  const c = t.image, w = c.width, h = c.height;
+  const up = () => { renderer.initTexture(t); c.width = c.height = 0; };
+  leanSigns.push(() => { c.width = w; c.height = h; redraw(c.getContext('2d'), w, h); t.needsUpdate = true; up(); });
+  up();
+}
+renderer.domElement.addEventListener('webglcontextrestored', () => { for (const f of leanSigns) f(); });
 function sign(lines, w, h, x, y, z, face, o = {}) {
-  const t = signTex(lines, { w: Math.min(4096, Math.round(512 * w / h)), h: 512, ...o });
+  const lw = o.w || Math.min(4096, Math.round(512 * w / h)), lh = o.h || 512;
+  const k = Math.min(1, Math.max(96, Math.min(SIGN_MAXH, h * SIGN_PPM)) / lh, SIGN_MAXW / lw);
+  let draw; const t = signTex(lines, { ...o, w: lw, h: lh, k, grab: f => draw = f });
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  leanTex(t, draw);
   return plane(w, h, B(0xffffff, { map: t }), x, y, z, face);
 }
 
@@ -7294,6 +7312,21 @@ $('loading').remove();
 $('btnView').onclick = () => setView(cam.mode === 3 ? 1 : 3);
 setView(3);
 $('btnEnter').onclick = () => { $('intro').classList.add('hidden'); started = true; initAudio(); startLed(); };
+/* 있던 자리 기억: 폰에서 다른 앱에 다녀오거나 브라우저가 페이지를 다시 열어도 처음 화면으로 돌아가지 않게, 이 탭에서 30분 동안 자리를 기억함.
+   에덴동산 안은 기억하지 않아서, 들어가기 전 자리로 돌아옴 */
+const HERE = 'oryun-here-v1', HERE_MS = 30 * 60000;
+function saveHere() {
+  if (!started || player.x > 400 || location.hash.includes('selftest')) return;
+  try { sessionStorage.setItem(HERE, JSON.stringify({ t: Date.now(), lv: player.lv, x: +player.x.toFixed(2), z: +player.z.toFixed(2), yaw: +player.yaw.toFixed(3), pitch: +player.pitch.toFixed(3) })); } catch (e) { }
+}
+function readHere(now = Date.now()) {
+  let h = null; try { h = JSON.parse(sessionStorage.getItem(HERE)); } catch (e) { }
+  const ok = h && now - h.t >= 0 && now - h.t < HERE_MS && [h.lv, h.x, h.z, h.yaw, h.pitch].every(Number.isFinite) && Number.isInteger(h.lv) && h.lv >= 1 && h.lv <= 10 && Math.abs(h.x) < 400 && Math.abs(h.z) < 400;
+  return ok ? h : null;
+}
+setInterval(saveHere, 3000);
+addEventListener('pagehide', saveHere);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveHere(); });
 const lm = location.hash.match(/live=(soon|on)/);   // 확인용: #live=soon / #live=on
 if (lm) liveOverride = { ...SERVICES[3], phase: lm[1] === 'on' ? 'live' : 'soon', left: 20 };
 
@@ -7329,6 +7362,13 @@ if (atM) {   // 점검용: #at=층,x,z,방향,고개
 } else if (m && m[1] === 'pray') {
   const s = seats[1][250]; setPlayer(1, s.x, s.z + 0.3, 0, 0, 0.35); nearSeat = findNearSeat(); toggleSit();
   player.yaw = 2.6; $('intro').classList.add('hidden'); started = true;
+} else if (!m && !location.hash.includes('selftest')) {
+  const h = readHere();   // 방금까지 둘러보던 탭이 다시 열린 것이면, 처음 화면을 건너뛰고 있던 자리에서 이어 감
+  if (h) {
+    setPlayer(h.lv, h.x, h.z, h.yaw, h.pitch); $('intro').classList.add('hidden'); started = true; startLed();
+    addEventListener('pointerdown', () => initAudio(), { once: true });
+    toast('있던 자리에서 이어서 둘러봐요', 2600);
+  }
 }
 /* 자체 점검: 주소 끝에 #selftest */
 if (location.hash.includes('selftest')) {
