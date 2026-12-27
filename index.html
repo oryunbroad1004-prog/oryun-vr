@@ -310,13 +310,18 @@
   .presets{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;touch-action:pan-x}
   .preset{flex:0 0 82px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:3px 3px 6px;text-align:center;line-height:1.2}
   .preset b{display:block;font-size:12px;color:var(--navy);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .preset img{display:block;width:100%;height:78px;object-fit:cover;border-radius:9px;background:#f1ece1}
+  .preset .pic{--h:78px}
+  /* 고르기 그림: 미리 만들어 둔 그림(i)을 먼저 보여 주고, 지금 모습으로 찍은 그림(img)이 되면 그 위를 덮음 */
+  .pic{--h:60px;position:relative;display:block;height:var(--h);overflow:hidden;border-radius:9px;background:#f1ece1}
+  .pic i{position:absolute;left:50%;top:50%;width:max(100%,var(--h));aspect-ratio:1;transform:translate(-50%,-50%);background-repeat:no-repeat}
+  .pic img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:0}
+  .pic.live img{opacity:1;background:#f1ece1}
   .preset:hover,.opt:hover,.tile:hover{border-color:var(--gold)}
   .opts.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
   .opts.tiles.full{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}
   .tile{border:1px solid var(--line);background:#fff;border-radius:12px;padding:3px 3px 6px;font-size:11px;font-weight:600;line-height:1.2;color:var(--ink);text-align:center;word-break:keep-all}
-  .tile img{display:block;width:100%;height:60px;object-fit:cover;border-radius:9px;background:#f1ece1;margin-bottom:4px}
-  .full .tile img{height:98px}
+  .tile .pic{margin-bottom:4px}
+  .full .tile .pic{--h:98px}
   .tile.on{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy);background:#eaf0fa;color:var(--navy)}
   .tabs{display:flex;gap:4px;background:#ece6da;border-radius:999px;padding:4px;position:sticky;top:-18px;z-index:1}
   .tab{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 0;font-size:13px;font-weight:700;color:var(--muted)}
@@ -393,6 +398,7 @@
   }
   body.ftplay #hint{display:none}
   body.touch.dressing #lstack{display:none}   /* 폰 꾸미기: 이름표가 캐릭터 얼굴을 가리지 않게 */
+  @media (max-width:600px){ body.dressing #tools,body.dressing #lstack,body.dressing #hint{display:none} }   /* 좁은 화면 꾸미기: 위쪽 메뉴도 접어 캐릭터가 다 보이게 (닫기는 '완료') */
   body.touch.acting #hint{opacity:0}          /* 폰: 아래 버튼이 뜨면 조작 안내 글과 겹치지 않게 */
   body.edenplay #think{display:none!important}   /* 내 말풍선이 조준점을 가리지 않게 */
   /* 조준점: 하트가 날아갈 곳 (상대가 조준 안에 들어오면 빨갛게) */
@@ -5077,6 +5083,29 @@ document.getElementById('sgSend').onclick = () => {
   deskHome('소중한 의견 고마워요! 잘 받아 두었어요. (지금은 이 기기에 저장되고, 교회로 바로 전달되는 방법은 정해지는 대로 연결돼요.)');
 };
 let dressing = null;   // 꾸미는 동안 원래 카메라 상태를 보관
+// 꾸미는 칸마다 [보는 높이, 카메라 거리]: 친구 · 얼굴 · 머리 · 상의 · 하의 · 신발 · 소품
+const DRESS_VIEW = [[0.75, 2.8], [0.94, 1.75], [1.0, 2.15], [0.55, 2.0], [0.42, 1.9], [0.22, 1.6], [0.72, 2.6]];
+/* 꾸미기 방: 꾸미는 동안에는 둘레의 의자·벽·다른 사람 대신 밝은 방 안에 내 캐릭터만 보임 (어디에서 열어도 가려지지 않음). 5번 층에 있는 것만 그림 */
+let dressRoom = null;
+function buildDressRoom() {
+  const g = dressRoom = new THREE.Group(), Y = new THREE.Vector3(0, 1, 0);
+  const wall = canvasTex(1024, 512, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fbeee0'); gr.addColorStop(.46, '#ffe3d3'); gr.addColorStop(.6, '#f6cfc4'); gr.addColorStop(1, '#e7b6ad'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 46; i++) { const x = r() * w, y = h * (.12 + r() * .46), q = 5 + r() * 26; for (const dx of [-w, 0, w]) { const o = c.createRadialGradient(x + dx, y, 0, x + dx, y, q); o.addColorStop(0, `rgba(255,255,255,${.28 + r() * .3})`); o.addColorStop(.75, 'rgba(255,255,255,.16)'); o.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = o; c.fillRect(x + dx - q, y - q, q * 2, q * 2); } }
+    c.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 40; i++) { const x = r() * w, y = h * (.1 + r() * .46), q = 2 + r() * 4; c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? q * .3 : q; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.fill(); }
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(9, 40, 24), B(0xffffff, { map: wall, side: THREE.BackSide, fog: false })); dome.position.y = 1; g.add(dome);
+  const flo = canvasTex(256, 256, (c, w) => { const o = c.createRadialGradient(128, 128, 10, 128, 128, 126); o.addColorStop(0, '#fff6ec'); o.addColorStop(.45, '#fbe0d2'); o.addColorStop(1, '#efc4b8'); c.fillStyle = o; c.fillRect(0, 0, w, w); });
+  const f = new THREE.Mesh(new THREE.CircleGeometry(8.4, 48), B(0xffffff, { map: flo, fog: false })); f.rotation.x = -Math.PI / 2; f.position.y = -0.2; g.add(f);
+  for (const [r0, r1, y0, y1, c] of [[1.12, 1.16, -0.2, -0.1, 0xf0c8a0], [0.9, 0.94, -0.1, 0, 0xfffaf2]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, y1 - y0, 56), L(c)); m.position.y = (y0 + y1) / 2; g.add(m); }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.018, 8, 64), L(0xe2bf72)); ring.rotation.x = Math.PI / 2; g.add(ring);
+  g.traverse(o => o.layers.set(5)); scene.traverse(o => { if (o.isLight) o.layers.enable(5); }); scene.add(g);
+}
+function updateDressRoom() {   // 매 장면: 내 캐릭터만 방 안에 (모습을 바꾸면 몸을 새로 지으므로 그때마다 다시 표시)
+  if (!dressRoom) buildDressRoom();
+  dressRoom.visible = true; dressRoom.position.copy(ch.g.position); ch.g.traverse(o => o.layers.enable(5)); camera.layers.set(5);
+}
 let tbPx = 56;         // 위 버튼 줄의 아래 끝 (화면 px). 폰 맞춤에서 잼
 const cam = { mode: 3, elev: START.elev, dist: 4.6, cur: 4.6 };
 const ray = new THREE.Raycaster(), camDir = new THREE.Vector3(), camTgt = new THREE.Vector3(); ray.layers.enableAll();
@@ -5167,9 +5196,15 @@ function updateCamera(dt) {
     camera.rotation.set(player.pitch, player.yaw, 0);
     return;
   }
-  const headY = base + (player.prone ? 0.55 : player.seat ? 1.2 : dressing ? 0.75 : 1.15) * ch.size + ch.jumpY * 0.6;
+  const headY = base + (player.prone ? 0.55 : player.seat ? 1.2 : 1.15) * ch.size + ch.jumpY * 0.6;
   camTgt.set(player.x, headY, player.z);
   const e = Math.max(cam.elev, 0.05);
+  if (dressing) {   // 꾸미기 방: 가릴 것이 없으므로 벽에 부딪히는지 보지 않고, 고르는 칸에 맞춰 얼굴·옷·신발 가까이로 다가감
+    const V = DRESS_VIEW[dressTab] || DRESS_VIEW[0], q = dressing.h === undefined ? 1 : Math.min(1, dt * 6);
+    dressing.h = (dressing.h ?? V[0]) + (V[0] - (dressing.h ?? V[0])) * q; cam.dist += (V[1] - cam.dist) * q; cam.cur = cam.dist;
+    const y = base + dressing.h * ch.size; camDir.set(Math.sin(player.yaw) * Math.cos(e), Math.sin(e), Math.cos(player.yaw) * Math.cos(e));
+    camera.position.set(player.x, y, player.z).addScaledVector(camDir, cam.cur); camera.lookAt(player.x, y, player.z); ch.g.visible = true; return;
+  }
   camDir.set(Math.sin(player.yaw) * Math.cos(e), Math.sin(e), Math.cos(player.yaw) * Math.cos(e));
   ray.set(camTgt, camDir); ray.far = cam.dist + 0.3;
   const hit = ray.intersectObjects(occl, false)[0];
@@ -5189,8 +5224,8 @@ function updateCamera(dt) {
   camera.position.y = Math.max(camera.position.y, base + 0.4);
   const lookUp = cam.elev < 0.05 ? (0.05 - cam.elev) * 12 : 0;
   camera.lookAt(player.x, headY + lookUp, player.z);
-  // 벽에 밀려 카메라가 캐릭터에 바짝 붙으면 머리가 화면을 다 가리므로 캐릭터를 숨김 (꾸미기 중엔 늘 보임)
-  ch.g.visible = !!dressing || cam.cur > (ch.g.visible ? 1.4 : 1.65);
+  // 벽에 밀려 카메라가 캐릭터에 바짝 붙으면 머리가 화면을 다 가리므로 캐릭터를 숨김
+  ch.g.visible = cam.cur > (ch.g.visible ? 1.4 : 1.65);
 }
 
 function setView(mode) {
@@ -5434,10 +5469,23 @@ function openFloors(viaElevator) {
 /* 꾸미기 화면 */
 let dressTab = 0;
 /* 고르기 단추마다 붙는 작은 그림: 보이지 않는 곳에서 캐릭터를 지어 한 장씩 찍음 (한 화면에 하나씩 천천히 → 폰이 멈칫하지 않게) */
-const TH = { on: false, jobs: [], url: new Map(), run: 0 }; let TH_N = 112;
+const TH = { on: false, jobs: [], url: new Map(), last: new Map(), run: 0, bad: 0, way: 0, sheet: null, load: null }; let TH_N = 112;
+/* 폰에 따라 그림 찍기가 막히거나 늦어 칸이 비어 보이던 문제 → 모든 고르기의 그림을 미리 만들어 둔 묶음(thumbs.txt)을 꾸미기를 열 때 한 번 받아 먼저 보여 줌.
+   이 기기에서 찍은 그림이 나오면 지금 내 모습으로 바뀌고, 못 찍는 기기에서는 묶음 그림이 그대로 남음 */
+const thumbIds = () => { const a = []; for (const [, ks] of DRESS_TABS) for (const k of ks) LOOK_OPTS[k].forEach(([, val], i) => { if (k !== 'size' && (typeof val !== 'number' || k === 'cheek')) a.push(k + ':' + i); }); FRIENDS.forEach((_, i) => a.push('friend:' + i)); PRESETS.forEach((_, i) => a.push('preset:' + i)); return a; };
+function thumbSheet() {
+  if (TH.load) return; TH.load = fetch('thumbs.txt').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !/^data:image\//.test(d.src)) return; const st = document.createElement('style'); st.textContent = `.pic i{background-image:url(${d.src})}`; document.head.appendChild(st);
+    TH.sheet = { cols: d.cols, rows: Math.ceil(d.ids.length / d.cols), at: new Map(d.ids.map((s, i) => [s, i])) }; for (const p of document.querySelectorAll('#dress .pic')) thumbBase(p);
+  }).catch(() => { TH.load = null; });   // 못 받았으면 다음에 열 때 다시
+}
+function thumbBase(p) {
+  const S = TH.sheet, n = S && S.at.get(p.dataset.id), i = p.firstChild; if (n === undefined || n === null) return;
+  i.style.backgroundSize = `${S.cols * 100}% ${S.rows * 100}%`; i.style.backgroundPosition = `${n % S.cols / (S.cols - 1) * 100}% ${S.rows > 1 ? Math.floor(n / S.cols) / (S.rows - 1) * 100 : 0}%`;
+}
 // [가운데 높이, 화면 절반 크기, 돌린 각도]
-const TH_VIEW = { face: [0.95, 0.36, 0], hair: [0.93, 0.56, 0.55], hairB: [0.9, 0.58, 2.45], head: [1.13, 0.6, 0.3], tall: [1.2, 0.68, 0.3], top: [0.47, 0.34, 0.25], bottom: [0.27, 0.38, 0.25], shoe: [0.09, 0.17, 0.7], neck: [0.52, 0.26, 0], item: [0.42, 0.36, -0.2], itemL: [0.62, 0.62, -0.2], balloon: [1.15, 0.72, 0], back: [0.5, 0.46, 2.6], full: [0.78, 0.86, 0.3] };
-const TH_OF = (k, val) => k === 'hair' ? (['pony', 'chignon', 'low', 'halfup'].includes(val) ? 'hairB' : 'hair') : k === 'bangs' ? 'face' : k === 'head' ? (['bunny', 'halo', 'santa', 'sprout'].includes(val) ? 'tall' : 'head') : k === 'pattern' ? 'top' : k === 'item' ? (/balloon|heartb/.test(val) ? 'balloon' : /staff|palm/.test(val) ? 'itemL' : 'item') : ['eyes', 'mouth', 'cheek', 'brow', 'face'].includes(k) ? 'face' : k;
+const TH_VIEW = { face: [0.95, 0.36, 0], eye: [0.97, 0.21, 0], lip: [0.822, 0.085, 0], blush: [0.88, 0.29, 0], hair: [0.93, 0.56, 0.55], hairB: [0.9, 0.58, 2.45], head: [1.13, 0.6, 0.3], tall: [1.2, 0.68, 0.3], top: [0.47, 0.34, 0.25], bottom: [0.27, 0.38, 0.25], shoe: [0.09, 0.17, 0.7], neck: [0.52, 0.26, 0], item: [0.42, 0.36, -0.2], itemL: [0.62, 0.62, -0.2], balloon: [1.15, 0.72, 0], back: [0.5, 0.46, 2.6], full: [0.78, 0.86, 0.3] };
+const TH_OF = (k, val) => k === 'hair' ? (['pony', 'chignon', 'low', 'halfup'].includes(val) ? 'hairB' : 'hair') : k === 'bangs' ? 'face' : k === 'head' ? (['bunny', 'halo', 'santa', 'sprout'].includes(val) ? 'tall' : 'head') : k === 'pattern' ? 'top' : k === 'item' ? (/balloon|heartb/.test(val) ? 'balloon' : /staff|palm/.test(val) ? 'itemL' : 'item') : k === 'eyes' || k === 'brow' ? 'eye' : k === 'mouth' ? 'lip' : k === 'cheek' ? 'blush' : k;
 // 그림에 함께 보여 줄 지금 모습 (나머지는 기본 모습). 여기 없는 것이 바뀌면 그림을 다시 찍지 않음
 const TH_WITH = { hair: ['skin', 'hairColor', 'bangs', 'point'], bangs: ['skin', 'hairColor', 'hair'], head: ['skin', 'hairColor', 'hair', 'point'], top: ['topColor', 'pattern', 'point', 'bottomColor'], pattern: ['top', 'topColor', 'point'], bottom: ['bottomColor'], shoe: ['shoeColor'], neck: ['topColor', 'point'], item: ['point', 'topColor'], back: ['point', 'topColor'] };
 const TH_FACE = ['skin', 'eyes', 'eyeColor', 'hair', 'hairColor', 'bangs', 'mouth', 'cheek', 'brow'];
@@ -5454,42 +5502,59 @@ function thumbShot(lk, view) {
   const [cy, h, yaw] = TH_VIEW[view], C = TH.c, cm = TH.cam; wigLow = true; try { C.floaty = []; buildCharacter(lk, C); } finally { wigLow = false; }
   C.armL.rotation.set(0, 0, -0.5); C.armR.rotation.set(0, 0, 0.5); C.g.rotation.y = yaw; const z = view === 'full' ? lookVal(lk, 'size') : 1; C.g.scale.setScalar(Math.min(1, z));
   cm.left = -h; cm.right = h; cm.top = h; cm.bottom = -h; cm.position.set(view === 'balloon' ? 0.12 : view === 'item' ? 0.2 : 0, cy, -6); cm.lookAt(cm.position.x, cy, 0); cm.updateProjectionMatrix();
-  const rt0 = renderer.getRenderTarget(), c0 = renderer.getClearColor(new THREE.Color()), a0 = renderer.getClearAlpha();
-  renderer.setRenderTarget(TH.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(TH.s, cm); renderer.readRenderTargetPixels(TH.rt, 0, 0, TH_N, TH_N, TH.px); renderer.setRenderTarget(rt0); renderer.setClearColor(c0, a0);
-  const g = TH.cv.getContext('2d'), im = g.createImageData(TH_N, TH_N), S = TH.px, D = im.data;
-  for (let y = 0; y < TH_N; y++) for (let x = 0; x < TH_N; x++) { const a = ((TH_N - 1 - y) * TH_N + x) * 4, b = (y * TH_N + x) * 4, al = S[a + 3]; if (!al) continue; for (let q = 0; q < 3; q++) D[b + q] = TH.lut[Math.min(255, Math.round(S[a + q] * 255 / al))]; D[b + 3] = al; }
-  g.putImageData(im, 0, 0); return TH.cv.toDataURL('image/png');
+  const g = TH.cv.getContext('2d', { willReadFrequently: true }), rt0 = renderer.getRenderTarget(), c0 = renderer.getClearColor(new THREE.Color()), a0 = renderer.getClearAlpha();
+  if (TH.way === 0) {   // 첫째 방법: 따로 마련한 작은 그림판에 그려 픽셀을 읽어 옴
+    TH.px.fill(0); renderer.setRenderTarget(TH.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(TH.s, cm); renderer.readRenderTargetPixels(TH.rt, 0, 0, TH_N, TH_N, TH.px); renderer.setRenderTarget(rt0); renderer.setClearColor(c0, a0);
+    const im = g.createImageData(TH_N, TH_N), S = TH.px, D = im.data; let n = 0;
+    for (let y = 0; y < TH_N; y++) for (let x = 0; x < TH_N; x++) { const a = ((TH_N - 1 - y) * TH_N + x) * 4, b = (y * TH_N + x) * 4, al = S[a + 3]; if (!al) continue; n++; for (let q = 0; q < 3; q++) D[b + q] = TH.lut[Math.min(255, Math.round(S[a + q] * 255 / al))]; D[b + 3] = al; }
+    if (n > 60) { g.putImageData(im, 0, 0); return TH.cv.toDataURL('image/png'); }
+    TH.way = 1;   // 아무것도 읽히지 않는 기기 → 둘째 방법
+  }
+  // 둘째 방법: 화면 그림판 한구석에 그려 그대로 옮겨 담고, 화면은 곧바로 다시 그림
+  const dom = renderer.domElement, pr = renderer.getPixelRatio(), vp = renderer.getViewport(new THREE.Vector4()), bg = TH.s.background;
+  try {
+    renderer.setRenderTarget(null); TH.s.background = new THREE.Color(0xf1ece1); renderer.setViewport(0, 0, TH_N / pr, TH_N / pr); renderer.render(TH.s, cm);
+    g.clearRect(0, 0, TH_N, TH_N); g.drawImage(dom, 0, dom.height - TH_N, TH_N, TH_N, 0, 0, TH_N, TH_N);
+  } finally { TH.s.background = bg; renderer.setViewport(vp); renderer.setRenderTarget(rt0); renderer.setClearColor(c0, a0); renderer.render(scene, camera); }
+  const d = g.getImageData(0, 0, TH_N, TH_N).data; let seen = 0; for (let i = 0; i < d.length; i += 64) if (d[i + 3] > 200 && Math.abs(d[i] - 0xf1) + Math.abs(d[i + 1] - 0xec) + Math.abs(d[i + 2] - 0xe1) > 24) seen++;
+  if (seen < 6) throw new Error('빈 그림'); return TH.cv.toDataURL('image/png');
 }
-function thumb(img, lk, view) {
+const thumbPut = (p, u) => { const im = p.lastChild; im.src = u; p.classList.add('live'); TH.last.set(p.dataset.id, u); };
+// 화면에 보이는 칸부터 찍음 (안 보이는 칸은 밀어서 보일 때)
+const thumbSee = window.IntersectionObserver ? new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && e.target.job) { const j = e.target.job; e.target.job = null; thumbSee.unobserve(e.target); thumbQueue(j); } }, { rootMargin: '160px' }) : null;
+const thumbQueue = j => { TH.jobs.push(j); if (!TH.run) TH.run = requestAnimationFrame(thumbStep); };
+function thumb(p, lk, view) {
   const key = view + JSON.stringify(Object.keys(LOOK_OPTS).map(k => lk[k] | 0)), u = TH.url.get(key);
-  if (u) { img.src = u; return; }
-  TH.jobs.push([img, lk, view, key]); if (!TH.run) TH.run = requestAnimationFrame(thumbStep);
+  if (u) { thumbPut(p, u); return; }
+  const old = TH.last.get(p.dataset.id); if (old) { p.lastChild.src = old; p.classList.add('live'); }   // 새로 찍는 동안에는 아까 그림을 그대로 보여 줌 (깜빡이지 않게)
+  if (TH.bad >= 3) return;
+  const j = [p, lk, view, key]; if (thumbSee) { p.job = j; thumbSee.observe(p); } else thumbQueue(j);
 }
 function thumbStep() {
   TH.run = 0; const t0 = performance.now();
-  while (TH.jobs.length && performance.now() - t0 < 7) {
-    const [img, lk, view, key] = TH.jobs.shift(); let u = TH.url.get(key);
-    if (!u) { try { u = thumbShot(lk, view); } catch (e) { TH.jobs = []; return; } TH.url.set(key, u); if (TH.url.size > 420) TH.url.delete(TH.url.keys().next().value); }
-    img.src = u;
+  while (TH.jobs.length && TH.bad < 3 && performance.now() - t0 < 7) {
+    const [p, lk, view, key] = TH.jobs.shift(); if (!p.isConnected) continue; let u = TH.url.get(key);
+    if (!u) { try { u = thumbShot(lk, view); TH.bad = 0; } catch (e) { TH.bad++; TH.way = 1; console.warn('꾸미기 그림을 찍지 못함', e); continue; } TH.url.set(key, u); if (TH.url.size > 420) TH.url.delete(TH.url.keys().next().value); }
+    thumbPut(p, u);
   }
-  if (TH.jobs.length) TH.run = requestAnimationFrame(thumbStep);
+  if (TH.bad >= 3) TH.jobs = []; else if (TH.jobs.length) TH.run = requestAnimationFrame(thumbStep);
 }
 function thumbFree() {   // 꾸미기를 닫으면 그림 찍는 도구를 메모리에서 내림 (찍어 둔 작은 그림은 남김)
-  TH.jobs = []; if (!TH.on) return; TH.on = false; disposeTree(TH.c.g); TH.c.tagT.dispose(); TH.c.shadow.geometry.dispose(); TH.rt.dispose(); TH.s = TH.c = TH.rt = TH.cam = null;
+  TH.jobs = []; if (thumbSee) thumbSee.disconnect(); if (!TH.on) return; TH.on = false; disposeTree(TH.c.g); TH.c.tagT.dispose(); TH.c.shadow.geometry.dispose(); TH.rt.dispose(); TH.s = TH.c = TH.rt = TH.cam = null;
 }
-const pic = () => { const i = document.createElement('img'); i.alt = ''; i.width = i.height = 60; i.decoding = 'async'; i.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; return i; };
+const pic = id => { const s = document.createElement('span'), i = document.createElement('img'); s.className = 'pic'; s.dataset.id = id; i.alt = ''; s.append(document.createElement('i'), i); thumbBase(s); return s; };
 // 고를 때마다 캐릭터가 '뿅' 하고 웃음
 function setLook(next) { look = next; applyLook(look); saveLook(); ch.pop = 1; setExpr('happy', 0.9); renderDress(); }
 function renderDress() {
-  TH.jobs = []; const box = $('dress'), sy = box.scrollTop, sx = $('presets').scrollLeft;
+  TH.jobs = []; if (thumbSee) thumbSee.disconnect(); thumbSheet(); const box = $('dress'), sy = box.scrollTop, sx = $('presets').scrollLeft;
   box.classList.toggle('part', dressTab !== 0);   // 별명과 추천 옷차림은 첫 칸에만 → 다른 칸은 고르기가 바로 보임
   const pr = $('presets'); pr.innerHTML = ''; const later = [];
-  for (const [name, sub, names] of PRESETS) {
+  PRESETS.forEach(([name, sub, names], pi) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'preset';
-    const im = pic(), nm = document.createElement('b'); nm.textContent = name; b.append(im, nm); b.title = sub; b.setAttribute('aria-label', `${name}: ${sub}`);
+    const im = pic('preset:' + pi), nm = document.createElement('b'); nm.textContent = name; b.append(im, nm); b.title = sub; b.setAttribute('aria-label', `${name}: ${sub}`);
     b.onclick = () => setLook(presetLook(names));
     pr.appendChild(b); later.push(() => { const lk = { ...presetLook(names), size: 1 }; if (!names.head) lk.head = 0; lk.face = 0; thumb(im, lk, 'full'); });
-  }
+  });
   const tabs = $('dressTabs'); tabs.innerHTML = '';
   DRESS_TABS.forEach(([name], i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tab' + (i === dressTab ? ' on' : '');
@@ -5500,7 +5565,7 @@ function renderDress() {
   const wrap = $('dressGroups'); wrap.innerHTML = '';
   if (dressTab === 0) {   // 다 꾸며진 친구들
     const grp = document.createElement('div'); grp.className = 'grp'; grp.innerHTML = `<div class="lab">마음에 드는 친구를 고르고, 다른 칸에서 더 꾸며 보세요</div><div class="opts tiles full"></div>`;
-    for (const [name, names] of FRIENDS) { const b = document.createElement('button'), im = pic(), lk = { ...lookFrom(names), nick: look.nick }; b.type = 'button'; b.className = 'tile'; b.append(im, name);
+    for (const [name, names] of FRIENDS) { const b = document.createElement('button'), im = pic('friend:' + FRIENDS.findIndex(f => f[0] === name)), lk = { ...lookFrom(names), nick: look.nick }; b.type = 'button'; b.className = 'tile'; b.append(im, name);
       if (Object.keys(LOOK_OPTS).every(k => (look[k] | 0) === lk[k])) b.classList.add('on'); b.onclick = () => setLook(lk); grp.lastChild.appendChild(b); thumb(im, lk, 'full'); }
     wrap.appendChild(grp);
   }
@@ -5511,7 +5576,7 @@ function renderDress() {
     LOOK_OPTS[k].forEach(([name, val], i) => {
       const b = document.createElement('button'); b.type = 'button';
       if (k !== 'size' && (typeof val !== 'number' || k === 'cheek')) {
-        opts.classList.add('tiles'); b.className = 'tile'; const im = pic(); b.append(im, name); thumb(im, thumbLook(k, i), TH_OF(k, val));
+        opts.classList.add('tiles'); b.className = 'tile'; const im = pic(k + ':' + i); b.append(im, name); thumb(im, thumbLook(k, i), TH_OF(k, val));
       } else if (typeof val === 'number' && k !== 'size') {
         b.className = 'sw'; b.style.background = '#' + val.toString(16).padStart(6, '0');
         b.title = name; b.setAttribute('aria-label', `${GROUP_LABEL[k]} ${name}`);
@@ -5550,7 +5615,7 @@ const gameOn = () => ft.on || bp.on || rope.on || dart.on || bowl.on || pk.on ||
 function openDress() {
   if (dressing) return;
   if (gameOn()) { toast('게임 중에는 꾸미기를 열 수 없어요. 게임을 마친 뒤에 해 주세요', 2400); return; }   // 게임과 꾸미기가 서로 카메라를 바꿔 놓지 않게
-  closeAll(); if (player.seat) standUp();
+  closeAll(); if (player.seat) standUp(); toastEl.classList.remove('show');   // 떠 있던 알림이 캐릭터 얼굴을 가리지 않게
   dressing = { yaw: player.yaw, elev: cam.elev, mode: cam.mode };
   cam.mode = 3; player.yaw = ch.yaw + Math.PI; cam.elev = 0.12; cam.dist = 2.8; cam.cur = 2.8;
   renderDress(); $('dress').hidden = false; $('btnDress').textContent = '꾸미기 닫기'; document.body.classList.add('dressing'); applyViewOffset();
@@ -8537,7 +8602,8 @@ function loop() {
   updatePrayerScreen();
   if (!EMBED || ledMode === 'slides' || !ledStarted) { updateLed(); ledSlideMat.color.setScalar(0.9 + 0.1 * Math.sin(performance.now() / 1600)); }
   if (marker.visible) { marker.material.opacity = Math.max(0, marker.material.opacity - dt * (dest ? 0.4 : 2)); marker.rotation.z += dt; if (marker.material.opacity <= 0) marker.visible = false; }
-  updateLayers(); renderer.render(scene, camera);
+  if (dressing) updateDressRoom(); else { if (dressRoom) dressRoom.visible = false; updateLayers(); }
+  renderer.render(scene, camera);
   if (css) css.render(cssScene, camera);
   updateThink();
   requestAnimationFrame(loop);
@@ -9243,6 +9309,14 @@ if (location.hash.includes('selftest')) {
     if (ledLocal.files.length) stopLocal();
     Object.assign(ledDir, keep, { busy: false });
     pre.textContent += `\n${deny && started && skipped ? 'PASS' : 'FAIL'} 전광판 7부 설교: 허락 안 되면 '파일 다시 고르기'로, 재생 못 하는 영상은 건너뛰고 말씀 화면으로 ${JSON.stringify([deny, started, skipped])}`;
+    // 꾸미기 그림: 모든 고르기에 미리 만든 그림이 있고, 그림을 못 찍는 기기에서도 그 그림이 남아 있음. 꾸미는 동안에는 꾸미기 방에서 내 캐릭터만 그림
+    {
+      const dt0 = dressTab; setPlayer(2, 4, -20, 0, 0); TH.last.clear(); TH.url.clear(); thumbSheet(); await TH.load; const miss = TH.sheet ? thumbIds().filter(s => !TH.sheet.at.has(s)) : ['묶음 없음'];
+      const q0 = TH.bad; TH.bad = 9; dressTab = 2; openDress(); const pics = [...$('dressGroups').querySelectorAll('.pic')], base = pics.length > 40 && pics.every(p => p.firstChild.style.backgroundPosition && getComputedStyle(p.firstChild).backgroundImage.startsWith('url'));
+      await new Promise(r => setTimeout(r, 400)); const room = dressRoom && dressRoom.visible && camera.layers.mask === 32 && ch.body.children[0].layers.isEnabled(5); closeDress(); TH.bad = q0; dressTab = dt0;
+      await new Promise(r => setTimeout(r, 200)); const back = !dressRoom.visible && camera.layers.mask !== 32;
+      pre.textContent += `\n${!miss.length && base && room && back ? 'PASS' : 'FAIL'} 꾸미기 그림: 고르기 ${thumbIds().length}개 모두 미리 만든 그림이 있고, 그림을 못 찍는 기기에서도 보임 · 꾸미기 방에서는 내 캐릭터만 ${JSON.stringify([miss.slice(0, 5), base, room, back])}`;
+    }
   })();
 }
 loop();
