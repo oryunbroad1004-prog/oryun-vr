@@ -974,7 +974,7 @@ const isHallLv = lv => lv >= 2 && lv <= 4;               // 비전홀이 있는 
 const EYE = 1.6, SIT_EYE = 1.15, RAD = 0.3;
 const STAGE = { x: 0, z: -46 };          // 비전홀 강단 중심 (좌석 부채꼴의 중심)
 // 강단 앞은 배치도·사진처럼 둥글게 휜 계단 (반지름 90m 원의 일부, 가운데 앞 끝 z -38.4). 단마다 0.4m씩 앞으로 나옴
-const STG = { hw: 23, r: 90, cz: -128.4, tread: 0.4, corner: 28.8, doorZ: -38.2 };
+const STG = { hw: 28.8, r: 90, cz: -128.4, tread: 0.4, corner: 28.8, doorZ: -38.2 };
 const stageZ = (x, r = STG.r) => STG.cz + Math.sqrt(r * r - x * x);
 const DOORS2 = [[-14, -10], [-2, 2], [10, 14]], DOOR2_H = 3.6;   // 2층 본당 큰 문 3개: 양쪽 문 + 가운데 문 (사용자 확인)
 const HZ = -6;                            // 비전홀 뒷벽 (2~4층 로비는 그 앞 z -6 ~ 10, 16m)
@@ -1091,8 +1091,9 @@ scene.fog = new THREE.Fog(SKY, 160, 480);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 800);
 camera.rotation.order = 'YXZ';
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8c8678, 2.1));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8c8678, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff6e8, 1.7);
+const houseU = { value: 1 };   // 본당 객석 조명 밝기 (1 = 평소). 자리에 앉으면 예배 때처럼 어두워지고 무대만 밝음
 sun.position.set(40, 90, 70);
 scene.add(sun);
 
@@ -1123,6 +1124,28 @@ const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const occl = [];   // 3인칭 카메라가 뚫고 지나가면 안 되는 면들
 let buildTarget = null;   // 5~10층을 지을 때는 그 층 묶음에 넣음 (그 층 가까이 있을 때만 보임)
 const addTo = m => (buildTarget || scene).add(m);
+// 움직이지 않는 작은 물건들을 재질끼리 한 덩어리로 합침 (폰에서 그리는 횟수를 줄임). 카메라가 부딪히는 목록(occl)에 든 것은 그대로 남아 계속 막아 줌
+// pick(o) = 합쳐도 되는가, zone(o) = 같은 구역끼리만 합침
+function mergeStatic(g, pick, zone = () => '') {
+  g.updateMatrixWorld(true); const by = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3(), all = []; if (pick) for (const o of g.children) { if (o.isMesh && pick(o)) all.push(o); } else g.traverse(o => all.push(o));
+  for (const o of all) { const m = o.material; if (!o.isMesh || o.isInstancedMesh || !o.visible || o.renderOrder || o.children.length || Array.isArray(m) || m.transparent) continue;
+    const own = m.isSurf || m.map || m.polygonOffset || !m.depthWrite || !m.visible || Object.hasOwn(m, 'onBeforeCompile') || !(m.isMeshLambertMaterial || m.isMeshBasicMaterial);
+    const k = zone(o) + '|' + o.layers.mask + '|' + (own ? m.uuid : m.type + m.color.getHex() + '/' + (m.emissive ? m.emissive.getHex() + '*' + m.emissiveIntensity : '') + '/' + m.side + m.fog + m.vertexColors + m.opacity); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+  for (const list of by.values()) {
+    if (list.length < 2) continue;
+    let nv = 0, ni = 0; for (const o of list) { const q = o.geometry; nv += q.attributes.position.count; ni += q.index ? q.index.count : q.attributes.position.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni); let a = 0, b = 0;
+    for (const o of list) {
+      const q = o.geometry, p = q.attributes.position, n = q.attributes.normal, u = q.attributes.uv, M = o.matrixWorld; nm.getNormalMatrix(M);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (a + i) * 3); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize().toArray(N, (a + i) * 3); if (u) { U[(a + i) * 2] = u.getX(i); U[(a + i) * 2 + 1] = u.getY(i); } }
+      if (q.index) for (let i = 0; i < q.index.count; i++) I[b++] = a + q.index.getX(i); else for (let i = 0; i < p.count; i++) I[b++] = a + i;
+      a += p.count; o.removeFromParent();
+    }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.BufferAttribute(U, 2)); q.setIndex(new THREE.BufferAttribute(I, 1));
+    const r = new THREE.Mesh(q, list[0].material); r.layers.mask = list[0].layers.mask; r.userData.merged = list.length; g.add(r);
+  }
+}
+const lvBand = o => { const y = o.matrixWorld.elements[13]; let l = 1; for (let k = 2; k < 11; k++) if (y > LEVEL_Y[k] - 0.4) l = k; return l; };
 function box(x0, x1, y0, y1, z0, z1, mat) {
   const m = new THREE.Mesh(UNIT, mat);
   m.scale.set(x1 - x0, y1 - y0, z1 - z0);
@@ -1139,7 +1162,7 @@ function plane(w, h, mat, x, y, z, face = 'pz') {
 // 벽처럼 무늬를 이어 붙이는 평면 (tileW×tileH 미터 단위로 반복)
 function texPlane(base, tileW, tileH, x0, x1, y0, y1, fixed, face, opt = {}) {
   const w = x1 - x0, h = y1 - y0;
-  const map = base.isSurf ? null : base === T.window || base === T.winF ? tiled(base, w / tileW, 1, x0 / tileW, 0) : tiled(base, w / tileW, h / tileH, x0 / tileW, y0 / tileH);
+  const map = base.isSurf ? null : base === T.window || base === T.winG || base === T.winF ? tiled(base, w / tileW, 1, x0 / tileW, 0) : tiled(base, w / tileW, h / tileH, x0 / tileW, y0 / tileH);
   const mat = base.isSurf ? base : opt.basic ? B(opt.color ?? 0xffffff, { map, ...(opt.see ? { transparent: true, depthWrite: false } : {}) }) : L(opt.color ?? 0xffffff, { map, ...(opt.emissive ? { emissive: opt.color ?? 0xffffff, emissiveMap: map, emissiveIntensity: opt.emissive } : {}) });
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   if (face === 'pz' || face === 'nz') return plane(w, h, mat, cx, cy, fixed, face);
@@ -1236,7 +1259,7 @@ const T = {};
 
 for (let i = 0; i < 32208; i++) rnd();   // 예전 무늬 그림들이 쓰던 만큼 난수를 넘김 (뒤에 놓이는 건물·소품 자리가 그대로이게)
 // 실내에서 본 큰 창: 한 칸 = 폭 8m × 그 층 높이 전체 (아래 = 바닥, 위 = 천장). 하늘, 멀리 흐린 도시, 가로수, 알루미늄 창틀
-T.window = canvasTex(1024, 512, (g, w, h) => {
+const winArt = green => (g, w, h) => {
   let s = 77; const R = () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a9cbe8'); gr.addColorStop(.45, '#d6e6f1'); gr.addColorStop(.72, '#eef0ea'); gr.addColorStop(1, '#d9dcd4');
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -1247,11 +1270,18 @@ T.window = canvasTex(1024, 512, (g, w, h) => {
     g.fillStyle = `rgba(${v - 60},${v - 44},${v - 26},.35)`; for (let yy = y + 8; yy < h * y0 + 20; yy += 11) for (let xx = x + 5; xx < x + bw - 6; xx += 10) if (R() > .25) g.fillRect(xx, yy, 5, 5);
   }
   for (let i = 0; i < 90; i++) { const x = R() * w, y = h * (.86 + R() * .1), r = 12 + R() * 20, v = 96 + R() * 60; g.fillStyle = `rgba(${v},${v + 16},${v - 22},.5)`; for (const o of [-w, 0, w]) { g.beginPath(); g.arc(x + o, y, r, 0, 7); g.fill(); } }
+  if (green) {   // 2층 (교회 홈페이지 로비 사진): 창 바로 밖에 큰 나무가 가득함
+    const tone = [[58, 84, 46], [82, 116, 58], [112, 148, 74], [150, 184, 96], [196, 218, 134]], crown = Array.from({ length: 7 }, (_, i) => [(i + .2 + R() * .6) * w / 7, h * (.42 + R() * .2), w * (.1 + R() * .05), h * (.3 + R() * .1)]);
+    g.fillStyle = '#4a3f33'; for (const [cx, cy] of crown) for (const o of [-w, 0, w]) g.fillRect(cx + o - 5, cy, 10, h - cy);
+    tone.forEach(([a, b, c], L) => { for (let i = 0; i < 520 - L * 60; i++) { const [cx, cy, rx, ry] = crown[Math.floor(R() * 7)], q = R() * 6.283, d = Math.sqrt(R()) * (1.12 - L * .09), x = cx + Math.cos(q) * rx * d, y = cy + Math.sin(q) * ry * d - L * 7, r = 5 + R() * (17 - L * 2.4), k = R() * 18 - 9; g.fillStyle = `rgba(${a + k},${b + k},${c + k},${.55 + R() * .3})`; for (const o of [-w, 0, w]) { g.beginPath(); g.ellipse(x + o, y, r, r * .72, q, 0, 7); g.fill(); } } });
+    const lo = g.createLinearGradient(0, h * .8, 0, h); lo.addColorStop(0, 'rgba(60,84,48,0)'); lo.addColorStop(1, 'rgba(48,70,40,.75)'); g.fillStyle = lo; g.fillRect(0, h * .8, w, h * .2);
+  }
   g.fillStyle = 'rgba(255,255,255,.16)'; for (const x of [70, 330, 580, 850]) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 150, 0); g.lineTo(x + 205, 0); g.lineTo(x + 55, h); g.fill(); }
   const bar = (x, y, a, b, vert) => { const q = vert ? g.createLinearGradient(x, 0, x + a, 0) : g.createLinearGradient(0, y, 0, y + b); q.addColorStop(0, '#6d757c'); q.addColorStop(.25, '#c3c9ce'); q.addColorStop(.7, '#9aa2a9'); q.addColorStop(1, '#5d656c'); g.fillStyle = q; g.fillRect(x, y, a, b); };
   for (let x = 0; x <= w; x += 256) bar(x - 7, 0, 14, h, true);
   bar(0, h * .3, w, 9); bar(0, 0, w, 12); bar(0, h - 20, w, 20);
-});
+};
+T.window = canvasTex(1024, 512, winArt(false)); T.winG = canvasTex(1024, 512, winArt(true));
 // 1층 정문 쪽 창: 은색 창틀만 그리고 유리는 비쳐 보이게 → 로비에서 진짜 바깥 거리가 보임
 T.winF = canvasTex(1024, 512, (g, w, h) => {
   g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(214,232,242,.09)'; g.fillRect(0, 0, w, h);
@@ -1267,36 +1297,69 @@ T.steel = canvasTex(256, 256, (g, w, h) => {
 });
 
 // 비전홀 LED (전면)
-T.led = canvasTex(2048, 768, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, w, h);
-  gr.addColorStop(0, '#0c1c55'); gr.addColorStop(.5, '#2337a3'); gr.addColorStop(1, '#3a1f78');
+// 바탕 (교회 홈페이지 2026년 예배 사진): 위는 짙은 파랑에 둥근 빛줄, 아래 1/3은 비스듬한 밝은 선 밑에 빗금 무늬 띠, 오른쪽 아래 교회 이름, 왼쪽 아래 본문
+function ledBg(g, w, h, title, sub) {
+  let gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#160c74'); gr.addColorStop(.22, '#1f179c'); gr.addColorStop(.5, '#2b3be0'); gr.addColorStop(.78, '#1f179c'); gr.addColorStop(1, '#160c74');
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 6; i++) {
-    const r = g.createRadialGradient(rnd() * w, rnd() * h, 0, rnd() * w, rnd() * h, 500 + rnd() * 400);
-    r.addColorStop(0, 'rgba(120,150,255,.25)'); r.addColorStop(1, 'rgba(120,150,255,0)');
-    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  gr = g.createRadialGradient(w / 2, h * .3, 0, w / 2, h * .3, w * .36); gr.addColorStop(0, 'rgba(92,130,255,.42)'); gr.addColorStop(1, 'rgba(92,130,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (const s of [0, 1]) {
+    g.save(); if (s) { g.translate(w, 0); g.scale(-1, 1); }
+    g.fillStyle = 'rgba(150,180,255,.2)'; for (let x = 70; x < w * .22; x += 17) for (let y = 40; y < h * .6; y += 17) { const d = Math.hypot((x - w * .25) / (w * .22), (y - h * .42) / (h * .6)); if (d < .98) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); } }
+    for (const [k, a, lw] of [[1, .8, 7], [1.03, .34, 26], [1.1, .16, 46]]) { g.strokeStyle = `rgba(108,166,255,${a})`; g.lineWidth = lw; g.beginPath(); g.ellipse(w * .25, h * .42, w * .235 * k, h * .66 * k, 0, Math.PI * .82, Math.PI * 1.42); g.stroke(); }
+    g.restore();
   }
-  g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 2;
-  for (let x = -h; x < w; x += 46) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); }
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `700 104px ${FONT}`; g.fillText('여호와는 나의 목자시니', w / 2, h * .40);
-  g.fillText('내가 부족함이 없으리로다', w / 2, h * .58);
-  g.font = `500 44px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText('시편 23:1', w / 2, h * .76);
-  g.font = `700 34px ${FONT}`; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.6)';
-  g.fillText('HAPPY CHURCH · HEALTHY CHURCH', w - 60, h - 50);
+  // 아래 띠
+  const m0 = h * .655, m1 = h * .63, band = () => { g.beginPath(); g.moveTo(0, m0); g.lineTo(w, m1); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); };
+  g.save(); band(); g.clip();
+  gr = g.createLinearGradient(0, m1, w, h); gr.addColorStop(0, '#163cc0'); gr.addColorStop(.45, '#2f6ff4'); gr.addColorStop(.7, '#2a5fe6'); gr.addColorStop(1, '#1534a8'); g.fillStyle = gr; g.fillRect(0, m1, w, h);
+  for (const [x, a] of [[w * .3, .13], [w * .62, .1], [w * .86, .14]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(x, m1); g.lineTo(x + 190, m1); g.lineTo(x + 470, h); g.lineTo(x + 280, h); g.fill(); }
+  g.strokeStyle = 'rgba(190,215,255,.2)'; g.lineWidth = 2; for (const [a, b] of [[-300, w * .3], [w * .68, w + 40]]) for (let x = a; x < b; x += 15) { g.beginPath(); g.moveTo(x, m1); g.lineTo(x + 300, h); g.stroke(); }
+  g.restore();
+  g.strokeStyle = 'rgba(130,190,255,.45)'; g.lineWidth = 20; g.beginPath(); g.moveTo(0, m0); g.lineTo(w, m1); g.stroke(); g.strokeStyle = '#d9ebff'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, m0); g.lineTo(w, m1); g.stroke();
+  g.textBaseline = 'middle'; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `400 36px ${FONT}`; g.fillText('H A P P Y  C H U R C H', w - 56, h * .715); g.fillText('H E A L T H Y  C H U R C H', w - 56, h * .77);
+  g.fillStyle = 'rgba(214,230,255,.8)'; g.font = `400 19px ${FONT}`; g.fillText('O R Y U N   C O M M U N I T Y   C H U R C H', w - 56, h * .82);
+  if (title) {
+    const cx = w * .17, y = h * .755; g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = `700 46px ${FONT}`; g.fillText(title, cx, y);
+    gr = g.createLinearGradient(cx - 260, 0, cx + 260, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, '#ffffff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(cx - 260, y + 36, 520, 3);
+    for (const s of [-1, 1]) { g.fillStyle = '#ffffff'; g.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? 3 : 12, a = k * Math.PI / 4; g.lineTo(cx + s * 210 + Math.cos(a) * r, y + 37.5 + Math.sin(a) * r); } g.fill(); }
+    if (sub) { g.fillStyle = 'rgba(226,238,255,.9)'; g.font = `500 28px ${FONT}`; g.fillText(sub, cx, y + 70); }
+  }
+  g.textAlign = 'center';
+}
+T.led = canvasTex(2048, 768, (g, w, h) => {
+  for (let i = 0; i < 30; i++) rnd();   // 예전 그림이 쓰던 만큼 난수를 넘김
+  ledBg(g, w, h, '오늘의 말씀', '시편 23:1');
+  g.fillStyle = '#fff'; g.font = `700 108px ${FONT}`; g.fillText('여호와는 나의 목자시니', w / 2, h * .25);
+  g.fillText('내가 부족함이 없으리로다', w / 2, h * .45);
 });
-// LED 위 표어 띠
-T.banner = canvasTex(2048, 128, (g, w, h) => {
-  g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#d9c9a3'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `700 64px "Batang","Nanum Myeongjo",serif`; g.fillText('하나님이 함께하시니, 강하고 담대하라', w / 2, h / 2 + 2);
+// 강단 위 큰 현수막 (2026년 예배 사진): 까만 바탕에 흰 붓글씨 표어, 가운데 사람 그림. 붓글씨는 미리 구워 둔 그림
+T.banner = canvasTex(2048, 190, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#201e1d'); gr.addColorStop(1, '#141312'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.textBaseline = 'middle'; g.fillStyle = '#a89069'; g.font = '600 19px Georgia,"Times New Roman",serif'; g.textAlign = 'center';
+  g.fillText('GOD IS WITH US,', 800, 160); g.fillText('BE STRONG AND COURAGEOUS', 1420, 160);
+  g.fillStyle = 'rgba(236,228,214,.7)'; g.font = `500 18px ${FONT}`; g.fillText('여호수아 1장 9절', w / 2 + 24, 172);
+  g.textAlign = 'right'; g.fillStyle = 'rgba(214,196,160,.5)'; g.font = `500 13px ${FONT}`; g.fillText('O R Y U N   C O M M U N I T Y   C H U R C H', w - 90, 20);
+  // 무릎 꿇은 사람을 일으켜 세우는 그림
+  g.save(); g.translate(1046, 30); g.fillStyle = '#f3eee4';
+  g.beginPath(); g.arc(-26, 13, 11, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(-36, 24); g.quadraticCurveTo(-24, 20, -14, 27); g.quadraticCurveTo(-4, 42, 20, 60); g.lineTo(16, 67); g.quadraticCurveTo(-4, 58, -12, 50); g.quadraticCurveTo(-8, 82, 2, 112); g.quadraticCurveTo(-34, 122, -74, 112); g.quadraticCurveTo(-52, 92, -48, 62); g.quadraticCurveTo(-48, 36, -36, 24); g.fill();
+  g.beginPath(); g.arc(30, 66, 10, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(34, 76); g.quadraticCurveTo(58, 74, 68, 92); g.quadraticCurveTo(82, 98, 86, 112); g.lineTo(24, 112); g.quadraticCurveTo(20, 104, 34, 100); g.quadraticCurveTo(24, 92, 34, 76); g.fill();
+  g.restore();
+  const im = new Image(); im.onload = () => { g.drawImage(im, 0, 0, 770, 150, 190, 12, 770, 134); g.drawImage(im, 896, 0, 604, 150, 1165, 12, 604, 134); T.banner.needsUpdate = true; }; im.src = 'data:image/webp;base64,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';
 });
-// 루버 벽 뒤 따뜻한 빛 (아래가 밝음)
-T.warm = canvasTex(64, 256, (g, w, h) => {
-  const gr = g.createLinearGradient(0, h, 0, 0);
-  gr.addColorStop(0, '#f6c47c'); gr.addColorStop(.45, '#b87b3e'); gr.addColorStop(1, '#3a2414');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+// 십자가 창 뒤의 빛: 십자가 가로대 언저리는 창에서 드는 환한 빛, 아래는 따뜻한 조명
+T.crossB = canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = '#170c07'; g.fillRect(0, 0, w, h);
+  let gr = g.createLinearGradient(0, 0, 0, h); for (const [p, a] of [[0, .05], [.1, .3], [.2, .95], [.285, 1], [.36, .95], [.45, .42], [.58, .06], [1, 0]]) gr.addColorStop(p, `rgba(255,248,228,${a})`); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  gr = g.createLinearGradient(0, 0, w, 0); for (const [p, a] of [[.3, 0], [.42, .5], [.58, .5], [.7, 0]]) gr.addColorStop(p, `rgba(255,236,200,${a})`); g.fillStyle = gr; g.fillRect(0, 0, w, h * .7);
+  gr = g.createRadialGradient(w / 2, h * 1.02, 0, w / 2, h * 1.02, h * .62); gr.addColorStop(0, 'rgba(255,186,104,.95)'); gr.addColorStop(.45, 'rgba(214,122,58,.5)'); gr.addColorStop(1, 'rgba(120,60,24,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
 });
+// 빛 번짐: 아래에서 위로 옅어짐 (빛기둥, 벽을 비추는 조명), 전광판 빛이 바닥에 비친 자리
+T.fadeUp = canvasTex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.25, '#8a8a8a'); gr.addColorStop(.65, '#2a2a2a'); gr.addColorStop(1, '#000000'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+T.uplight = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (const x of [.27, .73]) { const gr = g.createRadialGradient(w * x, h, 0, w * x, h, h * .72); gr.addColorStop(0, 'rgba(255,170,96,.95)'); gr.addColorStop(.3, 'rgba(196,104,52,.45)'); gr.addColorStop(1, 'rgba(60,24,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } });
+T.spill = canvasTex(128, 32, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); }, c = 255 * s(Math.min(x, w - 1 - x) / 26) * Math.pow(y / (h - 1), 1.7), i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = c; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); });
+for (const k of ['fadeUp', 'uplight', 'spill', 'crossB']) T[k].wrapS = T[k].wrapT = THREE.ClampToEdgeWrapping;
 /* ── 그레이스홀 기도제목 전광판: 10초마다 다음 기도제목 ── */
 /* =========================================================
    실제 건물 재질 (사용자 영상 11편을 보고 색·크기를 맞춤)
@@ -1366,7 +1429,7 @@ function surfGLSL() {
   return `
 varying vec3 vWP; varying vec3 vWN;
 uniform sampler2D tN0, tN1;
-uniform vec4 uT, uG, uB, uLamp, uWinR, uSh, uK, uM; uniform vec3 uJ, uC0, uC1, uEnv, uLc; uniform vec2 uLr, uBd;
+uniform vec4 uT, uG, uB, uLamp, uWinR, uSh, uK, uM; uniform vec3 uJ, uC0, uC1, uEnv, uLc; uniform vec2 uLr, uBd; uniform float uDim;
 float sHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float lampD(vec2 p) { vec2 q = abs(fract((p - uLamp.zw) / uLamp.xy + .5) - .5) * uLamp.xy; return uLr.y > 0. ? max(q.x - uLr.x, q.y - uLr.y) : length(q) - uLr.x; }
 void surfPaint(inout vec3 outc) {
@@ -1444,6 +1507,7 @@ void surfPaint(inout vec3 outc) {
       if (h < uB.a) { col = uB.rgb * (.85 + .3 * n0.b); col += .1 * smoothstep(uB.a - .012, uB.a - .004, h); }
     }
   }
+  if (uDim < .999 && vWP.z < -6.) col *= mix(uDim, 1., 1. - smoothstep(-39.5, -35., vWP.z));   // 본당 객석 조명 (무대는 그대로)
   outc = col;
 }
 `;
@@ -1459,7 +1523,7 @@ function surf(o) {
     tN0: { value: n0 }, tN1: { value: n1 }, uT: { value: V4(o.t || [50, 50, 0, 0]) }, uG: { value: V4(o.g || [0, 0, 0, 0]) }, uB: { value: new THREE.Vector4(b.x, b.y, b.z, o.base ? o.base[1] : 0) },
     uLamp: { value: V4(lp.slice(0, 4)) }, uLr: { value: new THREE.Vector2(lp[4] || 0, lp[5] || 0) }, uLc: { value: C(o.lc || '#fff4e0') }, uWinR: { value: V4(o.win || [0, 0, 0, 0]) }, uSh: { value: V4(o.sh || [1, .96, .97, .88]) },
     uK: { value: V4([o.gs || 1, o.v ?? .03, o.wood || 0, o.fleck || 0]) }, uM: { value: V4([o.rot ? 1 : 0, o.gloss || 0, o.H || 0, o.ao ?? 1]) },
-    uJ: { value: C(o.j || '#888888') }, uC0: { value: C(o.c[0]) }, uC1: { value: C(o.c[1]) }, uEnv: { value: C(o.env || '#dcd7cd') }, uBd: { value: new THREE.Vector2(...(o.band || [0, 0])) },
+    uDim: houseU, uJ: { value: C(o.j || '#888888') }, uC0: { value: C(o.c[0]) }, uC1: { value: C(o.c[1]) }, uEnv: { value: C(o.env || '#dcd7cd') }, uBd: { value: new THREE.Vector2(...(o.band || [0, 0])) },
   };
   const m = new THREE.MeshBasicMaterial({ color: o.c[1] });
   if (o.herr) m.defines = { HERR: 1 };
@@ -1641,15 +1705,18 @@ const SM = {
   greenP: surf({ t: [6, .1, 0, .026], rot: 1, j: '#0f4c40', c: ['#1b7a66', '#35a389'], g: [0, 0, .4, 0], v: .03 }),
   hallWood: surf({ t: [2.4, 1.2, 0, .02], rot: 1, j: '#3a2010', c: ['#7a4a26', '#c98d57'], wood: 1.3, gs: .8, v: .08, ao: 0, sh: [1, .8, .8, .82] }),
   // 본당 (사용자가 준 사진 두 장의 색): 밝은 회색 바닥, 붉은 나무 강단, 황금빛 나무 벽, 밝은 벽판, 나무색 천장
-  hallCarpet: surf({ c: ['#7d7c7a', '#c9c7c2'], g: [.12, 0, .1, .8], gs: .9, sh: [1, .8, .8, .8] }),
-  hallCarpetUp: surf({ c: ['#6f6d6b', '#b4b1ac'], g: [.12, 0, .1, .8], gs: .9, sh: [1, .8, .8, .8] }),
+  hallCarpet: surf({ c: ['#565953', '#a9aba1'], g: [.2, 0, .1, .9], gs: .9, sh: [1, .8, .8, .8] }),
+  hallCarpetUp: surf({ c: ['#52554f', '#a0a298'], g: [.2, 0, .1, .9], gs: .9, sh: [1, .8, .8, .8] }),
+  hallTile: surf({ t: [2.6, 1.7, 0, .012], j: '#8a7a60', c: ['#c8b592', '#f2e4c8'], g: [0, .22, .25, 0], gs: 1, v: .03, ao: 0, sh: [1, .8, .92, .84] }),   // 무대 양옆 앞벽의 큰 크림색 판
+  hallDark: surf({ t: [40, .34, 0, .06], rot: 1, j: '#0d0805', c: ['#2c190e', '#5e3a22'], wood: 1, gs: .7, ao: 0 }),   // 전광판 위 짙은 세로 나무살
+  hallSide: surf({ t: [40, .26, 0, .05], j: '#200d06', c: ['#5e2e1b', '#a3603c'], wood: 1, gs: .7, v: .05, ao: 0, sh: [1, .8, .72, .9] }),   // 무대 양옆 붉은 가로 나무살
   hallGold: surf({ t: [2.4, 1.2, 0, .012], rot: 1, j: '#6e4a22', c: ['#94662f', '#e3b872'], wood: 1, gs: .8, v: .05, ao: 0, sh: [1, .72, .86, .88] }),
   hallBack: surf({ t: [5, .62, 0, .02], rot: 1, j: '#40260f', c: ['#74481f', '#c08a4c'], wood: 1.2, gs: .7, v: .07, ao: 0, sh: [1, .8, .82, .84] }),
   hallCream: surf({ c: ['#cfc0a0', '#fbf2de'], g: [.1, 0, .35, .1], gs: 1.1, ao: 0, sh: [1, .8, .96, .84] }),
   hallPanel: surf({ t: [2.6, 9, 0, .022], j: '#57524a', c: ['#cfcbc1', '#fbfaf6'], g: [0, 0, .2, .1], ao: 0, base: ['#b0793c', .85], sh: [1, .8, .9, .96] }),
   hallCeil: surf({ t: [3.6, 1.2, 0, .016], j: '#3b2411', c: ['#6a4322', '#b27c46'], wood: 1, gs: .9, v: .05, lamp: LP.vh, lc: '#fff3d8', sh: [1, .82, .9, .9] }),
   hallLow: surf({ t: [3, 1.5, 0, .014], j: '#33200f', c: ['#5c3a1e', '#9c6c3e'], wood: 1, gs: .9, v: .05, lamp: LP.vlow, lc: '#fff0d2', sh: [1, .85, .9, .9] }),
-  hallStage: surf({ t: [1.8, .13, -1, .002], j: '#4a1c13', c: ['#8a3a28', '#dc9474'], wood: 1.1, gs: .5, v: .1, gloss: 1, env: '#b79c86', lamp: LP.vh, H: 17.8 }),
+  hallStage: surf({ t: [1.8, .13, -1, .002], j: '#351009', c: ['#642617', '#b9694c'], wood: 1.1, gs: .5, v: .1, gloss: 1, env: '#b79c86', lamp: LP.vh, H: 17.8 }),
   hallRiser: surf({ t: [2.4, 2, 0, .004], j: '#2a0f0a', c: ['#3f1a12', '#8a4632'], wood: 1.2, gs: .6, v: .04, ao: 0, sh: [1, .8, .95, .8] }),
   hallGrille: surf({ t: [30, .16, 0, .05], j: '#1c1510', c: ['#4a3722', '#7b5f3d'], wood: .8, gs: .6, ao: 0 }),
   graceCarpet: carpetS('#6b6461'), graceAisle: carpetS('#45403e'), redCarpet: carpetS('#7a3b34'), blueCarpet: carpetS('#4a6288'), gymCarpet: carpetS('#2c2f33'), qCarpet: carpetS('#6b5a50'),
@@ -1980,15 +2047,16 @@ const seatGeo = {
   shell: new THREE.BoxGeometry(0.5, 0.56, 0.05).translate(0, 0.72, 0.3),
   base: new THREE.BoxGeometry(0.46, 0.4, 0.3).translate(0, 0.2, 0.05),
   arm: new THREE.BoxGeometry(0.045, 0.05, 0.42).translate(-0.285, 0.665, 0.02),
+  plate: new THREE.BoxGeometry(0.09, 0.034, 0.01).translate(0, 0.93, 0.329),
 };
 const seats = perLevel();
-const WOODC = new Set([0x7a4a2c, 0x7a4a2a, 0x4a2a16, 0x7a5a3a, 0x4a3422]);   // 나무로 된 의자 색 → 나뭇결을 입힘
+const WOODC = new Set([0x9a5830, 0x7a4a2c, 0x7a4a2a, 0x4a2a16, 0x7a5a3a, 0x4a3422]);   // 나무로 된 의자 색 → 나뭇결을 입힘
 const seatMat = c => WOODC.has(c) ? woodS(c, { sh: [.98, .6, .84, .62] }) : L(c);
 function addSeats(lv, list, fabricColor, shellColor, arm = 0) {
   const y = LEVEL_Y[lv];
   const fabric = seatMat(fabricColor), shell = seatMat(shellColor), base = L(0x3a302c);
   const parts = [[seatGeo.cushion, fabric], [seatGeo.back, fabric], [seatGeo.shell, shell], [seatGeo.base, base]];
-  if (arm) parts.push([seatGeo.arm, L(arm)]);   // 밝은 나무 팔걸이 (본당 의자)
+  if (arm) parts.push([seatGeo.arm, L(arm)], [seatGeo.plate, L(0xdcb766)]);   // 밝은 나무 팔걸이, 등받이 뒤 놋쇠 번호판 (본당 의자)
   const meshes = parts.map(([g, m]) => new THREE.InstancedMesh(g, m, list.length));
   const o = new THREE.Object3D();
   list.forEach((s, i) => {
@@ -2528,7 +2596,7 @@ function buildFoyers() {
     } else {
       for (const [a, b, c, d] of cutHole([[-36, 36, HZ, 10]], TOWER_HOLE)) { box(a, b, y0 - 0.3, y0, c, d, lv === 3 ? SM.metalC : SM.acou); floorRect(SM.greyT, 1, a, b, c, d, y0 + 0.01); }
     }
-    texPlane(T.window, 8, 4, TOWER.x1 + 0.15, 36, y0, y1, 9.95, 'nz', { basic: true });
+    texPlane(lv === 2 ? T.winG : T.window, 8, 4, TOWER.x1 + 0.15, 36, y0, y1, 9.95, 'nz', { basic: true });
     westWall(lv, HZ, y0, y1);
     wallGap(lv === 2 ? SM.granW : SM.stucco, 1, 1, HZ, 10, y0, y1, 36, 'nx', rdoorOf(lv));   // 오른쪽 계단 문
     // 비전홀 문: 2·4층은 x ±10~14, 3층은 좌석 사이 통로로 이어지는 x ±20.5~23.5
@@ -2575,26 +2643,26 @@ function arcSlab(r, y0, y1, top, side, inner = 0) {
   const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: y1 - y0, bevelEnabled: false, steps: 1 }).rotateX(-Math.PI / 2), [top, side]);
   m.position.y = y0; addTo(m); occl.push(m); return m;
 }
-// 흰 강대상 (사진): 넓은 윗판, 양옆 흰 기둥 두 개씩, 넓은 받침, 앞뒤 판에 금빛 십자가
-function whitePulpit(x, y, z) {
-  const lit = (c, k) => L(c, { emissive: c, emissiveIntensity: k });   // 뒤쪽(설교자 쪽)도 하얗게 보이게 조금 밝힘
-  const w = lit(0xe9e6df, .32), w2 = lit(0xd6d1c5, .3), w3 = lit(0xf0ede6, .34), gold = lit(0xc08a2c, .3), cyl = (r0, r1, h, dx, dy, dz, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 18), m); c.position.set(x + dx, y + dy, z + dz); addTo(c); };
+// 나무 강대상 (2026년 예배 사진): 계단 받침, 가운데가 들어간 나무 기둥, 위로 벌어지는 짙은 남색 몸통에 둥근 교회 표시, 나무 윗판, 마이크 두 개
+function woodPulpit(x, y, z) {
+  const W = woodS(0x9c5a34), W2 = woodS(0x6e3a20), W3 = woodS(0xab6a3e), navy = L(0x30364a, { emissive: 0x1a2032, emissiveIntensity: .5 }), blk = L(0x1a1b1e);
   const b = (x0, x1, y0, y1, z0, z1, m) => box(x + x0, x + x1, y + y0, y + y1, z + z0, z + z1, m);
-  b(-0.95, 0.95, 0, 0.09, -0.44, 0.44, w); b(-0.88, 0.88, 0.09, 0.15, -0.38, 0.38, w2);
-  b(-0.43, 0.43, 0.15, 1.02, -0.25, 0.25, w);
-  for (const s of [-1, 1]) {
-    for (const dz of [-0.17, 0.17]) { cyl(0.05, 0.062, 0.62, s * 0.68, 0.52, dz, w3); cyl(0.085, 0.085, 0.05, s * 0.68, 0.18, dz, w2); }
-    b(Math.min(s * 0.55, s * 0.81), Math.max(s * 0.55, s * 0.81), 0.83, 0.94, -0.28, 0.28, w); b(Math.min(s * 0.5, s * 0.87), Math.max(s * 0.5, s * 0.87), 0.94, 1.02, -0.32, 0.32, w2);
-  }
-  b(-0.98, 0.98, 1.02, 1.09, -0.44, 0.44, w); b(-1.08, 1.08, 1.09, 1.17, -0.5, 0.5, w3);
-  b(-0.3, 0.3, 1.17, 1.2, -0.24, 0.2, L(0x2a2220)); b(-0.27, 0.27, 1.2, 1.225, -0.21, 0.17, L(0xfaf6ea));   // 펼친 성경
-  const roof = new THREE.Shape([new THREE.Vector2(-0.3, 0), new THREE.Vector2(0, 0.17), new THREE.Vector2(0.3, 0), new THREE.Vector2(0.25, 0), new THREE.Vector2(0, 0.135), new THREE.Vector2(-0.25, 0)]);
-  for (const s of [1, -1]) {   // 앞(회중 쪽)과 뒤(설교자 쪽)
-    const f = z + s * 0.25, slab = (x0, x1, y0, y1, t, m) => box(x + x0, x + x1, y + y0, y + y1, Math.min(f, f + s * t), Math.max(f, f + s * t), m);
-    slab(-0.36, 0.36, 0.22, 0.95, 0.012, w2); slab(-0.33, 0.33, 0.25, 0.92, 0.02, w);
-    slab(-0.018, 0.018, 0.36, 0.8, 0.036, gold); slab(-0.12, 0.12, 0.63, 0.666, 0.036, gold);
-    const g = new THREE.Mesh(new THREE.ShapeGeometry(roof), L(0xd2ccbd, { side: THREE.DoubleSide })); g.position.set(x, y + 0.74, f + s * 0.024); addTo(g);
-  }
+  b(-0.84, 0.84, 0, 0.08, -0.5, 0.5, W2); b(-0.74, 0.74, 0.08, 0.16, -0.42, 0.42, W);
+  b(-0.58, -0.09, 0.16, 0.84, -0.27, 0.27, W); b(0.09, 0.58, 0.16, 0.84, -0.27, 0.27, W); b(-0.09, 0.09, 0.16, 0.84, -0.22, 0.22, W2);
+  const s = new THREE.Shape([[-0.68, 0], [0.68, 0], [0.98, 0.27], [-0.98, 0.27]].map(p => new THREE.Vector2(...p)));
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.66, bevelEnabled: false }), navy); m.position.set(x, y + 0.84, z - 0.33); addTo(m); occl.push(m);
+  b(-1.06, 1.06, 1.11, 1.17, -0.44, 0.44, W3); b(-1.06, 1.06, 1.17, 1.21, 0.38, 0.44, W3);
+  b(-0.62, 0.62, 0.9, 1.08, -0.345, -0.325, L(0x15181f));   // 설교자 쪽 선반
+  const seal = new THREE.Mesh(new THREE.CircleGeometry(0.145, 40), B(0xffffff, { map: textTex(256, 256, (g, w) => {
+    const c = w / 2, ring = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); };
+    ring(128, '#c9a24a'); ring(120, '#26305c'); ring(90, '#c9a24a'); ring(85, '#f6f2e8');
+    g.fillStyle = '#e9d9ae'; g.font = `700 21px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    [...'ORYUN COMMUNITY CHURCH ·'].forEach((ch, i, a) => { g.save(); g.translate(c, c); g.rotate(i / a.length * Math.PI * 2 - 2.6); g.fillText(ch, 0, -104); g.restore(); });
+    g.fillStyle = '#8c2a33'; g.fillRect(c - 7, 66, 14, 84); g.fillRect(c - 30, 88, 60, 13); g.fillStyle = '#26305c'; g.font = `800 27px ${FONT}`; g.fillText('오륜교회', c, 176);
+  }) })); seal.position.set(x, y + 0.98, z + 0.334); addTo(seal);
+  b(-0.3, 0.3, 1.17, 1.2, -0.3, 0.12, L(0x2a2220)); b(-0.27, 0.27, 1.2, 1.225, -0.27, 0.09, L(0xfaf6ea));   // 펼친 성경
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.03), blk); scr.position.set(x + 0.62, y + 1.3, z - 0.02); scr.rotation.x = 0.5; addTo(scr);
+  for (const k of [-1, 1]) { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.46, 6), blk), q = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.05, 4, 8), blk); p.position.y = 0.23; q.position.y = 0.48; g.add(p, q); g.position.set(x + k * 0.5, y + 1.19, z + 0.3); g.rotation.set(-0.5, 0, k * 0.55); addTo(g); }
 }
 // 강단 끝(회중 쪽을 비추는 낮은 쐐기 모양) 모니터 스피커: 비스듬한 면이 설교자를 봄
 function wedge(x, y, z, w = 0.95) {
@@ -2603,14 +2671,20 @@ function wedge(x, y, z, w = 0.95) {
   const m = new THREE.Mesh(g, L(0x26272a)); m.position.set(x + w / 2, y, z); addTo(m); occl.push(m);
   const p = plane(w - 0.12, 0.44, L(0x3f4246), x, y + 0.268, z + 0.223, 'nz'); p.rotation.set(-Math.PI / 2 + 0.65, 0, 0); p.scale.y = 1; p.material.side = THREE.DoubleSide;
 }
-// 강단 오른쪽 끝의 악기 자리 (사진): 흰 지붕 유리 부스 안에 드럼, 앞에 건반·악보대
+// 강단 오른쪽의 드럼 방 (2026년 예배 사진): 앞이 둥근 짙은 유리방, 밝은 나무 테두리와 낮은 나무 벽, 앞에 찬송가 꽂이. 밖에 건반·기타·보면대·마이크
 function stageBand(y) {
-  const W = L(0xf3f0e9), gl = B(0xdcebf2, { transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }), blk = L(0x232427), chrome = L(0xc4c9ce), red = L(0x8f2b2b), brass = L(0xd9b45a), skin = L(0xf4f1e8);
-  const x0 = 17.4, x1 = 21.4, z0 = -46.9, z1 = -43.9, h = 2.35, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-  box(x0 - 0.15, x1 + 0.15, y + h, y + h + 0.24, z0 - 0.1, z1 + 0.18, W); box(x0, x1, y, y + 0.12, z0, z1, L(0x3a2a24));
-  for (const px of [x0, x1]) for (const pz of [z0, z1]) box(px - 0.07, px + 0.07, y, y + h, pz - 0.07, pz + 0.07, W);
-  box(mx - 0.03, mx + 0.03, y + 0.12, y + h, z1 - 0.03, z1 + 0.03, W);
-  plane(x1 - x0, h - 0.12, gl, mx, y + 0.12 + (h - 0.12) / 2, z1, 'pz'); plane(z1 - z0, h - 0.12, gl, x0, y + 0.12 + (h - 0.12) / 2, mz, 'px'); plane(z1 - z0, h - 0.12, gl, x1, y + 0.12 + (h - 0.12) / 2, mz, 'px');
+  const W = L(0xf3f0e9), oak = woodS(0xc08a56), oak2 = woodS(0xa06c3e), gl = B(0x9fc0c4, { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), blk = L(0x232427), chrome = L(0xc4c9ce), red = L(0x2b2f38), brass = L(0xd9b45a), skin = L(0xf4f1e8);
+  const mx = 23.7, zb = -47.75, rx = 3.9, rz = 3.55, h = 3.0, mz = -46.0, N = 13, P = i => { const a = -Math.PI / 2 + Math.PI * i / N; return [mx + rx * Math.sin(a), zb + rz * Math.cos(a)]; };
+  const seg = (i, y0, y1, t, m, out = 0) => { const [ax, az] = P(i), [bx, bz] = P(i + 1), len = Math.hypot(bx - ax, bz - az), o = new THREE.Mesh(new THREE.BoxGeometry(len + 0.06, y1 - y0, t), m), an = Math.atan2(-(bz - az), bx - ax); o.position.set((ax + bx) / 2 + Math.sin(an) * out, y + (y0 + y1) / 2, (az + bz) / 2 + Math.cos(an) * out); o.rotation.y = an; addTo(o); return o; };
+  for (let i = 0; i < N; i++) {
+    const end = i < 2 || i > N - 3;
+    seg(i, h, h + 0.5, 0.24, oak, 0.05); seg(i, 0, end ? h : 0.85, 0.14, end ? oak2 : oak); if (!end) { seg(i, 0.85, 0.9, 0.2, oak2); const p = seg(i, 0.9, h, 0.02, gl); occl.push(p); }
+    if (!end && i > 2) { const [ax, az] = P(i); const p = new THREE.Mesh(UNIT, blk); p.scale.set(0.05, h - 0.9, 0.05); p.position.set(ax, y + 0.9 + (h - 0.9) / 2, az); addTo(p); }
+  }
+  { const pts = []; for (let i = 0; i <= N; i++) { const [a, c] = P(i); pts.push(new THREE.Vector2(a, -c)); } const top = new THREE.ShapeGeometry(new THREE.Shape(pts)); const t = new THREE.Mesh(top, L(0x2b221c, { side: THREE.DoubleSide })); t.rotation.x = -Math.PI / 2; t.position.y = y + h + 0.42; addTo(t);
+    const f = new THREE.Mesh(top, L(0x3a2a24)); f.rotation.x = -Math.PI / 2; f.position.y = y + 0.03; addTo(f); plane(2 * rx, h, L(0x241a14), mx, y + h / 2, zb + 0.03, 'pz'); }
+  // 앞쪽 찬송가 꽂이
+  { const sx = 22.4, sz = -43.86, o = 0.52; box(sx - o, sx + o, y, y + 0.72, sz - 0.28, sz, oak2); const n = 13, bk = new THREE.InstancedMesh(UNIT, L(0x1f8a83), n), q = new THREE.Object3D(); for (let i = 0; i < n; i++) { q.position.set(sx - o + 0.1 + i * 0.07, y + 0.86, sz - 0.14); q.rotation.z = -0.1; q.scale.set(0.05, 0.3, 0.2); q.updateMatrix(); bk.setMatrixAt(i, q.matrix); } addTo(bk); }
   const drum = (r, d, x, dy, z, rx = 0, m = red) => { const c = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 22), m), t = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.025, 22), chrome), k = new THREE.Mesh(new THREE.CircleGeometry(r * 0.96, 22), skin);
     t.position.y = d / 2; k.position.y = d / 2 + 0.014; k.rotation.x = -Math.PI / 2; c.add(a, t, k); c.position.set(x, y + dy, z); c.rotation.x = rx; addTo(c); };
   drum(0.33, 0.42, mx, 0.47, mz + 0.35, Math.PI / 2); drum(0.17, 0.22, mx - 0.24, 0.98, mz + 0.2, 0.35); drum(0.17, 0.22, mx + 0.24, 0.98, mz + 0.2, 0.35); drum(0.23, 0.4, mx + 0.75, 0.4, mz - 0.1); drum(0.19, 0.16, mx - 0.7, 0.68, mz - 0.1, 0, chrome);
@@ -2618,17 +2692,62 @@ function stageBand(y) {
   cym(0.27, mx - 0.85, 1.35, mz + 0.35, 0.12); cym(0.3, mx + 0.9, 1.45, mz + 0.35, -0.14); cym(0.19, mx - 1.05, 0.95, mz - 0.2, 0);
   drum(0.2, 0.08, mx, 0.55, mz - 0.65, 0, blk); box(mx - 0.03, mx + 0.03, y + 0.12, y + 0.5, mz - 0.68, mz - 0.62, chrome);
   // 건반 (강단 가운데를 봄)과 악보대·마이크
-  const kx = 18.3, kz = -42.5; box(kx - 0.75, kx + 0.75, y + 0.78, y + 0.9, kz - 0.18, kz + 0.18, blk); box(kx - 0.7, kx + 0.7, y + 0.9, y + 0.915, kz - 0.16, kz + 0.02, W);
+  const kx = 26.2, kz = -43.5; box(kx - 0.75, kx + 0.75, y + 0.78, y + 0.9, kz - 0.18, kz + 0.18, blk); box(kx - 0.7, kx + 0.7, y + 0.9, y + 0.915, kz - 0.16, kz + 0.02, W);
   for (let i = 0; i < 20; i++) if (i % 7 !== 2 && i % 7 !== 6) box(kx - 0.66 + i * 0.066, kx - 0.63 + i * 0.066, y + 0.915, y + 0.925, kz - 0.07, kz + 0.02, blk);
   for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.045, 0.045), blk); l.position.set(kx, y + 0.4, kz + s * 0.06); l.rotation.z = s * 0.74; addTo(l); }
   const stand = (x, z, ry) => { const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.05, 6), blk), top = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.02), blk), pap = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.28), L(0xfbf8ef, { side: THREE.DoubleSide })), ft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.22, 0.05, 3), blk);
     pole.position.y = 0.55; top.position.set(0, 1.15, 0); top.rotation.x = -0.5; pap.position.set(0, 1.156, 0.02); pap.rotation.x = -0.5; ft.position.y = 0.03; g.add(pole, top, pap, ft); g.position.set(x, y, z); g.rotation.y = ry; addTo(g); };
-  stand(20.5, -42.7, Math.PI); stand(21.4, -43.0, Math.PI - 0.4); stand(16.4, -42.9, Math.PI + 0.5);
-  solid(2, x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1); solid(2, kx - 0.75, kx + 0.75, kz - 0.2, kz + 0.2); solid(2, 20.25, 21.65, -43.2, -42.5); solid(2, 16.2, 16.6, -43.1, -42.7);
+  stand(18.9, -43.6, Math.PI + 0.3); stand(17.5, -44.6, Math.PI + 0.5); stand(24.4, -43.4, Math.PI); stand(27.6, -44.0, Math.PI - 0.5);
+  // 기타 두 대와 베이스 (받침대에 세움)
+  const guitar = (gx, gz, ry, c, k) => { const g = new THREE.Group(), bm = L(c), bd = (r, by, d) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 20), bm); o.rotation.x = Math.PI / 2; o.position.set(0, by, 0); g.add(o); }, d = k ? 0.1 : 0.05;
+    bd(0.2, 0.34, d); bd(0.155, 0.6, d); const hole = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), blk); hole.position.set(0, 0.5, d / 2 + 0.004); g.add(hole);
+    const nk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.03), L(0x3b2518)); nk.position.set(0, 0.98, d / 2); g.add(nk); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.15, 0.03), bm); hd.position.set(0, 1.35, d / 2 - 0.01); g.add(hd);
+    for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 5), blk); l.position.set(s * 0.12, 0.22, -0.12); l.rotation.set(0.35, 0, s * 0.3); g.add(l); }
+    g.position.set(gx, y, gz); g.rotation.set(-0.12, ry, 0); addTo(g); };
+  guitar(17.2, -46.4, -0.25, 0xc98a4b, 1); guitar(18.0, -46.5, -0.2, 0x8f2f2a, 0); guitar(18.8, -46.6, -0.1, 0x2c4a86, 0);
+  const mic = (px, pz, t, ry) => { const g = new THREE.Group(), add = (o, a, b, c) => { o.position.set(a, b, c); g.add(o); return o; }; add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.03, 18), blk), 0, 0.015, 0); add(new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, t, 6), blk), 0, t / 2, 0); const h1 = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.09, 4, 10), chrome), 0, t + 0.05, 0.04); h1.rotation.x = 0.5; g.position.set(px, y, pz); g.rotation.y = ry; addTo(g); };
+  mic(20.9, -43.5, 1.3, 0); mic(25.6, -42.9, 1.2, 0.3); mic(16.2, -43.2, 1.25, -0.3);
+  solid(2, mx - rx, mx + rx, ZBK, -45.4); solid(2, mx - 3.1, mx + 3.1, -45.4, -44.5); solid(2, 21.85, 25.4, -44.5, -43.9); solid(2, kx - 0.75, kx + 0.75, kz - 0.2, kz + 0.2);
+  solid(2, 16.9, 19.1, -46.9, -46.2); solid(2, 18.65, 19.15, -43.8, -43.4); solid(2, 17.25, 17.75, -44.8, -44.4);
+}
+const ZBK = -48;   // 본당 앞벽
+// 강단 조명 (2026년 예배 사진): 현수막 아래 두 줄로 매달린 흰 등과 날개 달린 따뜻한 등, 전광판 앞 바닥의 움직이는 조명 여덟 대와 낮은 줄 조명, 옅은 빛기둥
+const beams = [];
+function stageLights(Y) {
+  const blk = L(0x1b1c1f), o = new THREE.Object3D(), inst = (geo, m, list) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => { o.position.set(p[0], p[1], p[2]); o.rotation.set(p[3] || 0, 0, p[4] || 0); o.scale.setScalar(p[5] || 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); addTo(im); return im; };
+  const par = [], fre = [];
+  for (const [z, y, off] of [[-41.7, Y + 14.6, 0], [-44.7, Y + 14.35, 1.5]]) {
+    for (const dy of [0.42, 0.72]) { const t = new THREE.Mesh(UNIT, blk); t.scale.set(54, 0.07, 0.07); t.position.set(0, y + dy, z); addTo(t); }
+    for (let i = 0; i < 9; i++) par.push([-24 + i * 6 + off * (i < 8 ? 1 : 0), y, z, 0.85]);
+    for (let i = 0; i < 5; i++) fre.push([-21 + i * 10.5 + off, y - 0.05, z, 0.8]);
+  }
+  inst(new THREE.CylinderGeometry(0.2, 0.15, 0.4, 16).rotateX(Math.PI / 2), blk, par); inst(new THREE.CircleGeometry(0.17, 18).translate(0, 0, 0.205), B(0xf6f9ff), par);
+  inst(new THREE.BoxGeometry(0.5, 0.42, 0.5), blk, fre); inst(new THREE.CircleGeometry(0.19, 18).translate(0, 0, 0.256), B(0xffdca6), fre);
+  for (const s of [-1, 1]) inst(new THREE.BoxGeometry(0.6, 0.34, 0.02).translate(0, 0.17, 0).rotateX(s * 0.9 + (s < 0 ? Math.PI : 0)).translate(0, s * 0.22, 0.26), L(0x3b352c), fre);
+  // 바닥의 움직이는 조명
+  const H = [3.3, 6.4, 9.6, 13.4].flatMap(x => [-x, x]).sort((a, b) => a - b), z = -46.85, y = Y + 1.2;
+  inst(new THREE.BoxGeometry(0.62, 0.22, 0.5).translate(0, 0.11, 0), blk, H.map(x => [x, y, z])); inst(new THREE.BoxGeometry(0.09, 0.6, 0.24).translate(0.29, 0.5, 0), blk, H.map(x => [x, y, z])); inst(new THREE.BoxGeometry(0.09, 0.6, 0.24).translate(-0.29, 0.5, 0), blk, H.map(x => [x, y, z]));
+  inst(new THREE.CylinderGeometry(0.25, 0.2, 0.62, 16).rotateX(Math.PI / 2), blk, H.map(x => [x, y + 0.68, z, -0.95])); inst(new THREE.CircleGeometry(0.2, 18).translate(0, 0, 0.315), B(0xdfe9ff), H.map(x => [x, y + 0.68, z, -0.95]));
+  for (const x of H) solid(2, x - 0.32, x + 0.32, z - 0.3, z + 0.3);
+  const bar = [], dot = []; for (const x of [-4.85, -1.9, 1.9, 4.85]) { bar.push([x, y, z + 0.1]); for (let i = 0; i < 10; i++) dot.push([x - 1.08 + i * 0.24, y + 0.12, z + 0.19]); }
+  inst(new THREE.BoxGeometry(2.5, 0.2, 0.18).translate(0, 0.1, 0), blk, bar); inst(new THREE.CircleGeometry(0.075, 12), B(0xdde8ff), dot);
+  // 빛기둥: 아주 옅게, 천천히 흔들림
+  const cone = new THREE.CylinderGeometry(1.25, 0.16, 11.5, 22, 1, true).translate(0, 5.75, 0), add = c => B(c, { map: T.fadeUp, transparent: true, opacity: 0.17, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), mA = add(0x8fb0ff), mB = add(0xffe2b8);
+  H.forEach((x, i) => { const m = new THREE.Mesh(cone, i % 2 ? mA : mB); m.position.set(x, y + 0.75, z + 0.1); m.userData.s = Math.sign(x); addTo(m); beams.push(m); });
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(37, 5.6), B(0x3f5cff, { map: T.spill, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); sp.rotation.set(-Math.PI / 2, 0, Math.PI); sp.position.set(0, y + 0.012, -44.9); addTo(sp);   // 전광판 빛이 무대 바닥에 비침
+  // 양옆 벽 높은 곳의 네 구 조명
+  for (const s of [-1, 1]) { const x = s * 26.2, yy = Y + 12.6, f = new THREE.Mesh(UNIT, blk); f.scale.set(2.5, 0.9, 0.3); f.position.set(x, yy, -46.6); addTo(f); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.2, 18), B(0xfff6e2)); c.position.set(x - 0.87 + i * 0.58, yy, -46.44); addTo(c); } for (const k of [-1, 1]) { const w = new THREE.Mesh(UNIT, blk); w.scale.set(0.05, 6, 0.05); w.position.set(x + k, yy + 3.4, -46.6); addTo(w); } }
+}
+// 무대 앞 양옆 구석의 방송 카메라 (삼각대)
+function tvCamera(x, y, z, ry) {
+  const blk = L(0x1e1f23), g = new THREE.Group(), add = (geo, a, b, c, rx = 0, rz = 0, m = blk) => { const o = new THREE.Mesh(geo, m); o.position.set(a, b, c); o.rotation.set(rx, 0, rz); g.add(o); };
+  for (const a of [0, 2.09, 4.19]) add(new THREE.CylinderGeometry(0.02, 0.025, 1.3, 6), Math.sin(a) * 0.24, 0.6, Math.cos(a) * 0.24, -Math.cos(a) * 0.38, Math.sin(a) * 0.38);
+  add(new THREE.BoxGeometry(0.26, 0.3, 0.62), 0, 1.42, 0); add(new THREE.CylinderGeometry(0.12, 0.14, 0.4, 16), 0, 1.44, 0.48, Math.PI / 2); add(new THREE.CircleGeometry(0.11, 16), 0, 1.44, 0.69, 0, 0, L(0x3f5a86)); add(new THREE.BoxGeometry(0.24, 0.17, 0.05), -0.2, 1.68, -0.24, 0.2); add(new THREE.SphereGeometry(0.02, 8, 6), 0.08, 1.6, 0.3, 0, 0, B(0xff3b30));
+  g.position.set(x, y, z); g.rotation.y = ry; addTo(g); solid(2, x - 0.35, x + 0.35, z - 0.35, z + 0.35);
 }
 // 천장에 매달린 까만 스피커 묶음 (사진): 위는 곧고 아래로 갈수록 회중 쪽으로 휨
-function lineArray(x, y, z) {
-  const n = 9, im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.25, 0.36, 0.62), L(0x1d1e21), n), gr = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 0.28), L(0x3b3d42), n), o = new THREE.Object3D();
+function lineArray(x, y, z, n = 9) {
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.25, 0.36, 0.62), L(0x1d1e21), n), gr = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 0.28), L(0x3b3d42), n), o = new THREE.Object3D();
   let py = y, pz = z;
   for (let i = 0; i < n; i++) { const t = 0.012 * i * i; o.position.set(x, py, pz); o.rotation.set(t, 0, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); o.translateZ(0.312); o.updateMatrix(); gr.setMatrixAt(i, o.matrix); py -= 0.38 * Math.cos(t); pz -= 0.38 * Math.sin(t); }
   addTo(im); addTo(gr);
@@ -2649,38 +2768,46 @@ function buildVisionHall() {
   // 앞쪽 양 모서리: 황금빛 나무 벽과 문 (배치도의 회색 자리와 문, 사진의 나무 벽). 발코니보다 앞은 천장까지 올라감
   for (const s of [-1, 1]) {
     const G = STG, a = s < 0 ? -X : G.corner, b = s < 0 ? -G.corner : X, dx = s * 33;
-    box(a, b, Y, TOP, ZB, BAL.wingZ - 0.2, SM.hallGold); box(a, b, Y, BAL.y0 - 0.62, BAL.wingZ - 0.2, G.doorZ, SM.hallGold);
+    box(a, b, Y, TOP, ZB, BAL.wingZ - 0.2, SM.hallTile); box(a, b, Y, BAL.y0 - 0.62, BAL.wingZ - 0.2, G.doorZ, SM.hallGold);
     box(dx - 1.3, dx + 1.3, Y, Y + 3.15, G.doorZ, G.doorZ + 0.05, L(0x5a3a1c)); plane(2.44, 3.06, SM.doorW, dx, Y + 1.53, G.doorZ + 0.056, 'pz');
     box(dx - 0.012, dx + 0.012, Y, Y + 3.06, G.doorZ + 0.05, G.doorZ + 0.062, L(0x5a3a1c));
     for (const k of [-1, 1]) box(dx + k * 0.12 - 0.02, dx + k * 0.12 + 0.02, Y + 0.9, Y + 1.35, G.doorZ + 0.06, G.doorZ + 0.11, L(0xc7ccd1));
-    plane(b - a - 1.6, 4.4, SM.hallGrille, (a + b) / 2, Y + 14.6, BAL.wingZ - 0.18, 'pz');
     solid(2, a, b, ZB, G.doorZ);
-    lineArray(s * 27, Y + 15, -44.3);
+    // 무대 양옆 앞벽 (2026년 사진): 큰 크림색 판, 가운데 세로로 긴 나무살 띠 앞에 스피커 묶음, 바깥쪽에 작은 화면
+    plane(2.7, 10.4, SM.hallGrille, s * 31, Y + 13.2, BAL.wingZ - 0.18, 'pz'); lineArray(s * 31, Y + 17.2, BAL.wingZ + 0.3, 12);
+    box(s * 34.3 - 1.12, s * 34.3 + 1.12, Y + 8.6, Y + 9.95, BAL.wingZ - 0.2, BAL.wingZ - 0.1, L(0x111214)); plane(2.12, 0.81, B(0xffffff, { map: T.led }), s * 34.3, Y + 9.28, BAL.wingZ - 0.09, 'pz');
+    texPlane(SM.hallSide, 1, 1, ZB, BAL.wingZ - 0.2, Y, TOP, s * 28.78, s < 0 ? 'px' : 'nx');   // 무대를 보는 옆면: 붉은 가로 나무살
+    buildTarget = hallG; tvCamera(s * 26.6, Y, -39.5, -s * 2.4); buildTarget = null;
   }
 
   // 강단: 둥글게 휜 붉은 나무 계단 네 단 (배치도의 줄 네 개)
   for (const [k, h] of [[3, 0.3], [2, 0.6], [1, 0.9], [0, 1.2]]) {
     const r = STG.r + k * STG.tread;
-    arcSlab(r, Y, Y + h, SM.hallStage, SM.hallRiser); arcSlab(r + 0.025, Y + h - 0.045, Y + h + 0.004, SM.hallStage, L(0xb5654a), r - 0.05);
+    arcSlab(r, Y, Y + h, SM.hallStage, SM.hallRiser); arcSlab(r + 0.025, Y + h - 0.045, Y + h + 0.004, SM.hallStage, L(0x8a4632), r - 0.05);
   }
-  whitePulpit(0, Y + 1.2, -41);
+  { const vz = stageZ(0, STG.r + 2 * STG.tread) - 0.02, blk = L(0x141312), rib = L(0x3a332c); buildTarget = hallG; box(-2.35, 2.35, Y + 0.33, Y + 0.57, vz - 0.05, vz + 0.035, blk); for (let i = 0; i < 38; i++) box(-2.27 + i * 0.1225, -2.24 + i * 0.1225, Y + 0.35, Y + 0.55, vz, vz + 0.05, rib); }   // 가운데 계단의 공기 구멍 (사진)
+  woodPulpit(0, Y + 1.2, -41); buildTarget = null;
   const WEDGE = [2.7, 7.2, 12.8];
   for (const x of WEDGE) for (const s of [-1, 1]) wedge(s * x, Y + 1.2, stageZ(x) - 1.05);
-  stageBand(Y + 1.2);
+  buildTarget = hallG; stageBand(Y + 1.2); buildTarget = null;
 
-  // 전면 LED + 위쪽 표어 띠
+  // 전면 LED, 무대 앞 위쪽의 큰 표어 현수막. 현수막 뒤 무대 천장은 까맣고 조명이 두 줄로 매달림
   box(-16.3, 16.3, Y + 1.3, Y + 13.9, ZB + .02, ZB + .25, L(0x0c0c0e));
   const led = plane(32, 12.2, B(0xffffff, { map: T.led }), 0, Y + 7.6, ZB + 0.27, 'pz');
-  plane(32, 1.6, B(0xffffff, { map: T.banner }), 0, Y + 15.0, ZB + 0.2, 'pz');
+  { const F = -39.4, blk = L(0x0b0b0c), y0 = Y + 15.0;
+    box(-28.9, 28.9, y0, TOP, F - 0.15, F, blk); for (const s of [-1, 1]) box(s * 28.82 - 0.08, s * 28.82 + 0.08, y0, TOP, BAL.wingZ - 0.2, F, blk);
+    plane(57.6, F - ZB, blk, 0, TOP - 0.03, (ZB + F) / 2, 'down'); plane(37.4, 3.47, B(0xffffff, { map: T.banner }), 0, y0 + 1.95, F + 0.02, 'pz');
+    texPlane(SM.hallDark, 1, 1, -28.8, 28.8, Y + 13.9, TOP, ZB + 0.12, 'pz');
+    for (const s of [-1, 1]) texPlane(SM.hallSide, 1, 1, s < 0 ? -28.8 : 23.4, s < 0 ? -23.4 : 28.8, Y, Y + 13.9, ZB + 0.3, 'pz'); }
 
-  // 양옆 나무 루버 벽 + 빛나는 십자가
-  louverWall(-22.5, -28.5, -16.5, Y, TOP - 1, ZB + 0.6);
-  louverWall(22.5, 16.5, 28.5, Y, TOP - 1, ZB + 0.6);
+  // 양옆 십자가 창: 전광판과 같은 높이
+  buildTarget = hallG; for (const s of [-1, 1]) crossWindow(s * 19.95, 3.4, Y + 1.2, Y + 13.9, ZB + 0.5);
+  stageLights(Y); buildTarget = null;
 
   // 조명 트러스와 천장 조명
   const truss = L(0x26272a), spotG = new THREE.CylinderGeometry(0.13, 0.17, 0.35, 10), spotM = B(0xfff1d2);
   const spotCount = 2 * 21; const spots = new THREE.InstancedMesh(spotG, spotM, spotCount); let si = 0; const o = new THREE.Object3D();
-  for (const z of [-41, -33]) {   // 강단 위 조명 막대 두 줄 (천장 등은 천장 재질이 그림)
+  for (const z of [-33]) {   // 객석 위 조명 막대 (천장 등은 천장 재질이 그림). 강단 위 두 줄은 stageLights
     box(-25, 25, TOP - 1.7, TOP - 1.5, z - .1, z + .1, truss);
     for (let x = -24; x <= 24; x += 3) { o.position.set(x, TOP - 1.9, z); o.updateMatrix(); spots.setMatrixAt(si++, o.matrix); }
   }
@@ -2710,7 +2837,7 @@ function buildVisionHall() {
     { name: 'I', mirror: true, dx: 12.8, y0: 430, dy: 15, rows: [[152.8, 9], ...rep(10, [140, 10])] },  // F와 좌우 대칭
   ];
   const s2 = floorBlocks.flatMap(b => chartSeats(CH1, b, PIL2));
-  addSeats(2, s2, 0x962632, 0x7a4a2c, 0xc9995f);
+  addSeats(2, s2, 0x962632, 0x9a5830, 0xc9995f);
   for (const [x, z] of PIL2) { box(x - 0.4, x + 0.4, Y, BAL.y0 - 0.6, z - 0.4, z + 0.4, SM.hallCream); solid(2, x - 0.45, x + 0.45, z - 0.45, z + 0.45); }
   // 뒷벽의 밝은 기둥 (사진: 나무 벽 사이사이 밝은 기둥)
   const pil = (x, y0, y1) => box(x - 0.42, x + 0.42, y0, y1, HZ - 0.36, HZ - 0.2, SM.hallCream);
@@ -2750,8 +2877,8 @@ function buildVisionHall() {
   for (let r = 0; r < 4; r++) [0, 1, 2, 3.6, 4.6, 5.6, 6.6].forEach((k, i) => {   // 배치도처럼 3석 + 통로 + 4석, 4줄
     qs.push({ x: Q.x0 + 0.65 + k * 0.98, z: Q.z0 + 1.1 + r * 1.15, y: Q.y, yaw: 0, sx: 1.4, block: 'Q', row: r + 1, num: i + 1 });
   });
-  addSeats(3, [...ws, ...rs.filter(s => s.y < 14.5)], 0x962632, 0x7a4a2c, 0xc9995f);
-  addSeats(4, [...rs.filter(s => s.y >= 14.5), ...qs], 0x962632, 0x7a4a2c, 0xc9995f);
+  addSeats(3, [...ws, ...rs.filter(s => s.y < 14.5)], 0x962632, 0x9a5830, 0xc9995f);
+  addSeats(4, [...rs.filter(s => s.y >= 14.5), ...qs], 0x962632, 0x9a5830, 0xc9995f);
   blockLetters(3, ws); blockLetters(3, rs.filter(s => s.row === 1 || (s.block === 'M' && s.row === 2)), BAL.y0);
 
   region(2, -X, X, ZB, ZF);
@@ -2866,27 +2993,25 @@ function buildBalcony() {
   solid(4, Q.x0, Q.x1, Q.z0 - 0.15, Q.z0 + 0.05); solid(4, Q.x1 - 0.1, Q.x1 + 0.1, Q.z0, d0); solid(4, Q.x1 - 0.1, Q.x1 + 0.1, d1, HZ);
 }
 
-function louverWall(cx, x0, x1, y0, y1, z) {
-  const armY = y0 + 12, vTop = y0 + 15.5, vBot = y0 + 5, half = 2.7, bar = 0.75;
-  plane(x1 - x0, y1 - y0, B(0xffffff, { map: T.warm }), (x0 + x1) / 2, (y0 + y1) / 2, z - 0.18, 'pz');
-  const crossM = B(0xfff1d6);
-  plane(bar, vTop - vBot, crossM, cx, (vTop + vBot) / 2, z - 0.16, 'pz');
-  plane(half * 2, bar, crossM, cx, armY, z - 0.16, 'pz');
-  // 세로 나무살 (십자가 자리만 비움)
-  const segs = [];
-  for (let x = x0 + 0.1; x < x1; x += 0.27) {
-    const cut = [];
-    if (Math.abs(x - cx) < bar / 2 + 0.07) cut.push([vBot, vTop]);
-    if (Math.abs(x - cx) < half + 0.07) cut.push([armY - bar / 2, armY + bar / 2]);
-    cut.sort((a, b) => a[0] - b[0]);
-    let s = y0;
-    for (const [a, b] of cut) { if (a > s) segs.push([x, s, a]); s = Math.max(s, b); }
-    if (s < y1) segs.push([x, s, y1]);
+// 십자가 창 (교회 홈페이지 2026년 예배 사진): 나무 십자가 둘레를 'ㄴ'자로 꺾인 나무살이 겹겹이 두르고, 살 틈으로 창빛이 새어 나옴. 아래에는 벽을 비추는 따뜻한 조명
+function crossWindow(cx, hw, y0, y1, z) {
+  const ay = y1 - (y1 - y0) * 0.285, P = 0.36, A = 0.2, st = 0.29, t = 0.135, segs = [], wood = woodS(0x9a5d36, { sh: [1, .8, .78, .82] }), post = woodS(0xb87a4a), dark = woodS(0x5a321c);
+  plane(2 * hw, y1 - y0, B(0xffffff, { map: T.crossB }), cx, (y0 + y1) / 2, z - 0.24, 'pz');
+  for (let k = 1; k < 14; k++) {
+    const d = k * st, vx = P + d, up = ay + A + d, dn = ay - A - d; if (vx > hw - 0.1) break;
+    for (const s of [-1, 1]) {
+      if (up < y1 - 0.1) { segs.push([cx + s * vx, (up - t / 2 + y1) / 2, t, y1 - up + t / 2]); segs.push([cx + s * (vx + hw) / 2, up, hw - vx, t]); }
+      segs.push([cx + s * vx, (y0 + dn + t / 2) / 2, t, dn + t / 2 - y0]); segs.push([cx + s * (vx + hw) / 2, dn, hw - vx, t]);
+    }
   }
-  const m = new THREE.InstancedMesh(UNIT, L(0x9c6a3d), segs.length), o = new THREE.Object3D();
-  segs.forEach(([x, a, b], i) => { o.position.set(x, (a + b) / 2, z); o.scale.set(0.13, b - a, 0.14); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
-  scene.add(m);
-  box(x0 - 0.2, x1 + 0.2, y0, y0 + 0.4, z - 0.3, z + 0.2, L(0x2a2420));
+  const m = new THREE.InstancedMesh(UNIT, wood, segs.length), o = new THREE.Object3D();
+  segs.forEach(([x, y, w, h], i) => { o.position.set(x, y, z); o.scale.set(w, h, 0.22); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+  addTo(m);
+  box(cx - P + 0.04, cx + P - 0.04, y0, y1 - 0.25, z - 0.12, z + 0.2, post); box(cx - hw + 0.1, cx + hw - 0.1, ay - A + 0.02, ay + A - 0.02, z - 0.12, z + 0.17, post);
+  for (const s of [-1, 1]) box(cx + s * hw - 0.09, cx + s * hw + 0.09, y0, y1, z - 0.26, z + 0.16, dark);
+  box(cx - hw - 0.09, cx + hw + 0.09, y1 - 0.08, y1 + 0.1, z - 0.26, z + 0.2, dark);
+  const up = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, 8.2), B(0xffffff, { map: T.uplight, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); up.position.set(cx, y0 + 4.1, z + 0.24); addTo(up);
+  for (const s of [-1, 1]) box(cx + s * hw * 0.46 - 0.16, cx + s * hw * 0.46 + 0.16, y0, y0 + 0.24, z + 0.3, z + 0.58, L(0x1b1c1f));
 }
 
 // 8층·9층 같은 부스: 나무 루버 상자, 초록 문 #01·#02, ON AIR, 둥근 창, 이름판 (이름만 다름). S = 자리, 사무실 벽에 붙음
@@ -2941,7 +3066,7 @@ function buildStairs() {
     const tc = (cz1 - cz0) / S.nc;
     for (let j = 0; j < S.nc; j++) { const z = cz0 + j * tc, y = Y1 + (j + 1) * h; bx(RUN, RUN + land, base(y), y, z, z + tc, stepM); nose(RUN, RUN + land, y, z, z + 0.05); }
     bx(RUN, RUN + land, base(Y2), Y2, cz1, zS, stepM);
-    if (blk) { bx(-0.15, 0, 0, TOP + 1.0, zS, 9.95, stepM); solid(1, ...sx(-0.15, 0), zS, 9.95); }   // 정문 들어가 바로 오른쪽: 계단 끝에서 창까지 까만 벽
+    if (blk) { bx(-0.15, 0, 0, TOP - 0.29, zS, 9.95, stepM); solid(1, ...sx(-0.15, 0), zS, 9.95); }   // 정문 들어가 바로 오른쪽: 계단 끝에서 창까지 까만 벽
     // 정문 쪽(창가 통로 쪽) 면은 1층 바닥부터 2층 난간 높이까지 통유리 (기둥 없음)
     { const [a, b] = sx(-0.15, RUN + land); piece(new THREE.BoxGeometry(b - a, TOP + 1.0, 0.03), glassM, (a + b) / 2, (TOP + 1.0) / 2, zS + 0.06);
       bx(-0.15, RUN + land, TOP + 0.97, TOP + 1.03, zS + 0.02, zS + 0.1, railM); }
@@ -3278,7 +3403,9 @@ function ensureFloor(lv) {
   if (!UPPER[lv] || floorGroups[lv]) return;
   const g = new THREE.Group(); scene.add(g); floorGroups[lv] = g;
   buildTarget = g;
+  const o0 = occl.length;
   try { upperShell(lv); FLOOR_BUILD[lv](lv, LEVEL_Y[lv]); } finally { buildTarget = null; }
+  { const mine = new Set(occl.slice(o0)); mergeStatic(g, o => mine.has(o)); }
 }
 // 지금 있는 높이 가까운 층만 보이게
 function updateFloorVis() {
@@ -4150,6 +4277,23 @@ function buildLowerExtras() {
   const w2 = [];
   for (const [tx, tz] of [[27.5, 1.2], [31.5, 1.2], [29.5, 4.4]]) roundTable(2, tx, tz, 0.55, 0xf4f4f2, 4, [w2], 0.95);
   addSeats(2, w2, 0xd23a3a, 0xf2f2f2);
+  // 2층 로비 (교회 홈페이지 2026년 사진): 창가 스테인리스 난간, 화강석 벽 앞 남색 대기 의자, 환영 포토월
+  { const Y = LEVEL_Y[2], st = L(0xc6ccd1), x0 = TOWER.x1 + 0.45, x1 = 35.7, z = 9.8, rail = [], o = new THREE.Object3D();
+    for (const [h, r] of [[1.02, 0.03], [0.82, 0.014], [0.64, 0.014], [0.46, 0.014], [0.28, 0.014], [0.12, 0.014]]) rail.push([(x0 + x1) / 2, Y + h, z, x1 - x0, r * 2, r * 2]);
+    for (let x = x0; x <= x1; x += 1.98) rail.push([x, Y + 0.5, z + 0.02, 0.05, 1.0, 0.05]);
+    const im = new THREE.InstancedMesh(UNIT, st, rail.length); rail.forEach((p, i) => { o.position.set(p[0], p[1], p[2]); o.scale.set(p[3], p[4], p[5]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); addTo(im);
+    const wait = []; for (const c of [18.4, 22.2, -18.4]) { for (let i = 0; i < 5; i++) wait.push({ x: c + (i - 2) * 0.58, z: HZ + 0.62, yaw: Math.PI }); box(c - 1.5, c + 1.5, Y + 0.3, Y + 0.35, HZ + 0.56, HZ + 0.64, st); for (const s of [-1, 1]) box(c + s * 1.3 - 0.03, c + s * 1.3 + 0.03, Y, Y + 0.32, HZ + 0.36, HZ + 0.86, st); }
+    addSeats(2, wait, 0x2a3f74, 0x1d2c55);
+    const pw = 5.0, ph = 2.75, px = 29.2, tx2 = canvasTex(1024, 563, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#101c4c'); gr.addColorStop(.5, '#1d2f78'); gr.addColorStop(1, '#0f1a46'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (const [x, y, r, a] of [[180, 120, 300, .16], [860, 430, 340, .2]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(140,170,255,${a})`); q.addColorStop(1, 'rgba(140,170,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }
+      let s = 5; const R = () => { s = (s * 48271) % 2147483647; return s / 2147483647; }; for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,236,190,${.15 + R() * .5})`; g.beginPath(); g.arc(R() * w, R() * h, .8 + R() * 2, 0, 7); g.fill(); }
+      g.strokeStyle = '#cdb27a'; g.lineWidth = 3; g.strokeRect(22, 22, w - 44, h - 44); g.lineWidth = 1; g.strokeRect(32, 32, w - 64, h - 64);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f4ead0'; g.beginPath(); g.arc(w / 2, 128, 52, 0, 7); g.fill(); g.fillStyle = '#26305c'; g.beginPath(); g.arc(w / 2, 128, 46, 0, 7); g.fill(); g.fillStyle = '#f4ead0'; g.fillRect(w / 2 - 4, 98, 8, 60); g.fillRect(w / 2 - 21, 113, 42, 8);
+      g.fillStyle = '#ffffff'; g.font = `800 74px ${FONT}`; g.fillText('오륜교회', w / 2, 236); g.font = `600 40px ${FONT}`; g.fillStyle = '#f3e3b6'; g.fillText('오신 것을 진심으로 환영합니다', w / 2, 318);
+      g.fillStyle = '#cdb27a'; g.fillRect(w / 2 - 60, 362, 120, 2); g.fillStyle = 'rgba(255,255,255,.86)'; g.font = `500 30px ${FONT}`; g.fillText('하나님이 함께하시니, 강하고 담대하라', w / 2, 410); g.font = `500 23px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.62)'; g.fillText('여호수아 1장 9절', w / 2, 456);
+    });
+    box(px - pw / 2 - 0.06, px + pw / 2 + 0.06, Y + 0.12, Y + 0.24 + ph, HZ + 0.2, HZ + 0.27, L(0x17204a)); plane(pw, ph, B(0xffffff, { map: tx2 }), px, Y + 0.18 + ph / 2, HZ + 0.275, 'pz'); }
   box(24.96, 25.04, 7, 9.6, 2.76, 2.84, L(0x555555));
   sign(['새가족 등록처'], 2.6, 0.6, 24.9, 9.3, 2.8, 'nx', { bg: '#8a2f5a', fg: '#ffffff', sizes: [220] });
   { const Y = LEVEL_Y[2], wood = woodS(0xd29a5a), cols = [0x9fd8c8, 0xf6e27a, 0xf2a7b8, 0xa8c8f0, 0xffffff];
@@ -4348,7 +4492,8 @@ buildTarget = outG; buildOutside(); buildFacade(); buildTarget = null; buildSky(
 buildLobby();
 buildGraceHall();
 buildFoyers();
-const ledMesh = buildVisionHall();
+const hallG = new THREE.Group(); scene.add(hallG);   // 본당 무대의 세밀한 물건: 2~4층에 있을 때만 그림
+const ledMesh = buildVisionHall(); mergeStatic(hallG);
 buildStairs();
 buildStairTower();
 buildElevators();
@@ -4357,7 +4502,8 @@ buildLowerExtras();
 /* 비전홀 전광판: 말씀 구절과 최근 주일 설교 제목이 10초마다 바뀜 */
 const ledCanvas = T.led.image, ledVerse = document.createElement('canvas');
 ledVerse.width = ledCanvas.width; ledVerse.height = ledCanvas.height; ledVerse.getContext('2d').drawImage(ledCanvas, 0, 0);
-const SERMONS = ['하나님이 당신의 기도를 거절한다면?', 'CULTIVATE 1: 마음 밭을 기경하라', '하나님을 인생의 주어로 삼아라', '엘 칸나: 나를 향한 하나님의 질투'];
+// 최근 주일 설교 (교회 홈페이지 오륜 TV 주일예배 목록, 2026-12-28에 봄): [제목, 본문, 날짜]
+const SERMONS = [['CULTIVATE 4: 내가 다 뽑지 못한 가시, 주님이 쓰셨습니다', '마태복음 13:7, 22', '2026. 12. 27'], ['시작보다 끝이 더 아름다워야 한다', '디모데후서 4:6~7', '2026. 12. 20'], ['CULTIVATE 3 돌밭: 숨은 바위가 깨질 때, 뿌리는 아래로 내려갑니다', '마태복음 13:5~6, 20~21', '2026. 12. 13'], ['CULTIVATE 2 길가: 내 마음 밭에는 누구의 발자국이 찍혀 있습니까?', '마태복음 13:1~4, 19', '2026. 12. 6']];
 let ledSlide = -1;
 function wrapText(g, text, maxW) {
   const lines = []; let cur = '';
@@ -4368,31 +4514,24 @@ function drawLedSlide(i) {
   const g = ledCanvas.getContext('2d'), w = ledCanvas.width, h = ledCanvas.height;
   if (i === 0) g.drawImage(ledVerse, 0, 0);
   else {
-    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0f1a3e'); gr.addColorStop(1, '#2a2063');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    const r = g.createRadialGradient(w * .5, h * .45, 0, w * .5, h * .45, w * .5);
-    r.addColorStop(0, 'rgba(140,160,255,.22)'); r.addColorStop(1, 'rgba(140,160,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#d9c08a'; g.font = `700 42px ${FONT}`; g.fillText(`오륜교회 주일 설교 · ${i} / ${SERMONS.length}`, w / 2, h * .18);
-    g.fillStyle = '#ffffff'; g.font = `800 112px ${FONT}`;
-    const lines = wrapText(g, SERMONS[i - 1], w * 0.84), lh = 132, y0 = h * .48 - (lines.length - 1) * lh / 2;
-    lines.forEach((ln, k) => g.fillText(ln, w / 2, y0 + k * lh));
-    g.fillStyle = 'rgba(255,255,255,.72)'; g.font = `500 36px ${FONT}`;
-    g.fillText(EMBED ? '화면 아래 ‘설교 띄우기’를 누르면 이 전광판에서 설교 영상이 나와요' : '설교 영상은 화면 아래 ‘설교 영상 보기’를 눌러 오륜 TV에서 볼 수 있어요', w / 2, h * .84);
+    const [name, ref, day] = SERMONS[i - 1]; ledBg(g, w, h, ref, day + ' 주일예배');
+    g.fillStyle = '#ffe2a0'; g.font = `700 42px ${FONT}`; g.fillText(`최근 주일 설교 · ${i} / ${SERMONS.length}`, w / 2, h * .1);
+    g.fillStyle = '#ffffff'; let px = 104, lines; do { g.font = `800 ${px}px ${FONT}`; lines = wrapText(g, name, w * 0.72); px -= 8; } while (lines.length > 2 && px > 60);
+    const lh = px * 1.36, y0 = h * .37 - (lines.length - 1) * lh / 2; lines.forEach((ln, k) => g.fillText(ln, w / 2, y0 + k * lh));
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `500 32px ${FONT}`;
+    g.fillText(EMBED ? '화면 아래 ‘설교 띄우기’로 영상을 볼 수 있어요' : '화면 아래 ‘설교 영상 보기’로 오륜 TV에서 볼 수 있어요', w * .53, h * .76);
   }
   T.led.needsUpdate = true;
 }
 // 예배 시간인데 아직 생방송이 안 나올 때(시작 전 대기 등): 전광판에 예배 안내
 function drawLedWait(ls) {
   const g = ledCanvas.getContext('2d'), w = ledCanvas.width, h = ledCanvas.height;
-  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0f1a3e'); gr.addColorStop(1, '#2a2063'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  const r = g.createRadialGradient(w * .5, h * .45, 0, w * .5, h * .45, w * .5); r.addColorStop(0, 'rgba(140,160,255,.22)'); r.addColorStop(1, 'rgba(140,160,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h);
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#d9c08a'; g.font = `700 46px ${FONT}`; g.fillText('오륜교회 예배 생방송', w / 2, h * .2);
-  g.fillStyle = '#ffffff'; g.font = `800 120px ${FONT}`; g.fillText(ls.name, w / 2, h * .44);
+  ledBg(g, w, h, '예배로 초대합니다', '오륜교회 비전홀');
+  g.fillStyle = '#ffe2a0'; g.font = `700 46px ${FONT}`; g.fillText('오륜교회 예배 생방송', w / 2, h * .12);
+  g.fillStyle = '#ffffff'; g.font = `800 120px ${FONT}`; g.fillText(ls.name, w / 2, h * .31);
   g.font = `700 62px ${FONT}`; g.fillStyle = '#ffe6a8';
-  g.fillText(ls.phase === 'soon' ? `${timeLabel(ls)} 시작 · ${Math.max(1, Math.ceil(ls.left))}분 남았어요` : '생방송을 기다리고 있어요', w / 2, h * .64);
-  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `500 38px ${FONT}`; g.fillText('방송이 시작되면 이 화면에 바로 나와요', w / 2, h * .82);
+  g.fillText(ls.phase === 'soon' ? `${timeLabel(ls)} 시작 · ${Math.max(1, Math.ceil(ls.left))}분 남았어요` : '생방송을 기다리고 있어요', w / 2, h * .5);
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `500 36px ${FONT}`; g.fillText('방송이 시작되면 이 화면에 바로 나와요', w * .53, h * .76);
   T.led.needsUpdate = true;
 }
 function updateLed() {
@@ -5287,10 +5426,24 @@ const ray = new THREE.Raycaster(), camDir = new THREE.Vector3(), camTgt = new TH
   for (const o of scene.children) { if (!o.isMesh) continue; b.setFromObject(o);
     if (b.min.x < -40 || b.max.x > 40 || b.min.z < -52 || b.max.z > 14.5 || (b.min.x < TOWER.x1 + .5 && b.max.z > TOWER.z0 - .5) || b.min.x > 36.1) continue;   // 36.1 동쪽은 오른쪽 계단실
     const up = b.min.y >= 11.9 || (o.isInstancedMesh && o.count > 200 && b.max.z < 0 && b.min.y > 6.8), low = b.max.y < 27.1;
-    if (up || low) o.layers.set(up && low ? 3 : up ? 1 : 2); } }
+    if (up || low) o.layers.set(up && low ? 3 : up ? 1 : 2); }
+  const fixed = new Set(occl), solidPart = o => fixed.has(o) && o !== ledMesh && o !== prayer.mesh;   // 벽·바닥·가구 조각을 층과 구역마다 재질끼리 합침
+  mergeStatic(scene, solidPart, o => lvBand(o) + (o.position.z < HZ - 0.3 ? 'h' : o.position.z > 10.2 ? 'o' : 'l') + (o.position.x < -36 ? 'w' : o.position.x > 36.05 ? 'e' : ''));
+  mergeStatic(outG, solidPart, o => (o.position.x < -45 ? 'w' : o.position.x > 45 ? 'e' : '') + (o.position.z > 30 ? 'f' : o.position.z < -48 ? 'b' : ''));
+}
 function updateLayers() {
   const far = player.x > 600, out = started && (far || (player.lv === 1 && !inWell(player.x, player.z) && (player.z > BLD.z1 + 1.5 || player.x < BLD.x0 - 1 || player.x > BLD.x1 + 1))), high = started && (far || player.lv >= 6 || (player.lv === 5 && !(player.x < TOWER.x1 + 1 && player.z > TOWER.z0 - 2.5)));   // 5층은 계단실 문 앞에서만 아래층도 그림
   camera.layers.mask = ~((out ? 2 : 0) | (high ? 4 : 0) | (out || high ? 8 : 0));
+}
+
+// 본당: 자리에 앉으면 객석 조명이 천천히 어두워지고 무대만 밝음. 빛기둥이 천천히 흔들림
+let houseK = 1;
+function updateHall(dt) {
+  const up = isHallLv(player.lv) && player.x < 36.1 && !inWell(player.x, player.z), inH = up && player.z < HZ; hallG.visible = up;
+  const want = !inH || dressing ? 1 : player.seat ? 0.55 : 0.9; houseK = want === 1 && !inH ? 1 : dressing ? 1 : houseK + (want - houseK) * Math.min(1, dt * 1.5);
+  houseU.value = houseK; hemi.intensity = 2.1 * (0.3 + 0.7 * houseK); sun.intensity = 1.7 * (0.3 + 0.7 * houseK);
+  if (!up) return;
+  const t = performance.now() / 1000; beams.forEach((b, i) => { b.rotation.x = 0.42 + 0.13 * Math.sin(t * 0.31 + i * 1.3); b.rotation.z = -b.userData.s * 0.1 + 0.16 * Math.sin(t * 0.23 + i * 2.1); });
 }
 
 function angleLerp(a, b, t) { let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * t; }
@@ -8806,7 +8959,7 @@ function loop() {
   updatePaper(dt); updateFT(dt); updateBP(dt); updateRope(dt); updateDart(dt); updateBowl(dt); updatePK(dt); updateLights(dt); updateTogether(dt); updateEden(dt);
   staff.g.visible = player.lv === 1;   // 1층에 있을 때만 (이름표가 위층 바닥을 뚫고 보이지 않게)
   if (player.lv === 1) animateStaff(performance.now() / 1000);
-  updateFloorVis();
+  updateFloorVis(); updateHall(dt);
   updateCamera(dt);
   updatePrayerScreen();
   if (!EMBED || ledMode === 'slides' || !ledStarted) { updateLed(); ledSlideMat.color.setScalar(0.9 + 0.1 * Math.sin(performance.now() / 1600)); }
@@ -9061,8 +9214,9 @@ if (location.hash.includes('selftest')) {
   check('로비 정면 유리벽에 막힘', near(p[1], 9.7), p);
   p = walk(1, 0, -6, -1, 0, 600);
   check('로비 서쪽은 오륜서점 앞에서 멈춤', near(p[0], BOOK.x1 + 0.3), p);
-  p = walk(2, -11, 0.5, 0, -1); const yStage = floorY(2, p[0], p[1]); const pSide = walk(2, -26, -44, 1, 0), pCurve = walk(2, -20, -30, 0, -1);
-  check('2층 로비→본당→둥근 강단 앞 계단으로 강단 위까지 올라감 (옆쪽 높은 턱으로는 못 올라감, 양 끝 계단으로도 올라감)', p[1] < -46 && near(yStage, LEVEL_Y[2] + 1.2, 0.01) && pSide[0] > -23.7 && pSide[0] < -22.95 && pCurve[1] < -46, [p, yStage, pSide, pCurve]);
+  p = walk(2, -11, 0.5, 0, -1); const yStage = floorY(2, p[0], p[1]); const pSide = walk(2, -25.4, -39.2, 0, -1), ySide = floorY(2, pSide[0], pSide[1]), pCurve = walk(2, -20, -30, 0, -1);
+  check('2층 로비→본당→둥근 강단 앞 계단으로 강단 위까지 올라감 (벽에서 벽까지 이어진 계단이라 양 끝에서도 올라감)', p[1] < -46 && near(yStage, LEVEL_Y[2] + 1.2, 0.01) && pSide[1] < -46 && near(ySide, LEVEL_Y[2] + 1.2, 0.01) && pCurve[1] < -46, [p, yStage, pSide, ySide, pCurve]);
+  { setPlayer(2, 0, -20, 0, 0); for (let i = 0; i < 60; i++) updateHall(0.1); const stand = houseU.value, vis = hallG.visible; player.seat = seats[2][0]; for (let i = 0; i < 60; i++) updateHall(0.1); const sit = houseU.value; player.seat = null; setPlayer(1, 0, 0, 0, 0); updateHall(0.1); check('본당 조명: 앉으면 객석이 어두워지고, 나오면 바로 원래대로', stand > 0.85 && sit < 0.6 && houseU.value === 1 && vis && !hallG.visible, [stand, sit, houseU.value]); }
   p = walk(2, 8.5, 0.5, 0, -1);
   check('2층 홀 벽(문 아닌 곳)에 막힘 · 로비 깊이 16m', near(p[1], HZ + 0.3), p);
   p = walk(2, 0, 0.5, 0, -1); const pR = walk(2, 12, 0.5, 0, -1);
