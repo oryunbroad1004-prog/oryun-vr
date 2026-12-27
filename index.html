@@ -449,6 +449,12 @@
     #tools{flex-wrap:nowrap} #tools button{padding:7px 8px;font-size:13px;gap:4px} #tools button::before{font-size:15px}
     #thinkBar{left:calc(8px + env(safe-area-inset-left));transform:none;width:min(390px,45vw);bottom:calc(8px + var(--kb,0px) + env(safe-area-inset-bottom));padding:9px 12px} body.thinking #lstack,body.thinking #chatLog{display:none}
     body.chatting #chatLog{max-height:26vh}
+    /* 게임 점수 칸과 에덴동산 대기실: 왼쪽에 글, 오른쪽에 버튼을 두어 낮고 넓게 (캐릭터와 과녁이 보이게) */
+    .gamehud,#ft{width:min(700px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));padding:8px 12px 8px 16px;bottom:calc(8px + env(safe-area-inset-bottom))}
+    .gamehud:not([hidden]),#ft:not([hidden]){display:grid;grid-template-columns:1fr auto;column-gap:16px;align-content:center;align-items:center}
+    .gamehud>*,#ft>*{grid-column:1} .gamehud .ftTop,#ft .ftTop{margin-bottom:3px} .gamehud .ftTop b,#ft .ftTop b{font-size:18px} .gamehud .ghint,#ftMsg{margin:2px 0 0;font-size:13.5px;min-height:0} .gbar{margin-bottom:5px} .gauge{height:18px}
+    .gamehud>.row2,#ft>.row2{grid-column:2;grid-row:1 / span 5;margin:0;width:min(300px,37vw)} body.edenplay #edenHud .row2{width:auto} .gamehud .row2 .ghost,#ft .row2 .ghost{white-space:nowrap;padding-left:10px;padding-right:10px} #edenHud #edenLv{margin:5px 0 0} #edenHud #edenLv button{padding:3px 12px}
+    body.ftplay #chatLog{bottom:calc(104px + var(--kb,0px) + env(safe-area-inset-bottom))}
   }
   @media (max-height:500px){
     #meetAsk{bottom:auto;top:calc(var(--tb,56px) + 50px)}
