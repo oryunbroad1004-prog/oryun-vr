@@ -40,6 +40,7 @@
   .tgrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
   .tgrow b{color:var(--navy)} .tgrow small{color:var(--muted);display:block;font-size:12.5px;margin-top:2px}
   .tgrow button{border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;padding:8px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap}
+  .tgb{display:flex;gap:6px;flex:none} .tgrow button.mute{background:#fff;color:var(--muted);border:1px solid var(--line)}
   #place .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
   /* 위쪽 메뉴: 반투명 유리 느낌의 막대, 그림 + 글자 버튼. 오른쪽 끝 단추로 접었다 폄 (접으면 '메뉴' 단추 하나만 남음) */
   #tools{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));padding:5px;gap:2px;border-radius:20px;
@@ -223,10 +224,10 @@
   body.ftplay #actions, body.ftplay #info{display:none}
 
   /* 내 생각 말풍선: 캐릭터 머리 위를 따라다님 */
-  #think{position:fixed;z-index:3;left:0;top:0;pointer-events:none;display:none;will-change:transform;--bc:#fff;--dx:0px}
+  #think{position:fixed;z-index:3;left:0;top:0;pointer-events:none;display:none;will-change:transform;--bc:#fff;--fc:#17345c;--dx:0px}
   #think.show{display:block}
   #think .w{position:relative;padding-bottom:14px;animation:thinkFloat 3.2s ease-in-out infinite}
-  #think .b{background:var(--bc);color:var(--navy);border-radius:20px;padding:8px 15px 9px;font-size:15px;font-weight:700;
+  #think .b{position:relative;background:var(--bc);color:var(--fc);border-radius:20px;padding:8px 15px 9px;font-size:15px;font-weight:700;
     line-height:1.4;box-shadow:0 5px 16px rgba(0,0,0,.25);text-align:center;word-break:keep-all;overflow-wrap:anywhere;
     width:max-content;max-width:min(240px,64vw);transform-origin:50% 100%}
   #think .b.pop{animation:thinkPop .45s cubic-bezier(.3,1.6,.5,1)}
@@ -242,6 +243,19 @@
   #think[data-shape=shout] .b{border-radius:10px;font-size:16.5px;font-weight:900;box-shadow:0 0 0 3px var(--navy),0 5px 16px rgba(0,0,0,.25)}
   #think[data-shape=shout] i.tail{box-shadow:none;border:3px solid var(--navy);border-left-color:transparent;border-top-color:transparent;bottom:6px}
   #think[data-shape=shout] .w{animation:thinkShake .5s ease-in-out infinite alternate}
+  /* 속삭이기 · 사랑 · 기도 · 찬양: 꼬리는 '말하기'와 같고 테두리와 장식이 다름 */
+  #think:not([data-shape=think]) i.d1,#think:not([data-shape=think]) i.d2{display:none}
+  #think:not([data-shape=think]) i.tail{display:block;width:12px;height:12px;border-radius:2px;margin-left:-6px;bottom:9px;transform:rotate(45deg)}
+  #think[data-shape=shout] i.tail{bottom:6px}
+  #think .b::before,#think .b::after{position:absolute;line-height:1;pointer-events:none}
+  #think[data-shape=whisper] .b{border:2px dashed rgba(23,52,92,.45);font-size:13.5px;font-weight:600;opacity:.94} #think[data-shape=whisper] i.tail{box-shadow:none;bottom:8px}
+  #think[data-shape=heart] .b{border:2.5px solid #ff8fb3;border-radius:22px} #think[data-shape=heart] i.tail{border:2.5px solid #ff8fb3;border-left-color:transparent;border-top-color:transparent;box-shadow:none;bottom:7px}
+  #think[data-shape=heart] .b::before{content:'💗';left:-11px;top:-11px;font-size:20px;animation:thinkBeat 1s ease-in-out infinite} #think[data-shape=heart] .b::after{content:'💕';right:-10px;bottom:-7px;font-size:16px}
+  #think[data-shape=pray] .b{border:2.5px solid #e2b13e;box-shadow:0 0 18px rgba(255,214,120,.85),0 5px 16px rgba(0,0,0,.2);padding-top:14px} #think[data-shape=pray] i.tail{border:2.5px solid #e2b13e;border-left-color:transparent;border-top-color:transparent;box-shadow:none;bottom:7px}
+  #think[data-shape=pray] .b::before{content:'🙏';left:50%;top:-14px;margin-left:-12px;font-size:23px}
+  #think[data-shape=sing] .b{border-radius:26px;padding-left:20px;padding-right:20px} #think[data-shape=sing] .b::before{content:'🎵';left:-12px;top:-10px;font-size:21px;animation:thinkNote 1.6s ease-in-out infinite} #think[data-shape=sing] .b::after{content:'🎶';right:-13px;top:-13px;font-size:21px;animation:thinkNote 1.6s .5s ease-in-out infinite}
+  @keyframes thinkBeat{0%,100%{transform:scale(1)}30%{transform:scale(1.22)}}
+  @keyframes thinkNote{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-6px) rotate(10deg)}}
   @keyframes thinkPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
   @keyframes thinkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
   @keyframes thinkShake{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
@@ -251,8 +265,10 @@
   #thinkBar .quick::-webkit-scrollbar{display:none}
   #thinkBar .quick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--navy)}
   #thinkBar .opts2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-  #thinkBar .seg{display:flex;background:#ece7dd;border-radius:999px;padding:3px}
-  #thinkBar .seg button{border:0;background:transparent;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;color:var(--muted)}
+  #thinkEmo{display:flex;gap:2px;overflow-x:auto;margin-bottom:9px;scrollbar-width:none} #thinkEmo::-webkit-scrollbar{display:none}
+  #thinkEmo button{flex:none;border:0;background:transparent;border-radius:10px;padding:5px 7px;font-size:21px;line-height:1} #thinkEmo button:active{background:#ece7dd;transform:scale(1.15)}
+  #thinkBar .seg{display:flex;background:#ece7dd;border-radius:14px;padding:3px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  #thinkBar .seg button{flex:none;border:0;background:transparent;border-radius:11px;padding:7px 10px;font-size:13px;font-weight:700;color:var(--muted)}
   #thinkBar .seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.15)}
   #thinkBar .tsw{display:flex;gap:7px;padding-right:2px}
   #thinkBar .seg,#thinkBar .tsw{flex:none}
@@ -298,10 +314,18 @@
   #chatLog{position:fixed;z-index:4;left:12px;bottom:calc(52px + env(safe-area-inset-bottom));max-width:min(380px,70vw);display:none;flex-direction:column;gap:4px;pointer-events:none}
   #chatLog.show{display:flex}
   #chatLog .cl{background:rgba(20,26,38,.72);color:#fff;border-radius:12px;padding:6px 10px;font-size:13.5px;line-height:1.45;word-break:break-all}
-  #chatLog .cl b{color:#ffd98a;margin-right:6px;font-weight:700} #chatLog .cl.me b{color:#9fe3b0}
-  #chatBar{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(560px,94vw);display:flex;gap:6px;
+  #chatLog .cl b{color:var(--nc,#ffd98a);margin-right:6px;font-weight:700} #chatLog .cl.me b{color:#9fe3b0} #chatLog .cl small{opacity:.62;font-size:11px;margin-left:7px;white-space:nowrap}
+  /* 대화 칸을 열면 지난 말까지 넘겨 볼 수 있음 */
+  body.chatting #chatLog{pointer-events:auto;max-height:min(300px,38vh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:rgba(14,19,30,.5);border-radius:16px;padding:8px;left:50%;transform:translateX(-50%);width:min(560px,94vw);max-width:none}
+  body.chatting #chatLog .cl{background:rgba(20,26,38,.78);align-self:flex-start;max-width:88%} body.chatting #chatLog .cl.me{align-self:flex-end;background:#23508c}
+  body.chatting #actions,body.chatting #info{display:none}
+  .deskMe{width:fit-content;max-width:90%;margin:0 0 12px auto;background:var(--navy);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 13px;font-size:14px;font-weight:600} .deskMe[hidden]{display:none}
+  @media (max-width:600px){ body.meeting:not(.chatting) #chatLog{display:none} }   /* 폰: 1:1 대화 창이 떠 있는 동안엔 아래 대화 기록을 잠시 접음 (새 말은 대화 버튼의 숫자로) */
+  .cempty{color:#e9edf5;font-size:13.5px;text-align:center;padding:10px 6px;line-height:1.6}
+  #tools button{position:relative} #tools button[data-n]::after{content:attr(data-n);position:absolute;top:1px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e0446a;color:#fff;font-size:11px;line-height:17px;font-weight:800;text-align:center}
+  #chatBar{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(560px,94vw);
     background:rgba(248,245,239,.96);border-radius:16px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
-  #chatBar[hidden]{display:none}
+  #chatBar[hidden]{display:none} #chatBar .crow{display:flex;gap:6px}
   #chatBar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px}
   #chatBar .primary{width:auto;padding:10px 14px;font-size:14px} #chatBar .ghost{padding:10px 12px;font-size:14px}
   #hint{position:fixed;z-index:4;left:16px;bottom:calc(24px + env(safe-area-inset-bottom));color:rgba(255,255,255,.85);
@@ -319,7 +343,7 @@
   #linkHint{font-size:13px;color:#c62828;margin:-2px 0 10px;line-height:1.5}
   #linkHint[hidden]{display:none}
   #dress{position:fixed;z-index:9;top:calc(64px + env(safe-area-inset-top));right:max(12px, env(safe-area-inset-right));
-    bottom:calc(16px + env(safe-area-inset-bottom));width:min(340px, calc(100vw - 24px));overflow:auto;
+    bottom:calc(16px + env(safe-area-inset-bottom));width:min(340px, calc(100vw - 24px));overflow:hidden auto;
     background:var(--paper);border-radius:18px;padding:18px 18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.35);
     display:flex;flex-direction:column;gap:14px;user-select:auto;-webkit-user-select:auto}
   #dress[hidden]{display:none}
@@ -334,6 +358,19 @@
   #dress .ghost{flex:none}
   #dress.part .nick,#dress.part>.grp{display:none}
   .grp .lab{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}
+  /* 꾸미기 맨 위: 제목 · 도구 네 개 · 완료 · 칸 이름이 밀어도 그대로 붙어 있음 */
+  .dtop{position:sticky;top:-18px;z-index:2;background:var(--paper);margin:-18px -18px 0;padding:12px 18px 9px;display:flex;flex-direction:column;gap:9px;box-shadow:0 8px 10px -10px rgba(20,30,50,.35);flex:none}
+  #dress .dtop .tabs{position:static} #dress .dtop .act{padding:10px 14px;flex:none}
+  #dress .dtop h2{font-size:16.5px;white-space:nowrap;flex:none} body.dressing #chatLog{display:none}
+  .dbar{display:flex;gap:1px;flex:1;justify-content:center} .dbar button{border:0;background:transparent;border-radius:10px;padding:3px 3px;min-width:38px;font-size:10.5px;font-weight:700;color:var(--ink);line-height:1.25;white-space:nowrap}
+  .dbar button i{display:block;font-style:normal;font-size:18px;line-height:1.25;color:var(--navy)} .dbar button:disabled{opacity:.32} .dbar button:not(:disabled):active{background:#ece6da}
+  .cl-item{position:relative;flex:0 0 82px;display:flex} .cl-item .preset{flex:1} .cl-item .preset.on{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}
+  .cl-item .x{position:absolute;right:-2px;top:-2px;width:25px;height:25px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px;line-height:1;padding:0}
+  .preset.add{flex:0 0 82px;border-style:dashed;border-color:var(--gold);color:var(--navy);font-size:12px;font-weight:700;line-height:1.35;padding:6px} .preset.add i{display:block;font-style:normal;font-size:24px;line-height:1.3;color:var(--gold)}
+  .cl-none{align-self:center;font-size:12.5px;line-height:1.55;color:var(--muted);padding:0 6px;word-break:keep-all}
+  /* 내 캐릭터 사진 */
+  #photoCard .card{max-width:400px;padding:16px 16px 18px;text-align:center} #photoCard img{display:block;width:min(100%,46vh);margin:0 auto 12px;border-radius:10px;box-shadow:0 6px 22px rgba(20,30,50,.22);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+  #photoCard .qchips{margin-bottom:8px;justify-content:safe center} #photoCard .qchips button.on{background:var(--navy);border-color:var(--navy);color:#fff} #photoCard small{display:block;color:var(--muted);font-size:12px;margin:9px 0 0}
   .opts{display:flex;flex-wrap:wrap;gap:8px}
   .sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0}
   .sw.on{box-shadow:0 0 0 2px var(--navy)}
@@ -371,6 +408,7 @@
     #dress{top:auto;left:0;right:0;bottom:0;width:auto;max-height:52vh;border-radius:18px 18px 0 0;
       padding-left:max(16px, env(safe-area-inset-left));padding-right:max(16px, env(safe-area-inset-right));
       padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+    .dtop{margin:-18px -16px 0;padding-left:16px;padding-right:16px}
   }
   /* ===== 폰 · 좁은 화면 =====
      위쪽 버튼 줄이 화면 폭을 다 쓰고, 그 아래(--tb: 버튼 줄 아래 끝, 스크립트가 잼)에 장소·함께 N명이 옴 */
@@ -398,9 +436,20 @@
   #thinkBar{bottom:calc(18px + var(--kb,0px) + env(safe-area-inset-bottom))}
   /* 대화 글: 입력 칸·키보드·게임 안내 칸에 가리지 않게 그 위로 */
   #chatLog{bottom:calc(84px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  body.chatting #chatLog{bottom:calc(122px + var(--kb,0px) + env(safe-area-inset-bottom))}
   body.ftplay #chatLog{bottom:calc(196px + var(--kb,0px) + env(safe-area-inset-bottom))}
   body.touch.edenplay #chatLog{bottom:calc(84px + var(--kb,0px) + env(safe-area-inset-bottom))}
   /* 가로로 든 폰(높이가 낮음): 기도 요청 창·1:1 창이 화면 밖으로 나가지 않게 */
+  @media (max-height:500px){
+    #prayApp .together{height:206px;min-height:0;padding:10px 14px} #prayApp .together .msg{font-size:14.5px;margin-top:0;line-height:1.4} #prayApp .pspot{bottom:42px;transform:scale(.72);transform-origin:50% 100%} #prayApp .together .ptimer{font-size:22px;bottom:22px} #prayApp .together .pmin{bottom:6px;font-size:11px}
+    #photoCard .card{max-width:640px;display:grid;grid-template-columns:auto 1fr;column-gap:18px;align-content:center;padding:14px 16px} #photoCard img{width:auto;height:calc(100vh - 78px);height:calc(100dvh - 78px);margin:0;grid-row:1 / 5} #photoCard .qchips{flex-wrap:wrap;margin:0 0 8px} #photoCard .qchips button{padding:6px 11px;font-size:13px}
+    #askBox{padding:12px}
+  }
+  @media (max-height:500px) and (min-width:601px){   /* 가로로 눕힌 폰: 메뉴는 한 줄로, 말풍선 창은 왼쪽에 두어 캐릭터가 보이게 */
+    #tools{flex-wrap:nowrap} #tools button{padding:7px 8px;font-size:13px;gap:4px} #tools button::before{font-size:15px}
+    #thinkBar{left:calc(8px + env(safe-area-inset-left));transform:none;width:min(390px,45vw);bottom:calc(8px + var(--kb,0px) + env(safe-area-inset-bottom));padding:9px 12px} body.thinking #lstack,body.thinking #chatLog{display:none}
+    body.chatting #chatLog{max-height:26vh}
+  }
   @media (max-height:500px){
     #meetAsk{bottom:auto;top:calc(var(--tb,56px) + 50px)}
     #dmList{max-height:56px}
@@ -545,21 +594,77 @@
   .pbtn.wide{width:100%}
   .pbtn:disabled{opacity:.5;cursor:default}
   /* 지금 함께 기도 중 */
-  .together{position:relative;border-radius:16px;padding:16px;background:linear-gradient(160deg,#14244a,#0d1730 65%,#241d44);color:#fff;overflow:hidden;min-height:138px}
+  .together{position:relative;border-radius:18px;padding:14px 16px;background:#0b1430;color:#fff;overflow:hidden;height:min(330px,46vh);min-height:290px;box-shadow:inset 0 0 0 1px rgba(255,225,160,.14),0 8px 24px rgba(12,20,48,.25)}
+  .together .psky{position:absolute;inset:0;width:100%;height:100%}
+  .together .psky .ray{animation:prayray 7s ease-in-out infinite}
+  @keyframes prayray{0%,100%{opacity:.5}50%{opacity:.95}}
+  .pring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .pring circle{fill:none;stroke-width:3.4;stroke:rgba(255,255,255,.16)}
+  .pring .fg{stroke:#ffd97a;stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:339.3;transition:stroke-dashoffset 1s linear;filter:drop-shadow(0 0 4px rgba(255,205,100,.8))}
+  .pspot{position:absolute;left:50%;bottom:58px;width:124px;height:124px;margin-left:-62px}
+  .pspot .candle{position:absolute;left:0;right:0;bottom:13px;margin:0}
+  .together .ptimer{position:absolute;left:0;right:0;bottom:24px;color:#fff;font-size:27px;line-height:1;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+  .together .pmin{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11.5px;color:#d9cba6}
+  .pways{display:flex;gap:6px;overflow-x:auto;padding:12px 1px 8px;scrollbar-width:none}
+  .pways::-webkit-scrollbar{display:none}
+  .pways button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:700;color:var(--ink)}
+  .pways button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .pgbox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px;text-align:center;min-height:112px;display:flex;flex-direction:column;justify-content:center;transition:opacity .4s}
+  .pgbox.fade{opacity:0}
+  .pgbox b{font-size:16.5px;line-height:1.5;color:var(--navy);word-break:keep-all}
+  .pgbox span{font-size:13px;line-height:1.55;color:var(--muted);margin-top:8px;word-break:keep-all}
+  .pcatr{display:flex;gap:6px;flex-wrap:wrap}
+  .pcatr button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font-size:13.5px;font-weight:700;color:var(--ink)}
+  .pcatr button.on{background:var(--c,#17345c);border-color:var(--c,#17345c);color:#fff}
+  .pcard .cat{display:inline-block;font-size:12px;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);border-radius:999px;padding:3px 9px;margin-right:6px}
+  .pcal{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 12px 14px}
+  .pcal .ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 8px;font-size:12.5px;color:var(--muted)} .pcal .ct b{color:var(--navy);font-size:16px}
+  .pcal .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12.5px}
+  .pcal .cg i{font-style:normal;color:var(--muted);font-size:11px;padding-bottom:2px}
+  .pcal .cg span{height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#6b7280;background:#f6f2e9}
+  .pcal .cg span.p1{background:#fbe7b4;color:#7a5a12;font-weight:800} .pcal .cg span.p2{background:#f2c95c;color:#5c420a;font-weight:800} .pcal .cg span.p3{background:linear-gradient(135deg,#efb93a,#d9962a);color:#fff;font-weight:800}
+  .pcal .cg span.today{box-shadow:0 0 0 2px var(--navy)} .pcal .cg span.no{background:transparent}
+  .pnote .nx{float:right;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;padding:0 0 4px 10px}
+  /* 기도 마침 · 함께 기도하는 시간 */
+  #amenPanel{background:radial-gradient(circle at 50% 24%,#2b3a72,#0d1534 72%);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px 22px calc(24px + env(safe-area-inset-bottom))}
+  #amenPanel .am{font-size:46px;font-weight:900;color:#ffe3a0;letter-spacing:.06em;text-shadow:0 0 26px rgba(255,214,120,.7);animation:fadeup .8s both}
+  #amenPanel p{margin:12px 0 20px;font-size:15.5px;line-height:1.65;color:#e8e4d8;animation:fadeup .8s .3s both}
+  #amenPanel label{display:block;font-size:13px;font-weight:700;color:#d9cba6;margin-bottom:7px}
+  #amenPanel textarea{width:min(360px,100%);height:92px;resize:none;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;background:rgba(255,255,255,.1);color:#fff}
+  #amenPanel textarea::placeholder{color:rgba(255,255,255,.5)}
+  #amenPanel .row2{width:min(360px,100%);margin-top:14px}
+  #rpPanel{background:var(--paper)}
+  #rpPanel .pbody{text-align:center}
+  .rpc{position:relative;width:132px;height:132px;margin:14px auto 16px;display:flex;align-items:center;justify-content:center;font-size:52px;border-radius:50%;background:radial-gradient(circle,#fff6dc,#f8eed8 60%,transparent 72%)}
+  .rpc .pring circle{stroke:rgba(23,52,92,.1)} .rpc .pring .fg{stroke:#dca83a;filter:none;transition:none}
+  .rpc.go .pring .fg{transition:stroke-dashoffset 20s linear;stroke-dashoffset:0}
+  .rpc.go span{animation:prayray 4s ease-in-out infinite}
+  #rpT{font-size:19px;color:var(--navy);margin:0 0 8px;word-break:keep-all} #rpB{font-size:15px;line-height:1.7;margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .qchips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none;padding:1px} .qchips::-webkit-scrollbar{display:none}
+  .qchips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600;color:var(--navy)}
+  /* 물어보는 창 (예 · 아니요) */
+  #askBox{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(10,14,22,.5);padding:24px}
+  #askBox[hidden]{display:none}
+  #askBox>div{background:var(--paper);border-radius:18px;padding:20px 18px 16px;width:min(330px,100%);box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center}
+  #askBox p{margin:0 0 16px;font-size:15.5px;line-height:1.6;color:var(--navy);font-weight:600;white-space:pre-line;word-break:keep-all}
+  #askBox .primary{flex:1.4;width:auto;padding:12px}
+  #prayer .pbar{height:5px;border-radius:9px;background:#e6dfd0;margin:12px 8px 0;overflow:hidden;display:none} #prayer.duo .pbar{display:block} #prayer .pbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#f0cb6a,#d99a2b);transform-origin:0 50%} #prayer.duo .pbar i{animation:pbar 30s linear forwards} @keyframes pbar{to{transform:scaleX(0)}}
   .together .lights{position:absolute;inset:0;pointer-events:none}
   .together .ltw{position:absolute;transition:opacity 1.2s ease}
   .together .ltw.gone{opacity:0}
-  .together .lt{display:block;width:6px;height:6px;border-radius:50%;background:#ffe7a8;box-shadow:0 0 8px 3px rgba(255,210,120,.55);animation:twinkle 3.4s ease-in-out infinite}
-  .together .ltw.me .lt{width:8px;height:8px;background:#fff3cf;box-shadow:0 0 12px 5px rgba(255,214,120,.75)}
-  @keyframes twinkle{0%,100%{opacity:.25;transform:scale(.75)}50%{opacity:1;transform:scale(1.15)}}
+  .together .lt{position:relative;display:block;width:7px;height:11px;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 70%,#fffbe6,#ffd363 62%,#ff9d2e);box-shadow:0 0 12px 5px rgba(255,200,100,.5);animation:twinkle 3.4s ease-in-out infinite}   /* 함께 기도하는 사람마다 작은 초 하나 */
+  .together .ltw::after{content:'';display:block;width:9px;height:15px;margin:1px 0 0 -1px;border-radius:2px 2px 1px 1px;background:linear-gradient(90deg,#d9ccb2,#fff7e6 45%,#c9b998)}
+  .together .ltw.me{left:50%!important;top:auto!important;bottom:150px;margin-left:-60px} .together .ltw.me::after{display:none}
+  .together .ltw.me .lt{width:120px;height:120px;margin-bottom:-90px;border-radius:50%;background:radial-gradient(circle,rgba(255,216,130,.5),rgba(255,190,90,.16) 45%,transparent 70%);box-shadow:none}
+  @keyframes twinkle{0%,100%{opacity:.78;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
   .together .tsub{position:relative;font-size:12px;font-weight:700;letter-spacing:.1em;color:#c9b98e}
-  .together .msg{position:relative;font-size:17px;font-weight:700;line-height:1.55;text-align:center;margin-top:44px;text-shadow:0 1px 8px rgba(0,0,0,.5);transition:opacity .45s}
+  .together .msg{text-shadow:0 1px 9px rgba(8,14,40,.95),0 0 3px rgba(8,14,40,.85);position:relative;font-size:16.5px;font-weight:700;line-height:1.5;text-align:center;margin-top:4px;text-shadow:0 1px 8px rgba(0,0,0,.5);transition:opacity .45s}
   .together .msg.fade{opacity:0}
   .together .msg b{color:#ffd97a;font-size:24px;display:inline-block;min-width:1.1em;font-variant-numeric:tabular-nums}
   .candle{display:flex;flex-direction:column;align-items:center;margin:20px 0 6px}
   .candle .fl{width:18px;height:30px;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;transform-origin:50% 100%;
     background:radial-gradient(circle at 50% 72%,#fffbe0,#ffd25a 50%,rgba(255,150,40,0) 74%);animation:flick 1.7s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,190,80,.85))}
-  .candle .wax{width:32px;height:64px;border-radius:6px 6px 4px 4px;background:linear-gradient(90deg,#eee4d2,#fffaf0 45%,#e3d8c5);margin-top:2px}
+  .candle .wax{width:30px;height:50px;border-radius:6px 6px 4px 4px;background:linear-gradient(180deg,rgba(255,214,130,.55),transparent 45%),linear-gradient(90deg,#d9ccb4,#fffaf0 42%,#cdbf9f);margin-top:2px}
   @keyframes flick{0%,100%{transform:scale(1) rotate(-1.5deg)}50%{transform:scale(1.06,1.14) rotate(1.5deg)}}
   .ptimer{text-align:center;font-size:34px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .pguide{text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6;margin:4px 0 14px}
@@ -815,11 +920,30 @@
     <div class="ptest">시험판 · 지금은 이 기기에만 저장돼요</div>
     <div class="pbody" id="pbody">
       <section id="pt-pray">
-        <div class="together" id="ptog"><div class="lights" id="ptogL"></div><div class="tsub">함께 기도</div><div class="msg" id="ptogMsg"></div></div>
-        <div class="candle" aria-hidden="true"><div class="fl"></div><div class="wax"></div></div>
-        <div class="ptimer" id="ptimer">00:00</div>
-        <div class="pguide">조용히 마음을 모아 기도해요.<br>1분 이상 머물면 기도의 잔에 한 방울이 채워져요 (하루 세 방울까지)</div>
-        <div class="minicup"><div class="cupwrap" id="pcupMini"></div><div><div class="cupprog" id="pcupProg"></div><div class="cupsub" id="pdropMsg"></div></div></div>
+        <div class="together" id="ptog">
+          <svg class="psky" viewBox="0 0 360 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <defs><linearGradient id="pkA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#101c44"/><stop offset=".62" stop-color="#1c2a5c"/><stop offset="1" stop-color="#0e1738"/></linearGradient>
+              <linearGradient id="pkB" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7f9be8"/><stop offset=".5" stop-color="#b79be0"/><stop offset="1" stop-color="#f3b38a"/></linearGradient>
+              <linearGradient id="pkC" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".34"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></linearGradient>
+              <radialGradient id="pkD" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+            <rect width="360" height="330" fill="url(#pkA)"/>
+            <g fill="#0c1534" opacity=".55"><path d="M0 0h26v330H0zM334 0h26v330h-26z"/><path d="M26 0Q30 70 96 92 L96 86 Q44 62 44 0zM334 0Q330 70 264 92 L264 86 Q316 62 316 0z"/></g>
+            <g id="pkW"><path d="M133 232V138Q133 92 180 74 Q227 92 227 138V232Z" fill="url(#pkB)" stroke="#0b1231" stroke-width="6"/>
+              <g stroke="#0b1231" stroke-width="2.4" opacity=".75" fill="none"><path d="M133 176H227M133 204H227M156 84V232M204 84V232M133 140L180 108L227 140"/></g>
+              <path d="M174 112h12v26h22v12h-22v66h-12v-66h-22v-12h22z" fill="#fff6d8"/></g>
+            <path class="ray" d="M150 110L60 330H300L210 110Z" fill="url(#pkC)"/>
+            <path d="M0 262H360V330H0Z" fill="#141d42"/><path d="M0 262H360" stroke="#33427c" stroke-width="2"/>
+            <g fill="#1d2852"><path d="M10 248h92v6H10zM18 266h100v6H18zM26 284h108v6H26zM258 248h92v6h-92zM242 266h100v6H242zM226 284h108v6H226z"/></g>
+            <ellipse cx="180" cy="284" rx="150" ry="40" fill="url(#pkD)"/>
+          </svg>
+          <div class="lights" id="ptogL"></div><div class="tsub">함께 기도</div><div class="msg" id="ptogMsg"></div>
+          <div class="pspot" aria-hidden="true"><svg class="pring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle class="fg" id="pring" cx="60" cy="60" r="54"/></svg><div class="candle"><div class="fl"></div><div class="wax"></div></div></div>
+          <div class="ptimer" id="ptimer">00:00</div><div class="pmin" id="pmin"></div>
+        </div>
+        <div class="pways" id="pways" role="group" aria-label="기도 길잡이"></div>
+        <div class="pgbox" id="pgbox"><b id="pgT"></b><span id="pgV"></span></div>
+        <div class="row2" style="margin-bottom:12px"><button class="pbtn ghost2" id="pMusic" style="flex:1"></button><button class="pbtn" id="pAmen" style="flex:1.5">아멘 · 기도 마치기</button></div>
+        <div class="minicup"><div class="cupwrap" id="pcupMini"></div><div><div class="cupprog" id="pcupProg"></div><div class="cupsub" id="pdropMsg"></div><div class="cupsub">1분 머물면 한 방울, 하루 세 방울까지</div></div></div>
         <button class="pbtn ghost2 wide" id="pGoRelay">함께 기도할 제목 보기 →</button>
       </section>
       <section id="pt-relay" hidden>
@@ -832,12 +956,15 @@
           <textarea id="pfBody" maxlength="300" placeholder="함께 기도해 주었으면 하는 내용을 적어 주세요"></textarea>
           <div class="pcount" id="pfBodyN">0 / 300</div>
           <div class="pwarn">다른 사람의 실명이나 자세한 병명 등 개인정보는 적지 말아 주세요</div>
+          <label>어떤 기도인가요?</label>
+          <div class="pcatr" id="pfCat"></div>
           <label>기도 기간</label>
           <div class="pchoices" id="pfPeriod"><button type="button" data-v="7" class="on">7일</button><button type="button" data-v="30">30일</button><button type="button" data-v="forever">계속</button></div>
           <label class="pcheck"><input type="checkbox" id="pfAnon" checked> 익명으로 올리기</label>
           <div id="pfNameRow" hidden><label for="pfName">보여 줄 이름</label><input type="text" id="pfName" maxlength="10" placeholder="예: 송파 집사" autocomplete="off"></div>
           <div class="row2"><button type="button" class="pbtn ghost2" id="pfCancel" style="flex:1">취소</button><button type="submit" class="pbtn" style="flex:2">올리기</button></div>
         </form>
+        <div class="pways" id="pflt" role="group" aria-label="기도 제목 골라 보기"></div>
         <div id="plist"></div>
       </section>
       <section id="pt-room" hidden>
@@ -846,6 +973,10 @@
         <div class="starbox"><span class="big" aria-hidden="true">★</span><div class="t">축복의 별 <b id="rstars">0</b>개 보관 중<small>받은 축복의 별 <b id="rgot">0</b>개 · 나만 볼 수 있어요</small></div><button class="pbtn gold" id="rbless">축복 보내기</button></div>
         <div class="psec">잔 선반</div>
         <div class="shelf" id="rshelf"></div>
+        <div class="psec">기도 달력</div>
+        <div class="pcal" id="rcal"></div>
+        <div class="psec">기도 노트 · 나만 볼 수 있어요</div>
+        <div id="rdiary"></div>
         <div class="psec">알림</div>
         <div id="rnotes"></div>
         <div class="psec">내 기도 제목</div>
@@ -859,6 +990,19 @@
       <div class="ostar">✨ 축복의 별 1개를 받았어요</div>
       <p class="oguide">당신의 기도가 넘쳐 흘러요.<br>누군가에게 축복을 보내 보세요</p>
       <div class="row2"><button class="pbtn ghost2" id="oLater" style="flex:1">나중에 보내기</button><button class="pbtn gold" id="oBless" style="flex:1">축복 보내기</button></div>
+    </div>
+    <div id="amenPanel" class="psub hidden">
+      <div class="am">아멘</div><p id="amenMsg"></p>
+      <label for="amenIn">기도 노트 (선택 · 이 기기에만 저장되고 나만 볼 수 있어요)</label>
+      <textarea id="amenIn" maxlength="200" placeholder="오늘 기도한 것, 마음에 남은 말씀을 적어 보세요"></textarea>
+      <div class="row2"><button class="pbtn ghost2" id="amenMore" style="flex:1">더 기도하기</button><button class="pbtn gold" id="amenOk" style="flex:1.4">마치기</button></div>
+    </div>
+    <div id="rpPanel" class="psub hidden">
+      <div class="papp-h"><h1>함께 기도하는 시간</h1><button class="papp-x" id="rpX" aria-label="닫기">✕</button></div>
+      <div class="pbody"><div class="rpc" id="rpc"><svg class="pring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="fg" cx="60" cy="60" r="54"/></svg><span aria-hidden="true">🙏</span></div>
+        <h3 id="rpT"></h3><p id="rpB"></p><div class="cupsub" id="rpMsg"></div></div>
+      <div class="blessmsg"><label for="rpIn">응원 한마디 (선택 · 50자)</label><div class="qchips" id="rpQ"></div>
+        <input type="text" id="rpIn" maxlength="50" placeholder="예: 저도 함께 기도할게요" autocomplete="off"><button class="pbtn wide" id="rpOk">아멘, 함께 기도했어요</button></div>
     </div>
     <div id="blessPanel" class="psub hidden">
       <div class="papp-h"><h1>축복 보내기</h1><button class="papp-x" id="bClose" aria-label="닫기">✕</button></div>
@@ -885,6 +1029,7 @@
 <div id="thinkBar" hidden>
   <div class="lab">내 생각 말풍선 <small>· 적는 대로 머리 위에 미리 보여요. 개인 정보는 적지 말아 주세요.</small></div>
   <div class="inrow"><input id="thinkIn" maxlength="40" autocomplete="off" placeholder="예: 오늘도 감사한 하루!" aria-label="말풍선에 띄울 생각"><span id="thinkCount">0 / 40</span></div>
+  <div id="thinkEmo" role="group" aria-label="그림 넣기"></div>
   <div class="quick" id="thinkQuick" role="group" aria-label="빠른 문구"></div>
   <div class="opts2"><div class="seg" id="thinkShapes" role="group" aria-label="말풍선 모양"></div><div class="tsw" id="thinkColors" role="group" aria-label="말풍선 색"></div></div>
   <div class="row2">
@@ -897,7 +1042,7 @@
 <div id="chatLog"></div>
 <div id="meetCard" hidden>
   <div class="mh"><b id="meetName"></b><span>님과 1:1 대화</span><button id="meetX" aria-label="닫기">✕</button></div>
-  <div id="dmList"></div>
+  <div id="dmList"></div><div class="qchips" id="dmQ" role="group" aria-label="빠른 인사"></div>
   <div class="mrow"><input id="dmIn" maxlength="120" placeholder="둘만 보는 말 (Enter로 보내기)" autocomplete="off"><button id="dmSend">보내기</button></div>
   <div class="mbtns"><button id="meetWave">👋 인사</button><button id="meetPray">🙏 함께 기도</button><button id="meetBless">💝 축복</button></div>
 </div>
@@ -924,9 +1069,11 @@
   <div class="mbtns"><button id="meetNo">다음에</button><button id="meetYes" class="go">함께 기도하기</button></div>
 </div>
 <div id="chatBar" hidden>
-  <input id="chatIn" maxlength="120" placeholder="함께 있는 사람들에게 말하기 (Enter로 보내기)" autocomplete="off">
-  <button id="chatSend" class="primary">보내기</button><button id="chatX" class="ghost">닫기</button>
+  <div class="qchips" id="chatQ" role="group" aria-label="빠른 인사"></div>
+  <div class="crow"><input id="chatIn" maxlength="120" placeholder="모두에게 말하기" autocomplete="off">
+  <button id="chatSend" class="primary">보내기</button><button id="chatX" class="ghost" style="flex:none">닫기</button></div>
 </div>
+<div id="askBox" hidden role="alertdialog" aria-labelledby="askT"><div><p id="askT"></p><div class="row2"><button class="ghost" id="askNo">아니요</button><button class="primary" id="askYes">네</button></div></div></div>
 <div id="gpop" aria-live="polite"></div>
 <div id="toast"></div>
 <div id="fade"></div>
@@ -936,6 +1083,7 @@
   <div class="h">기도의 자리</div>
   <div class="v">너희는 가만히 있어<br>내가 하나님 됨을 알지어다</div>
   <div class="r">시편 46:10</div>
+  <div class="pbar"><i></i></div>
 </div>
 
 <div id="intro" class="overlay">
@@ -958,15 +1106,20 @@
 </div>
 
 <div id="dress" hidden>
-  <div class="dh"><h2>캐릭터 꾸미기</h2><button id="dressDone" class="act show">완료</button></div>
-  <div class="dnote">화면을 끌면 캐릭터를 돌려 볼 수 있어요.</div>
-  <div id="dressTabs" class="tabs" role="tablist"></div>
+  <div class="dtop">
+    <div class="dh"><h2>꾸미기</h2><div class="dbar"><button type="button" id="dUndo"><i>↶</i>되돌리기</button><button type="button" id="dRedo"><i>↷</i>다시</button><button type="button" id="dressRandom"><i>🎲</i>골라 주기</button><button type="button" id="dPhoto"><i>📷</i>사진</button></div><button id="dressDone" class="act show">완료</button></div>
+    <div id="dressTabs" class="tabs" role="tablist"></div>
+  </div>
   <label class="nick" for="nick">별명 <small>머리 위 이름표에 보여요. 실명 대신 별명을 써 주세요.</small>
     <input id="nick" maxlength="10" placeholder="예: 새벽기도" autocomplete="off"></label>
+  <div class="grp"><div class="lab">내 옷장 <span style="font-weight:400">(마음에 든 모습을 담아 두고 언제든 갈아입어요)</span></div><div id="closet" class="presets" style="padding-top:3px"></div></div>
   <div class="grp"><div class="lab">추천 옷차림 <span style="font-weight:400">(옆으로 밀어 더 보기)</span></div><div id="presets" class="presets"></div></div>
   <div id="dressGroups"></div>
-  <button id="dressRandom" class="ghost">아무거나 골라 주기</button>
+  <div class="dnote" style="margin:0">화면을 끌면 캐릭터를 돌려 볼 수 있어요.</div>
 </div>
+<div id="photoCard" class="overlay hidden"><div class="card"><img id="phImg" alt="내 캐릭터 사진">
+  <div class="qchips" id="phPose" role="group" aria-label="자세"></div><div class="qchips" id="phBg" role="group" aria-label="배경"></div>
+  <div class="row2"><button class="ghost" id="phX">닫기</button><button class="primary" id="phSave" style="flex:1.5;width:auto">사진 저장</button></div><small id="phTip"></small></div></div>
 
 <div id="help" class="overlay hidden">
   <div class="card">
@@ -1030,7 +1183,8 @@
 <div id="deskCard" class="overlay hidden">
   <div class="card">
     <div class="sub">사무국 · 무엇이든 물어보세요</div>
-    <h2 id="deskSay" style="line-height:1.5"></h2>
+    <div id="deskMe" class="deskMe" hidden></div>
+    <h2 id="deskSay" style="line-height:1.5;word-break:keep-all"></h2>
     <div id="deskBtns" class="opts" style="margin-bottom:12px"></div>
     <div id="deskForm" hidden>
       <label class="pf" for="sgText">건의사항 <small>교회에 바라는 점, 불편했던 점, 좋은 생각 무엇이든 적어 주세요.</small>
@@ -5476,7 +5630,7 @@ staff.g.rotation.y = Math.PI;   // 캐릭터 얼굴은 기본으로 -z를 봄 �
 }
 const nearDesk = () => player.lv === 1 && !player.seat && player.x > DESK.x0 && player.x < DESK.x1 && player.z > DESK.z1 && player.z < DESK.z1 + 3;
 function animateStaff(t) {
-  const near = nearDesk(), F = staff.F;
+  const near = nearDesk(), F = staff.F; if (near !== staff.near) { staff.near = near; tgDrawTag({ c: staff, nick: '사무국 직원', t: near ? '안녕하세요! 무엇이든 물어보세요' : '', bs: 16 }); }
   staff.armR.rotation.set(0, 0, near ? 2.2 + Math.sin(t * 8) * 0.35 : 0.5);
   staff.armL.rotation.set(0, 0, -0.5);
   staff.body.scale.set(1, 1 + 0.02 * Math.sin(t * 2.2), 1);
@@ -5487,19 +5641,31 @@ function animateStaff(t) {
 const DESK_HELLO = '안녕하세요! 오륜교회 사무국이에요. 건의사항이나 궁금한 것, 무엇이든 편하게 물어보세요.';
 const DESK_FAQ = [
   ['예배 시간이 궁금해요', "예배 시간은 오륜교회 홈페이지의 '예배 시간 및 장소'에서 가장 정확하게 보실 수 있어요."],
-  ['처음 왔어요', '환영해요! 2층 로비 창가의 새가족 등록처로 가시면 친절히 안내해 드려요.'],
+  ['처음 왔어요', '환영해요! 2층 로비 창가의 새가족 등록처로 가시면 친절히 안내해 드려요.', ['2층 로비로 가기', 2]],
+  ['본당은 어디예요?', '2층이에요. 비전홀이 본당이고 2층부터 4층까지 이어져 있어요. 좋아하는 자리에 앉아 보세요.', ['2층으로 가기', 2]],
+  ['조용히 기도하고 싶어요', '3층에 개인기도실이 아홉 칸 있어요. 들어가 자리에 앉으면 말씀이 나와요. 위쪽 메뉴의 기도를 누르면 어디서든 기도할 수 있고요.', ['3층으로 가기', 3]],
   ['기도제목을 나누고 싶어요', '1층 정문으로 들어와 왼쪽에 기도제목 접수처가 있어요. 적어 주시면 그레이스홀 전광판에 함께 띄워요.'],
+  ['아이와 함께 왔어요', '4층에 자모실이 있고, 5층에 부서실과 풍선 놀이가 있어요.', ['5층으로 가기', 5]],
+  ['재미있는 곳이 있나요?', '10층 체육관에 미니게임 여섯 가지가 있어요. 거기서 에덴동산으로도 갈 수 있어요!', ['10층으로 가기', 10]],
+  ['잠깐 쉬고 싶어요', '6층 나눔 라운지와 도서관이 편안해요. 간증 게시판도 있으니 천천히 읽어 보세요.', ['6층으로 가기', 6]],
   ['층마다 뭐가 있나요?', null],
   ['사무국 연락처', '사무국 전화는 02-485-4004예요.'],
 ];
 const SUGGEST_KEY = 'oryun-suggest-v1';
 function deskHome(say = DESK_HELLO) {
-  $('deskSay').textContent = say; $('deskForm').hidden = true; $('deskBtns').hidden = false;
+  $('deskSay').textContent = say; $('deskMe').hidden = true; $('deskForm').hidden = true; $('deskBtns').hidden = false;
   const bx = $('deskBtns'); bx.innerHTML = '';
   const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = label; b.onclick = fn; bx.appendChild(b); };
   mk('건의사항 남기기', () => { $('deskSay').textContent = '어떤 점이든 편하게 적어 주세요. 꼼꼼히 읽어 볼게요.'; $('deskBtns').hidden = true; $('deskForm').hidden = false; setTimeout(() => $('sgText').focus(), 50); });
-  for (const [q, a] of DESK_FAQ) mk(q, () => { if (a) $('deskSay').textContent = a; else { closeAll(); openFloors(false); } });
+  for (const [q, a, go] of DESK_FAQ) mk(q, () => { if (a) deskAnswer(q, a, go); else { closeAll(); openFloors(false); } });
 }
+// 물어본 말과 대답을 주고받듯 보여 주고, 그 층으로 바로 데려다 줌
+function deskAnswer(q, a, go) {
+  $('deskSay').textContent = a; $('deskMe').textContent = q; $('deskMe').hidden = false; const bx = $('deskBtns'); bx.innerHTML = '';
+  const mk = (label, fn, on) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (on ? ' on' : ''); b.textContent = label; b.onclick = fn; bx.appendChild(b); };
+  if (go) mk(`🛗 ${go[0]}`, () => rideTo(go[1]), true); mk('다른 것 물어보기', () => deskHome('또 궁금한 것이 있으세요?'));
+}
+function rideTo(lv) { const f = FLOORS.find(q => q[2] === lv); closeAll(); stopFT(true); fadeTo(() => { standUp(true); setPlayer(lv, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0); toast(`${f[0]}입니다 · ${f[1]}`); }); }
 function openDesk() { closeAll(); deskHome(); $('deskCard').classList.remove('hidden'); }
 function addSuggestion(name, text) {
   text = String(text || '').trim().slice(0, 500); if (text.length < 2) return false;
@@ -5609,18 +5775,36 @@ function animateCharacter(dt, moving, running) {
   F.eyeWow.visible = ex === 'wow'; F.eyeSad.visible = ex === 'sad'; F.eyeExcite.visible = ex === 'excite';
   for (const e of F.eyeBase.userData.eyes) e.scale.y = t < ch.blinkEnd ? 0.12 : 1;
   F.mouthBase.visible = !ex || ex === 'pray' || ex === 'excite'; F.mouthO.visible = ex === 'wow'; F.mouthOpen.visible = ex === 'happy' || ex === 'wink'; F.mouthSad.visible = ex === 'sad';
-  // 표정 놀이 자세 (가만히 서 있을 때): 기도·기대는 두 손 모음, 행복은 손 흔들기, 놀람은 두 손을 볼에, 속상은 팔짱
-  if (!s && !air && k < 0.15 && ex && ch.expr && ch.expr.until > t) {
-    const w = Math.sin(t * 8);
-    if (ex === 'pray' || ex === 'excite') { const ux = ex === 'excite' ? 1.75 : 1.3; ch.armL.rotation.set(ux, 0, 0.32); ch.armR.rotation.set(ux, 0, -0.32); }
-    if (ex === 'happy') ch.armR.rotation.set(0, 0, 2.4 + w * 0.3);
-    if (ex === 'wow') { ch.armL.rotation.set(2.35, 0, 0.55); ch.armR.rotation.set(2.35, 0, -0.55); }
-    if (ex === 'sad') { ch.armL.rotation.set(1.15, 0, 0.85); ch.armR.rotation.set(1.05, 0, -0.85); }
-    if (ex === 'wink') ch.armR.rotation.set(1.5, 0, -0.25);
-  }
+  if (!ex && said.until > t * 1000 && t * 1000 - said.from < talkMs(said.t)) talkMouth(F, t);   // 말하는 동안 입을 움직임
+  ch.praying = ex === 'pray'; if (s && ex === 'pray' && !praying) { ch.armL.rotation.set(1.2, 0, 0.25); ch.armR.rotation.set(1.2, 0, -0.25); }
+  if (!s && !air && k < 0.15 && ex && ch.expr && ch.expr.until > t) emotePose(ch, ex, t);
+  prayGlow(ch, ch.praying && cam.mode === 3 && !air, dt, t);
   ch.body.rotation.x = 0;
   if (player.prone && !s) poseProne(ch, k, ch.phase); else if (ch.thrAt) edenPose(ch);
   for (const [m, y0] of ch.floaty) m.position.y = y0 + Math.sin(t * 2.2) * 0.03;
+}
+// 표정 놀이 자세 (가만히 서 있을 때): 기도·기대는 두 손 모음, 행복은 손 흔들기, 놀람은 두 손을 볼에, 속상은 팔짱 (함께 접속한 사람도 같은 자세로 보임)
+function emotePose(C, ex, t) {
+  if (ex === 'pray' || ex === 'excite') { const ux = ex === 'excite' ? 1.75 : 1.3; C.armL.rotation.set(ux, 0, 0.32); C.armR.rotation.set(ux, 0, -0.32); }
+  if (ex === 'happy') C.armR.rotation.set(0, 0, 2.4 + Math.sin(t * 8) * 0.3);
+  if (ex === 'wow') { C.armL.rotation.set(2.35, 0, 0.55); C.armR.rotation.set(2.35, 0, -0.55); }
+  if (ex === 'sad') { C.armL.rotation.set(1.15, 0, 0.85); C.armR.rotation.set(1.05, 0, -0.85); }
+  if (ex === 'wink') C.armR.rotation.set(1.5, 0, -0.25);
+}
+function showFace(F, ex) {
+  F.eyeBase.visible = !ex; F.eyeClosed.visible = ex === 'pray'; F.eyeHappy.visible = ex === 'happy'; F.eyeWink.visible = ex === 'wink'; F.eyeWow.visible = ex === 'wow'; F.eyeSad.visible = ex === 'sad'; F.eyeExcite.visible = ex === 'excite';
+  F.mouthBase.visible = !ex || ex === 'pray' || ex === 'excite'; F.mouthO.visible = ex === 'wow'; F.mouthOpen.visible = ex === 'happy' || ex === 'wink'; F.mouthSad.visible = ex === 'sad';
+}
+function talkMouth(F, t) { const o = Math.sin(t * 17) + 0.5 * Math.sin(t * 29) > -0.15; F.mouthOpen.visible = o; F.mouthBase.visible = !o; F.mouthO.visible = F.mouthSad.visible = false; }
+// 기도하는 사람 둘레: 바닥의 따뜻한 빛과 천천히 떠오르는 금빛 알갱이
+var glowG = null, glowM = null;
+function prayGlow(C, on, dt, t) {
+  if (on && !C.halo) {
+    if (!glowG) { glowG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); glowG.userData.keep = true; glowM = new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(255,224,150,.95)'); q.addColorStop(0.45, 'rgba(255,205,110,.42)'); q.addColorStop(0.72, 'rgba(255,214,130,.22)'); q.addColorStop(0.8, 'rgba(255,226,160,.34)'); q.addColorStop(1, 'rgba(255,214,130,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false }); glowM.userData.keep = true; }
+    C.halo = new THREE.Mesh(glowG, glowM); C.halo.position.y = 0.036; C.halo.renderOrder = 1; C.halo.scale.setScalar(0.01); C.g.add(C.halo);
+  }
+  if (!C.halo) return; const w = C.halo.scale.x + ((on ? 1.9 + 0.1 * Math.sin(t * 1.8) : 0) - C.halo.scale.x) * Math.min(1, dt * 4); C.halo.scale.set(w, 1, w); C.halo.visible = w > 0.05;
+  if (on && (C.glowT = (C.glowT || 0) - dt) < 0) { C.glowT = isTouch ? 0.34 : 0.22; const p = C.g.position; puff(1, p.x, p.y + 0.35, p.z, 1, { c: [0xffe3a0, 0xfff3cf], r: 0.55, ry: 0.3, sp: 0.06, up: 0.42, g: 0, s: 0.13, life: 2.2, a: 0.85 }); }
 }
 // 엎드린 자세: 배를 땅에 대고 두 팔을 앞으로 뻗음. 움직이면 팔다리를 번갈아 저으며 기어감
 function poseProne(C, k, phase) {
@@ -5859,7 +6043,7 @@ const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT;
 function toast(t, ms = 2600) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function fadeTo(fn) { $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, 360); }
-function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard', 'storyApp', 'pilsaApp', 'tgList'].forEach(id => $(id).classList.add('hidden')); closeThink(); if (prayOpen()) closePrayApp(); }
+function closeAll() { ['help', 'elev', 'linkCard', 'prayForm', 'deskCard', 'recCard', 'endCard', 'photoCard', 'storyApp', 'pilsaApp', 'tgList'].forEach(id => $(id).classList.add('hidden')); closeThink(); closeChat(); $('emoteBar').hidden = true; if (prayOpen()) closePrayApp(); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
 
 function placeName() {
@@ -5929,8 +6113,7 @@ function openFloors(viaElevator) {
     b.onclick = () => {
       if (!lv) { toast(`${n} ${t}은(는) 아직 준비 중이에요.`); return; }
       if (lv === 'eden') { goEden(); return; }
-      closeAll(); stopFT(true);
-      fadeTo(() => { standUp(true); setPlayer(lv, ELEV_SPOT.x, ELEV_SPOT.z, ELEV_SPOT.yaw, 0); toast(`${n}입니다 · ${t}`); });
+      rideTo(lv);
     };
     list.appendChild(b);
   }
@@ -5954,7 +6137,7 @@ function thumbBase(p) {
   i.style.backgroundSize = `${S.cols * 100}% ${S.rows * 100}%`; i.style.backgroundPosition = `${n % S.cols / (S.cols - 1) * 100}% ${S.rows > 1 ? Math.floor(n / S.cols) / (S.rows - 1) * 100 : 0}%`;
 }
 // [가운데 높이, 화면 절반 크기, 돌린 각도]
-const TH_VIEW = { face: [0.95, 0.36, 0], eye: [0.97, 0.21, 0], lip: [0.822, 0.085, 0], blush: [0.88, 0.29, 0], hair: [0.93, 0.56, 0.55], hairB: [0.9, 0.58, 2.45], head: [1.13, 0.6, 0.3], tall: [1.2, 0.68, 0.3], top: [0.47, 0.34, 0.25], bottom: [0.27, 0.38, 0.25], shoe: [0.09, 0.17, 0.7], neck: [0.52, 0.26, 0], item: [0.42, 0.36, -0.2], itemL: [0.62, 0.62, -0.2], balloon: [1.15, 0.72, 0], back: [0.5, 0.46, 2.6], full: [0.78, 0.86, 0.3] };
+const TH_VIEW = { face: [0.95, 0.36, 0], eye: [0.97, 0.21, 0], lip: [0.822, 0.085, 0], blush: [0.88, 0.29, 0], hair: [0.93, 0.56, 0.55], hairB: [0.9, 0.58, 2.45], head: [1.13, 0.6, 0.3], tall: [1.2, 0.68, 0.3], top: [0.47, 0.34, 0.25], bottom: [0.27, 0.38, 0.25], shoe: [0.09, 0.17, 0.7], neck: [0.52, 0.26, 0], item: [0.42, 0.36, -0.2], itemL: [0.62, 0.62, -0.2], balloon: [1.15, 0.72, 0], back: [0.5, 0.46, 2.6], full: [0.78, 0.86, 0.3], photo: [0.84, 0.96, 0.22] };
 const TH_OF = (k, val) => k === 'hair' ? (['pony', 'chignon', 'low', 'halfup'].includes(val) ? 'hairB' : 'hair') : k === 'bangs' ? 'face' : k === 'head' ? (['bunny', 'halo', 'santa', 'sprout'].includes(val) ? 'tall' : 'head') : k === 'pattern' ? 'top' : k === 'item' ? (/balloon|heartb/.test(val) ? 'balloon' : /staff|palm/.test(val) ? 'itemL' : 'item') : k === 'eyes' || k === 'brow' ? 'eye' : k === 'mouth' ? 'lip' : k === 'cheek' ? 'blush' : k;
 // 그림에 함께 보여 줄 지금 모습 (나머지는 기본 모습). 여기 없는 것이 바뀌면 그림을 다시 찍지 않음
 const TH_WITH = { hair: ['skin', 'hairColor', 'bangs', 'point'], bangs: ['skin', 'hairColor', 'hair'], head: ['skin', 'hairColor', 'hair', 'point'], top: ['topColor', 'pattern', 'point', 'bottomColor'], pattern: ['top', 'topColor', 'point'], bottom: ['bottomColor'], shoe: ['shoeColor'], neck: ['topColor', 'point'], item: ['point', 'topColor'], back: ['point', 'topColor'] };
@@ -5969,8 +6152,8 @@ function thumbShot(lk, view) {
     TH.c = makeCharacter(); TH.c.shadow.visible = false; s.add(TH.c.g); TH.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20); TH.rt = new THREE.WebGLRenderTarget(TH_N, TH_N, { samples: 4 }); TH.cv = document.createElement('canvas'); TH.cv.width = TH.cv.height = TH_N; TH.px = new Uint8Array(TH_N * TH_N * 4);
     TH.lut = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) { const c = i / 255; TH.lut[i] = Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)); } TH.on = true;
   }
-  const [cy, h, yaw] = TH_VIEW[view], C = TH.c, cm = TH.cam; wigLow = true; try { C.floaty = []; buildCharacter(lk, C); } finally { wigLow = false; }
-  C.armL.rotation.set(0, 0, -0.5); C.armR.rotation.set(0, 0, 0.5); C.g.rotation.y = yaw; const z = view === 'full' ? lookVal(lk, 'size') : 1; C.g.scale.setScalar(Math.min(1, z));
+  const [cy, h, yaw] = TH_VIEW[view], C = TH.c, cm = TH.cam; wigLow = TH_N < 400; try { C.floaty = []; buildCharacter(lk, C); } finally { wigLow = false; }
+  C.armL.rotation.set(0, 0, -0.5); C.armR.rotation.set(0, 0, 0.5); C.g.rotation.y = yaw; if (TH.pose) TH.pose(C); const z = view === 'full' || view === 'photo' ? lookVal(lk, 'size') : 1; C.g.scale.setScalar(Math.min(1, z));
   cm.left = -h; cm.right = h; cm.top = h; cm.bottom = -h; cm.position.set(view === 'balloon' ? 0.12 : view === 'item' ? 0.2 : 0, cy, -6); cm.lookAt(cm.position.x, cy, 0); cm.updateProjectionMatrix();
   const g = TH.cv.getContext('2d', { willReadFrequently: true }), rt0 = renderer.getRenderTarget(), c0 = renderer.getClearColor(new THREE.Color()), a0 = renderer.getClearAlpha();
   if (TH.way === 0) {   // 첫째 방법: 따로 마련한 작은 그림판에 그려 픽셀을 읽어 옴
@@ -6014,11 +6197,89 @@ function thumbFree() {   // 꾸미기를 닫으면 그림 찍는 도구를 메�
 }
 const pic = id => { const s = document.createElement('span'), i = document.createElement('img'); s.className = 'pic'; s.dataset.id = id; i.alt = ''; s.append(document.createElement('i'), i); thumbBase(s); return s; };
 // 고를 때마다 캐릭터가 '뿅' 하고 웃음
-function setLook(next) { look = next; applyLook(look); saveLook(); ch.pop = 1; setExpr('happy', 0.9); renderDress(); }
+function setLook(next, step) {
+  if (!step && !sameLook(look, next)) { dressHist.back.push(look); if (dressHist.back.length > 40) dressHist.back.shift(); dressHist.fwd = []; }
+  look = next; applyLook(look); saveLook(); ch.pop = 1; setExpr('happy', 0.9); renderDress();
+}
+// 되돌리기 · 다시 (별명은 그대로)
+const dressHist = { back: [], fwd: [] }, sameLook = (a, b) => Object.keys(LOOK_OPTS).every(k => (a[k] | 0) === (b[k] | 0));
+function dressStep(d) { const a = d < 0 ? dressHist.back : dressHist.fwd, b = d < 0 ? dressHist.fwd : dressHist.back; if (!a.length) return; b.push(look); setLook({ ...a.pop(), nick: look.nick }, true); }
+$('dUndo').onclick = () => dressStep(-1); $('dRedo').onclick = () => dressStep(1);
+addEventListener('keydown', e => { if (dressing && (e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && e.target.tagName !== 'INPUT') { e.preventDefault(); e.stopImmediatePropagation(); dressStep(e.shiftKey ? 1 : -1); } }, true);
+// 내 옷장: 마음에 든 모습을 이 기기에 열두 벌까지
+const CLOSET_KEY = 'oryun-closet-v1', CLOSET_MAX = 12;
+function loadCloset() { try { const a = JSON.parse(localStorage.getItem(CLOSET_KEY)); return Array.isArray(a) ? a.filter(q => q && q.lk && typeof q.lk === 'object').slice(0, CLOSET_MAX) : []; } catch (e) { return []; } }
+function saveCloset(a) { try { localStorage.setItem(CLOSET_KEY, JSON.stringify(a)); return true; } catch (e) { toast('이 기기에 저장하지 못했어요'); return false; } }
+function closetAdd() {
+  const a = loadCloset(); if (a.some(q => sameLook(q.lk, look))) { toast('이미 옷장에 있는 모습이에요', 1800); return; }
+  if (a.length >= CLOSET_MAX) { toast(`옷장에는 ${CLOSET_MAX}벌까지 담을 수 있어요`, 2200); return; }
+  const lk = {}; for (const k of Object.keys(LOOK_OPTS)) lk[k] = look[k] | 0; a.unshift({ at: Date.now(), lk }); if (saveCloset(a)) { sfx('good', 0.5); toast('옷장에 담았어요', 1600); } renderDress(); $('closet').scrollLeft = 0;
+}
+function renderCloset(later) {
+  const box = $('closet'), a = loadCloset(), add = document.createElement('button'); box.innerHTML = ''; add.type = 'button'; add.className = 'preset add'; add.innerHTML = '<i>＋</i>지금 모습<br>담기'; add.onclick = closetAdd; box.appendChild(add);
+  if (!a.length) { const n = document.createElement('div'); n.className = 'cl-none'; n.textContent = '주일 옷, 편한 옷, 한복처럼 여러 벌을 담아 보세요'; box.appendChild(n); }
+  a.forEach((q, i) => {
+    const w = document.createElement('div'), b = document.createElement('button'), x = document.createElement('button'), im = pic('closet:' + q.at), nm = document.createElement('b'), d = new Date(q.at); w.className = 'cl-item';
+    b.type = x.type = 'button'; b.className = 'preset' + (sameLook(q.lk, look) ? ' on' : ''); nm.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일`; b.append(im, nm); b.setAttribute('aria-label', `옷장 ${i + 1}번째 모습으로 갈아입기`); b.onclick = () => setLook({ ...DEFAULT_LOOK, ...q.lk, nick: look.nick });
+    x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', `옷장 ${i + 1}번째 모습 지우기`); x.onclick = async () => { if (!await askYes('이 모습을 옷장에서 지울까요?', '지우기', '그대로 두기')) return; saveCloset(loadCloset().filter(o => o.at !== q.at)); renderDress(); };
+    w.append(b, x); box.appendChild(w); later.push(() => thumb(im, { ...DEFAULT_LOOK, ...q.lk }, 'full'));
+  });
+}
+/* 내 캐릭터 사진: 자세와 배경을 골라 한 장으로 저장 (그림은 모두 여기서 직접 그림) */
+const PHOTO_BG = ['노을 언덕', '푸른 하늘', '에덴동산', '예배당'], PHOTO_POSE = [['기본', ''], ['손 흔들기', 'happy'], ['만세', 'up'], ['기도', 'pray'], ['윙크', 'wink'], ['깜짝', 'wow']], photo = { bg: 0, pose: 1, cut: null, cv: null, blob: null };
+function photoShoot() {
+  const N0 = TH_N, p = PHOTO_POSE[photo.pose][1]; thumbFree(); TH_N = isTouch ? 720 : 900;
+  TH.pose = C => { if (p === 'up') { C.armL.rotation.set(0, 0, -2.3); C.armR.rotation.set(0, 0, 2.3); } else if (p) emotePose(C, p, 0); if (p) showFace(C.F, p === 'up' ? 'happy' : p); };
+  try { thumbShot(look, 'photo'); const c = document.createElement('canvas'); c.width = c.height = TH_N; c.getContext('2d').drawImage(TH.cv, 0, 0); photo.cut = c; } finally { TH.pose = null; thumbFree(); TH_N = N0; }
+}
+function photoBg(g, w, h, k) {
+  const R = i => { const s = Math.sin(i * 91.7 + k * 17.3) * 43758.5; return s - Math.floor(s); };
+  const sky = a => { const q = g.createLinearGradient(0, 0, 0, h); a.forEach(([p, c]) => q.addColorStop(p, c)); g.fillStyle = q; g.fillRect(0, 0, w, h); }, disc = (x, y, r, c, ry = r) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 7); g.fill(); };
+  const glow = (x, y, r, c, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const hill = (y, a, c, f, p) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 14) g.lineTo(x, y + Math.sin(x / w * 6.28 * f + p) * a); g.lineTo(w, h); g.fill(); }, cloud = (x, y, s, c) => { for (const [dx, dy, r] of [[-1.1, .12, .62], [-.35, -.22, .85], [.5, -.1, .74], [1.2, .16, .52], [0, .2, .8]]) disc(x + dx * s, y + dy * s, r * s, c, r * s * .8); };
+  const flower = (x, y, s, c) => { for (let i = 0; i < 5; i++) disc(x + Math.cos(i * 1.257) * s, y + Math.sin(i * 1.257) * s * .8, s * .62, c); disc(x, y, s * .5, '#ffd95e'); };
+  if (k === 0) {
+    sky([[0, '#ffcf9f'], [.42, '#ffb09a'], [.7, '#f9b7c4'], [1, '#e9a9c4']]); glow(w * .5, h * .42, w * .62, '255,246,214', .95); disc(w * .5, h * .42, w * .19, '#fff3cf'); cloud(w * .16, h * .2, 62, 'rgba(255,255,255,.55)'); cloud(w * .86, h * .13, 74, 'rgba(255,255,255,.5)');
+    hill(h * .7, 34, '#dd93ab', 1.2, .4); hill(h * .78, 30, '#c97f9d', 1, 2.3); const cx = w * .87, cy = h * .64; g.fillStyle = '#fff7e6'; g.fillRect(cx - 5, cy - 86, 10, 100); g.fillRect(cx - 27, cy - 60, 54, 10); hill(h * .86, 20, '#a7668a', .8, 4);
+    for (let i = 0; i < 26; i++) disc(R(i) * w, h * (.88 + R(i + 40) * .11), 3 + R(i + 80) * 4, ['#ffd3a8', '#ffe9c9', '#ffb3c7'][i % 3]);
+  } else if (k === 1) {
+    sky([[0, '#7fc4f5'], [.6, '#c5e9fb'], [1, '#eaf8f2']]); glow(w * .85, h * .1, w * .45, '255,250,220', .95); cloud(w * .2, h * .16, 84, 'rgba(255,255,255,.95)'); cloud(w * .8, h * .31, 66, 'rgba(255,255,255,.85)'); cloud(w * .12, h * .46, 48, 'rgba(255,255,255,.7)');
+    hill(h * .74, 26, '#b5dd9a', 1.1, 1); hill(h * .82, 22, '#93cd7c', .9, 3.2); hill(h * .9, 12, '#7cbd68', .7, .6); for (let i = 0; i < 20; i++) flower(R(i) * w, h * (.87 + R(i + 30) * .11), 6 + R(i + 60) * 5, ['#ffffff', '#ffb8cf', '#fff0a6', '#d6c3ff'][i % 4]);
+  } else if (k === 2) {
+    sky([[0, '#bfe7f5'], [.5, '#e4f6e4'], [1, '#d6efc4']]); glow(w * .5, h * .25, w * .6, '255,252,224', .9); hill(h * .66, 24, '#a9d59a', 1.3, .7);
+    for (const [x, s] of [[.06, 1], [.94, 1.08]]) { const X = x * w, Y = h * .42; g.fillStyle = '#8a6242'; g.fillRect(X - 26 * s, Y, 52 * s, h * .42); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = Math.sqrt(i / 26) * 200 * s; disc(X + Math.cos(a) * r, Y - 40 + Math.sin(a) * r * .8, 70 * s, i % 3 ? '#6fb35d' : '#85c56e'); } for (let i = 0; i < 9; i++) disc(X + (R(i) - .5) * 300 * s, Y - 40 + (R(i + 20) - .5) * 230, 13, '#e8504f'); }
+    hill(h * .8, 18, '#86c86f', .9, 2); hill(h * .9, 10, '#6fb45b', .8, 5); for (let i = 0; i < 24; i++) flower(R(i + 5) * w, h * (.86 + R(i + 35) * .12), 6 + R(i + 65) * 5, ['#ffb8cf', '#ffffff', '#ffd0a8'][i % 3]); for (let i = 0; i < 18; i++) disc(R(i + 9) * w, R(i + 90) * h * .7, 6, 'rgba(255,190,210,.85)', 4);
+  } else {
+    sky([[0, '#16224e'], [.7, '#27366f'], [1, '#1b2653']]); const x = w / 2, top = h * .07, wd = w * .3, bt = h * .72, q = g.createLinearGradient(0, top, 0, bt); q.addColorStop(0, '#86a6ef'); q.addColorStop(.5, '#c5a6e6'); q.addColorStop(1, '#ffc79c');
+    glow(x, h * .36, w * .75, '255,228,170', .5); const wn = new Path2D(); wn.moveTo(x - wd, bt); wn.lineTo(x - wd, top + wd); wn.quadraticCurveTo(x - wd, top + 30, x, top); wn.quadraticCurveTo(x + wd, top + 30, x + wd, top + wd); wn.lineTo(x + wd, bt); wn.closePath(); g.fillStyle = q; g.fill(wn); g.save(); g.clip(wn); g.strokeStyle = 'rgba(20,28,66,.6)'; g.lineWidth = 5; for (let i = -3; i < 9; i++) { g.beginPath(); g.moveTo(x - wd + i * 74, top); g.lineTo(x - wd + i * 74, bt); g.moveTo(x - wd, top + i * 86); g.lineTo(x + wd, top + i * 86); g.stroke(); } g.restore(); g.strokeStyle = '#0d1636'; g.lineWidth = 14; g.stroke(wn);
+    g.fillStyle = '#fff4d0'; g.fillRect(x - 15, top + 74, 30, 330); g.fillRect(x - 96, top + 160, 192, 30); g.fillStyle = 'rgba(255,232,170,.13)'; g.beginPath(); g.moveTo(x - wd, bt); g.lineTo(-60, h); g.lineTo(w + 60, h); g.lineTo(x + wd, bt); g.fill();
+    g.fillStyle = '#141d44'; g.fillRect(0, h * .84, w, h); g.fillStyle = '#d9b566'; g.fillRect(0, h * .84, w, 6); glow(x, h * .93, w * .5, '255,214,130', .55); for (const s of [.08, .17, .83, .92]) { const X = s * w, Y = h * .84; g.fillStyle = '#fff3dc'; g.fillRect(X - 11, Y - 74, 22, 74); glow(X, Y - 92, 62, '255,205,110', .85); disc(X, Y - 90, 9, '#fff0b0', 15); }
+  }
+}
+function photoDraw() {
+  const W = 1080, H = 1350, c = photo.cv || (photo.cv = document.createElement('canvas')), g = (c.width = W, c.height = H, c.getContext('2d')), w = 992, h = 1100, s = 1010, nick = (look.nick || '').trim().slice(0, 10), d = new Date();
+  g.fillStyle = '#fffdf8'; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.roundRect(44, 44, w, h, 26); g.clip(); g.translate(44, 44); if (TH.way) { g.fillStyle = '#f1ece1'; g.fillRect(0, 0, w, h); } else photoBg(g, w, h, photo.bg);
+  g.fillStyle = 'rgba(20,24,50,.24)'; g.beginPath(); g.ellipse(w / 2, h - 62, 205, 34, 0, 0, 7); g.fill(); g.drawImage(photo.cut, (w - s) / 2, h - 62 - s * 0.9375, s, s); g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#17345c'; g.font = `800 66px ${FONT}`; g.fillText(nick || '오륜교회 비전센터', W / 2, 1216); g.fillStyle = '#a9834a'; g.font = `600 33px ${FONT}`; g.fillText(`${nick ? '오륜교회 비전센터에서 · ' : ''}${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`, W / 2, 1286);
+  $('phImg').src = c.toDataURL('image/jpeg', 0.93); photo.blob = null; c.toBlob(b => { photo.blob = b; }, 'image/png');   // 누르자마자 저장되도록 미리 만들어 둠
+  for (const [id, n] of [['phPose', photo.pose], ['phBg', photo.bg]]) [...$(id).children].forEach((b, i) => b.classList.toggle('on', i === n));
+}
+function openPhoto() {
+  try { photoShoot(); photoDraw(); } catch (e) { toast('이 기기에서는 사진을 찍지 못했어요'); renderDress(); return; }
+  $('phBg').style.display = TH.way ? 'none' : ''; $('phTip').textContent = isTouch ? '사진을 길게 눌러 저장할 수도 있어요' : '사진은 내려받기 폴더에 저장돼요'; $('photoCard').classList.remove('hidden'); sfx('good', 0.4); renderDress();
+}
+async function savePhoto() {
+  const b = photo.blob; if (!b) return; const name = `내 캐릭터 ${Date.now() % 100000}.png`;
+  try { const f = new File([b], name, { type: 'image/png' }); if (isTouch && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); toast('사진을 저장했어요');
+}
+PHOTO_POSE.forEach(([n], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { photo.pose = i; photoShoot(); photoDraw(); renderDress(); }; $('phPose').appendChild(b); });
+PHOTO_BG.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { photo.bg = i; photoDraw(); }; $('phBg').appendChild(b); });
+$('dPhoto').onclick = openPhoto; $('phSave').onclick = savePhoto; $('phX').onclick = () => $('photoCard').classList.add('hidden');
 function renderDress() {
   TH.jobs = []; if (thumbSee) thumbSee.disconnect(); thumbSheet(); const box = $('dress'), sy = box.scrollTop, sx = $('presets').scrollLeft;
   box.classList.toggle('part', dressTab !== 0);   // 별명과 추천 옷차림은 첫 칸에만 → 다른 칸은 고르기가 바로 보임
-  const pr = $('presets'); pr.innerHTML = ''; const later = [];
+  const pr = $('presets'), clx = $('closet').scrollLeft; pr.innerHTML = ''; const later = []; renderCloset(later); $('dUndo').disabled = !dressHist.back.length; $('dRedo').disabled = !dressHist.fwd.length;
   PRESETS.forEach(([name, sub, names], pi) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'preset';
     const im = pic('preset:' + pi), nm = document.createElement('b'); nm.textContent = name; b.append(im, nm); b.title = sub; b.setAttribute('aria-label', `${name}: ${sub}`);
@@ -6058,7 +6319,7 @@ function renderDress() {
     wrap.appendChild(grp);
   }
   if (dressTab === 0) later.forEach(f => f());
-  box.scrollTop = sy; pr.scrollLeft = sx;   // 고른 뒤에도 보던 자리 그대로
+  box.scrollTop = sy; pr.scrollLeft = sx; $('closet').scrollLeft = clx;   // 고른 뒤에도 보던 자리 그대로
   $('nick').value = look.nick || '';
 }
 $('nick').addEventListener('input', e => { look.nick = e.target.value; applyLook(look); saveLook(); });
@@ -6076,8 +6337,8 @@ function randomLook() {
 }
 $('dressRandom').onclick = () => setLook(randomLook());
 function applyViewOffset() {
-  if (!dressing) { camera.clearViewOffset(); return; }
   const W = innerWidth, H = innerHeight;
+  if (!dressing) { if (document.body.classList.contains('thinking') && H <= 500 && W > 600) camera.setViewOffset(W, H, -W * 0.2, 0, W, H); else camera.clearViewOffset(); return; }   // 가로로 눕힌 폰에서 말풍선을 쓸 땐 창이 왼쪽에 있으므로 캐릭터를 오른쪽으로
   if (W > 600) camera.setViewOffset(W, H, Math.min(170, W * 0.15), 0, W, H);
   else camera.setViewOffset(W, H, 0, H * 0.24, W, H);
 }
@@ -6091,7 +6352,7 @@ function openDress() {
   renderDress(); $('dress').hidden = false; $('btnDress').textContent = '꾸미기 닫기'; document.body.classList.add('dressing'); applyViewOffset();
 }
 function closeDress() {
-  thumbFree();
+  thumbFree(); $('photoCard').classList.add('hidden');
   if (!dressing) return;
   cam.elev = dressing.elev; cam.dist = 4.6; cam.cur = 4.6; player.yaw = dressing.yaw;
   const md = dressing.mode; dressing = null; setView(md);
@@ -6100,9 +6361,18 @@ function closeDress() {
 /* 내 생각 말풍선: 적은 글이 캐릭터 머리 위에 떠서 따라다님 (이 기기에 기억) */
 // (closeAll이 이 아래보다 먼저 불려도 괜찮도록 상태는 var로 둠)
 var THINK_KEY = 'oryun-think-v2';
-var THINK_SHAPES = [['think', '생각'], ['say', '말하기'], ['shout', '외치기']];
-var THINK_COLORS = [['흰색', '#ffffff'], ['노랑', '#fff1b0'], ['분홍', '#ffd6e2'], ['하늘', '#d5ebff'], ['연두', '#d9f3cf']];
-var THINK_QUICK = ['아멘!', '할렐루야!', '감사해요', '기도 중이에요', '반가워요!', '같이 가요!', '은혜 받았어요', '잠깐 쉬는 중'];
+// (뒤에만 덧붙일 것: 다른 사람에게는 몇 번째인지 번호로 전해짐)
+var THINK_SHAPES = [['think', '생각'], ['say', '말하기'], ['shout', '외치기'], ['whisper', '속삭이기'], ['heart', '사랑'], ['pray', '기도'], ['sing', '찬양']];
+var THINK_COLORS = [['흰색', '#ffffff'], ['노랑', '#fff1b0'], ['분홍', '#ffd6e2'], ['하늘', '#d5ebff'], ['연두', '#d9f3cf'], ['보라', '#e7dcff'], ['살구', '#ffdcc0'], ['밤하늘', '#22315f']];
+var THINK_QUICK = ['아멘!', '할렐루야!', '감사해요', '기도 중이에요', '반가워요!', '같이 가요!', '은혜 받았어요', '잠깐 쉬는 중', '축복해요', '사랑해요', '오늘도 힘내요', '처음 왔어요'];
+var THINK_EMO = ['🙏', '😊', '❤️', '✨', '🎵', '🙌', '👋', '👍', '😂', '🥹', '🌿', '🌸', '☕', '🎉', '📖', '⛪'];
+var inkOn = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) < 120 ? '#ffffff' : '#17345c'; };   // 어두운 말풍선엔 흰 글씨
+var thinkCode = () => THINK_SHAPES.findIndex(x => x[0] === thinkStyle.s) * 16 + THINK_COLORS.findIndex(x => x[0] === thinkStyle.c);
+// 방금 대화로 한 말: 내 머리 위에도 잠시 뜨고 입이 움직임
+var said = { t: '', from: 0, until: 0, on: false };
+function sayNow(t, secs = 6) { const now = performance.now(); Object.assign(said, { t: String(t || '').trim().slice(0, 120), from: now, until: now + secs * 1000 }); renderThink(true); }
+var saying = () => said.until > performance.now(), talkMs = t => Math.min(3200, 500 + t.length * 110);
+var thinkNow = () => thinkDraft || (saying() ? { t: said.t, s: 'say', c: thinkStyle.c } : { t: thought, s: thinkStyle.s, c: thinkStyle.c });
 var cleanThought = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 40);
 var thought = '', thinkStyle = { s: 'think', c: '흰색' }, thinkDraft = null, thinkSize = null, thinkReady = false;
 try {
@@ -6115,10 +6385,10 @@ try {
 } catch (e) { }
 var thinkEl = $('think'), thinkTx = $('thinkText'), thinkP = new THREE.Vector3();
 function renderThink(pop) {
-  const d = thinkDraft || { t: thought, s: thinkStyle.s, c: thinkStyle.c };
+  const d = thinkNow(), bc = (THINK_COLORS.find(x => x[0] === d.c) || THINK_COLORS[0])[1]; said.on = saying();
   thinkTx.textContent = d.t;
   thinkEl.dataset.shape = d.s;
-  thinkEl.style.setProperty('--bc', (THINK_COLORS.find(x => x[0] === d.c) || THINK_COLORS[0])[1]);
+  thinkEl.style.setProperty('--bc', bc); thinkEl.style.setProperty('--fc', inkOn(bc));
   const b = thinkEl.querySelector('.b');
   if (pop) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   thinkSize = null;   // 글이 바뀌면 크기를 다시 잼
@@ -6144,7 +6414,8 @@ function thinkBarSync() {
 }
 {
   const mk = (box, label, v, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.v = v; b.onclick = fn; $(box).appendChild(b); return b; };
-  for (const q of THINK_QUICK) mk('thinkQuick', q, q, () => { $('thinkIn').value = q; $('thinkIn').dispatchEvent(new Event('input')); $('thinkIn').focus(); });
+  for (const q of THINK_QUICK) mk('thinkQuick', q, q, () => { $('thinkIn').value = q; $('thinkIn').dispatchEvent(new Event('input')); if (!isTouch) $('thinkIn').focus(); });
+  for (const q of THINK_EMO) mk('thinkEmo', q, q, () => { const i = $('thinkIn'), a = i.selectionStart ?? i.value.length, b = i.selectionEnd ?? a; if (i.value.length - (b - a) + q.length > 40) return; i.value = i.value.slice(0, a) + q + i.value.slice(b); i.setSelectionRange(a + q.length, a + q.length); i.dispatchEvent(new Event('input')); });
   for (const [v, label] of THINK_SHAPES) mk('thinkShapes', label, v, () => { if (!thinkDraft) return; thinkDraft.s = v; renderThink(true); thinkBarSync(); });
   for (const [v, hex] of THINK_COLORS) { const b = mk('thinkColors', '', v, () => { if (!thinkDraft) return; thinkDraft.c = v; renderThink(false); thinkBarSync(); }); b.style.background = hex; b.setAttribute('aria-label', `말풍선 색: ${v}`); b.title = v; }
 }
@@ -6152,13 +6423,13 @@ $('thinkIn').addEventListener('input', () => { if (!thinkDraft) return; thinkDra
 function openThink() {
   closeAll(); if (dressing) closeDress();
   thinkDraft = { t: thought, s: thinkStyle.s, c: thinkStyle.c };
-  $('thinkIn').value = thought; $('thinkBar').hidden = false; document.body.classList.add('thinking');
+  $('thinkIn').value = thought; $('thinkBar').hidden = false; document.body.classList.add('thinking'); applyViewOffset();
   renderThink(false); thinkBarSync();
-  setTimeout(() => { $('thinkIn').focus(); $('thinkIn').select(); }, 30);
+  if (!isTouch) setTimeout(() => { $('thinkIn').focus(); $('thinkIn').select(); }, 30);   // 폰은 글 칸을 눌러야 키보드가 올라옴 (모양과 색을 먼저 고를 수 있게)
 }
 function closeThink() {   // 띄우지 않고 닫으면 원래 말풍선으로 돌아감
   if (!thinkReady) return;
-  $('thinkBar').hidden = true; document.body.classList.remove('thinking'); $('thinkIn').blur();
+  $('thinkBar').hidden = true; if (document.body.classList.contains('thinking')) { document.body.classList.remove('thinking'); applyViewOffset(); } $('thinkIn').blur();
   if (thinkDraft) { thinkDraft = null; renderThink(false); }
 }
 $('btnThink').onclick = () => $('thinkBar').hidden ? openThink() : closeThink();
@@ -6174,14 +6445,14 @@ thinkReady = true; renderThink(false);
 // 매 프레임: 머리 꼭대기의 3D 위치를 화면 좌표로 바꿔 말풍선 꼬리가 머리에 바로 닿게 함.
 // 말풍선이 떠 있는 동안에는 머리와 말풍선 사이를 막던 이름표를 말풍선 안 맨 위로 옮김
 function updateThink() {
-  const d = thinkDraft || { t: thought };
+  if (said.on !== saying()) renderThink(!!thought); const d = thinkNow();
   const nick = (look.nick || '').trim().slice(0, 10);
   let show = !!d.t && started && cam.mode === 3 && ch.g.visible;
   if (show) {
     thinkP.set(ch.g.position.x, ch.g.position.y + (ch.body.position.y + ch.topY + 0.04) * ch.g.scale.y, ch.g.position.z).project(camera);
     show = thinkP.z < 1 && Math.abs(thinkP.x) < 1.3 && Math.abs(thinkP.y) < 1.3;
   }
-  ch.tag.visible = !!nick && !show;
+  ch.tag.visible = !!nick && !show && !(dressing && innerWidth <= 600);   // 폰 꾸미기에선 이름표가 화면 위에서 잘리므로 잠시 숨김
   if (!show) { thinkEl.classList.remove('show'); return; }
   const nm = $('thinkNm'); if (nm.textContent !== nick) { nm.textContent = nick; thinkSize = null; }
   thinkEl.classList.add('show');
@@ -6468,7 +6739,7 @@ function seasonOf(t) {
 // 데이터: 기도 제목(함께 기도·응원·축복·신고), 사람마다 잔·알림. uid = 기기마다 만든 익명 번호
 function makePrayStore(load, save) {
   // 저장된 내용이 깨져 있어도 멈추지 않게 모양을 맞춤
-  const norm = L => { const o = L && typeof L === 'object' && !Array.isArray(L) ? L : {}; o.requests = Array.isArray(o.requests) ? o.requests : []; for (const k of ['cups', 'notes', 'digest']) if (!o[k] || typeof o[k] !== 'object') o[k] = {}; return o; };
+  const norm = L => { const o = L && typeof L === 'object' && !Array.isArray(L) ? L : {}; o.requests = Array.isArray(o.requests) ? o.requests : []; for (const k of ['cups', 'notes', 'digest', 'diary']) if (!o[k] || typeof o[k] !== 'object') o[k] = {}; return o; };
   const S = norm(load());
   const put = () => save(S), find = id => S.requests.find(q => q.id === id);
   const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -6487,7 +6758,7 @@ function makePrayStore(load, save) {
     post(uid, o, now) {
       const title = String(o.title || '').trim().slice(0, 30), body = String(o.body || '').trim().slice(0, 300);
       if (!title || !body || !(o.period in PRAY_PERIODS)) return null;
-      const r = { id: newId(), owner: uid, title, body, anon: !!o.anon, name: o.anon ? '' : String(o.name || '').trim().slice(0, 10), period: o.period,
+      const r = { id: newId(), owner: uid, title, body, cat: PRAY_CATS.some(c => c[0] === o.cat) ? o.cat : 'etc', anon: !!o.anon, name: o.anon ? '' : String(o.name || '').trim().slice(0, 10), period: o.period,
         created: now, prayers: [], blessings: [], reports: [], answered: 0 };
       S.requests.push(r); put(); return r;
     },
@@ -6504,6 +6775,13 @@ function makePrayStore(load, save) {
       for (const by of new Set(r.prayers.map(p => p.by))) api.notify(by, `함께 기도한 제목이 응답되었어요 · ${r.title}`, now, 'answer');
       put(); return true;
     },
+    // 내가 올린 제목 지우기
+    remove(uid, id) { const i = S.requests.findIndex(q => q.id === id && q.owner === uid); if (i < 0) return false; S.requests.splice(i, 1); put(); return true; },
+    // 기도한 시간(날마다 몇 초)과 기도 노트: 나만 보는 기록
+    addTime(uid, secs, now) { const c = api.cup(uid); c.log = c.log || {}; const d = dayKey(now); c.log[d] = (c.log[d] || 0) + Math.round(secs); put(); return c.log[d]; },
+    write(uid, text, now) { text = String(text || '').trim().slice(0, 200); if (!text) return false; const l = S.diary[uid] = S.diary[uid] || []; l.unshift({ at: now, text }); if (l.length > 200) l.length = 200; put(); return true; },
+    diary: uid => S.diary[uid] || [],
+    erase(uid, at) { S.diary[uid] = (S.diary[uid] || []).filter(n => n.at !== at); put(); },
     report(uid, id) { const r = find(id); if (!r || r.owner === uid || r.reports.includes(uid)) return false; r.reports.push(uid); put(); return true; },
     notify(uid, text, now, kind) { const l = S.notes[uid] = S.notes[uid] || []; l.unshift({ text, at: now, kind, read: false }); if (l.length > 50) l.length = 50; },
     notes: uid => S.notes[uid] || [],
@@ -6547,14 +6825,33 @@ function makePrayStore(load, save) {
   };
   return api;
 }
+// 기도 제목 분류 (이름, 그림, 색)
+var PRAY_CATS = [['family', '가족', '🏠', '#d9803f'], ['health', '건강', '🌿', '#3f9a63'], ['work', '학업·일터', '📚', '#3f78c4'], ['faith', '믿음', '🕯️', '#8a62bd'], ['church', '교회·선교', '⛪', '#b8567a'], ['world', '나라와 세계', '🌏', '#2f8d9a'], ['thanks', '감사', '💛', '#bd8a14'], ['etc', '그 밖에', '🙏', '#6b7688']];
+// 기도 길잡이: 무엇을 기도할지 막막할 때 20초마다 한 줄씩 (말씀은 자리 말씀과 같은 목록)
+var PRAY_WAYS = [
+  ['조용히', 0, ['숨을 천천히 들이쉬고 내쉬어요', '지금 마음에 있는 것을 그대로 말씀드려요', '말이 떠오르지 않아도 괜찮아요. 함께 계심을 기억해요']],
+  ['찬양', 21, ['하나님이 어떤 분이신지 떠올리며 높여 드려요', '지금까지 지켜 주신 일을 하나씩 떠올려요', '좋아하는 찬양 한 구절을 마음으로 불러요']],
+  ['감사', 6, ['오늘 감사한 일 세 가지를 떠올려요', '고마운 사람의 이름을 부르며 감사해요', '힘든 일 속에서도 받은 은혜를 찾아봐요']],
+  ['회개', 18, ['마음에 걸리는 말과 행동을 솔직히 내려놓아요', '미안한 사람, 용서해야 할 사람을 떠올려요', '새롭게 하시는 은혜를 구해요']],
+  ['간구', 4, ['지금 가장 필요한 것을 말씀드려요', '걱정되는 일을 하나님께 맡겨요', '내일 하루의 걸음을 인도해 달라고 구해요']],
+  ['이웃', 15, ['가족 한 사람 한 사람의 이름을 불러요', '아픈 이웃과 외로운 이웃을 위해 기도해요', '교회와 다음 세대, 나라와 선교지를 위해 기도해요']],
+];
+// 예·아니요를 묻는 창 (브라우저 기본 창 대신)
+var askDone = null;
+function askYes(text, yes = '네', no = '아니요') {
+  if (askDone) askDone(false); $('askT').textContent = text; $('askYes').textContent = yes; $('askNo').textContent = no; $('askBox').hidden = false; $(/지우기|신고/.test(yes) ? 'askNo' : 'askYes').focus();   // 되돌릴 수 없는 일은 '그대로 두기' 쪽에
+  return new Promise(res => { askDone = v => { askDone = null; $('askBox').hidden = true; res(v); }; });
+}
+$('askYes').onclick = () => askDone && askDone(true); $('askNo').onclick = () => askDone && askDone(false);
+addEventListener('keydown', e => { if (askDone && e.key === 'Escape') { e.stopImmediatePropagation(); askDone(false); } }, true);
 var PRAYS = makePrayStore(
   () => { try { return JSON.parse(localStorage.getItem(PRAY_KEY)); } catch (e) { return null; } },
   s => { try { localStorage.setItem(PRAY_KEY, JSON.stringify(s)); } catch (e) { } });
 var PRAY_ME = (() => { try { let id = localStorage.getItem('oryun-pray-me'); if (!id) { id = PRAYS.newId(); localStorage.setItem('oryun-pray-me', id); } return id; } catch (e) { return 'me'; } })();
 if (PRAY_DEMO && !PRAYS.state.requests.length) {   // 화면 확인용 예시 (실제 저장소와 따로)
-  const now = Date.now(), ex = [['예시 · 새 직장에 잘 적응하도록', '이번 달부터 새 일을 시작했어요. 지혜와 좋은 관계를 위해 기도 부탁드려요.', '30', 2],
-    ['예시 · 가족의 건강 회복', '가족이 회복 중이에요. 평안과 빠른 회복을 위해 함께 기도해 주세요.', '7', 6], ['예시 · 수험생 아이를 위해', '시험을 앞둔 아이가 지치지 않도록 기도해 주세요.', 'forever', 0]];
-  ex.forEach(([t, b, p, n], i) => { const r = PRAYS.post('demo' + i, { title: t, body: b, anon: true, period: p }, now - (i + 1) * 3600e3); for (let k = 0; k < n; k++) PRAYS.pray('demop' + k, r.id, k === 0 ? '함께 기도해요!' : '', now - k * 600e3); });
+  const now = Date.now(), ex = [['예시 · 새 직장에 잘 적응하도록', '이번 달부터 새 일을 시작했어요. 지혜와 좋은 관계를 위해 기도 부탁드려요.', '30', 2, 'work'],
+    ['예시 · 가족의 건강 회복', '가족이 회복 중이에요. 평안과 빠른 회복을 위해 함께 기도해 주세요.', '7', 6, 'health'], ['예시 · 수험생 아이를 위해', '시험을 앞둔 아이가 지치지 않도록 기도해 주세요.', 'forever', 0, 'family']];
+  ex.forEach(([t, b, p, n, cat], i) => { const r = PRAYS.post('demo' + i, { title: t, body: b, cat, anon: true, period: p }, now - (i + 1) * 3600e3); for (let k = 0; k < n; k++) PRAYS.pray('demop' + k, r.id, k === 0 ? '함께 기도해요!' : '', now - k * 600e3); });
 }
 
 // 지금 함께 기도 중: 기도하기 화면에 들어오면 등록, 30초마다 신호, 60초 동안 신호가 없으면 빠짐 (시험판은 이 기기에서 연 창끼리)
@@ -6563,7 +6860,9 @@ var PRESENCE = {
   tab: Math.random().toString(36).slice(2), on: false, beatT: null, pollT: null, cb: null,
   read() { try { return JSON.parse(localStorage.getItem(PRESENCE_KEY)) || {}; } catch (e) { return {}; } },
   write(m) { try { localStorage.setItem(PRESENCE_KEY, JSON.stringify(m)); } catch (e) { } },
-  count() { return presenceCount(this.read(), Date.now()) + (PRAY_DEMO ? 6 : 0); },
+  // 이 기기에서 연 창 + 지금 함께 접속해서 기도하는 사람 (기도 화면을 열었거나, 기도 자리에 앉았거나, 기도하는 표정인 사람)
+  others() { let n = 0; for (const R of tg.remotes.values()) if (R.e === 'pray') n++; return n; },
+  count() { return Math.max(presenceCount(this.read(), Date.now()), 1 + this.others()) + (PRAY_DEMO ? 6 : 0); },
   beat() { const m = this.read(), now = Date.now(); for (const k in m) if (now - m[k] >= 60000) delete m[k]; m[this.tab] = now; this.write(m); this.emit(); },
   emit() { if (this.on && this.cb) this.cb(Math.max(1, this.count())); },
   join(cb) { this.cb = cb; this.on = true; this.beat(); this.beatT = setInterval(() => this.beat(), 30000); this.pollT = setInterval(() => this.emit(), 5000); },
@@ -6625,7 +6924,8 @@ function animateDrop(wrap, fromLevel, toLevel, season) {
 }
 
 /* ---- 화면 ---- */
-var PA = { tab: 'pray', timer: null, elapsed: 0, last: 0, counted: false, shown: 0, solo: null, period: '7', newStar: {}, newGold: {}, sel: null, lights: [] };
+var PA = { tab: 'pray', timer: null, elapsed: 0, last: 0, counted: false, shown: 0, solo: null, period: '7', newStar: {}, newGold: {}, sel: null, lights: [], way: 0, step: -1, most: 1, cat: 'etc', flt: 'all', rp: null, logged: 0,
+  music: (() => { try { return localStorage.getItem('oryun-pray-music') === '1'; } catch (e) { return false; } })() };
 function pEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function prayOpen() { return !$('prayApp').classList.contains('hidden'); }
 function openPrayApp(tab) {
@@ -6634,7 +6934,27 @@ function openPrayApp(tab) {
   showPrayTab(tab || 'pray');
 }
 function closePrayApp() {
-  leavePrayTab(); $('prayApp').classList.add('hidden'); $('cupOver').classList.add('hidden'); $('blessPanel').classList.add('hidden'); updatePrayDot();
+  leavePrayTab(); $('prayApp').classList.add('hidden'); for (const k of ['cupOver', 'blessPanel', 'amenPanel', 'rpPanel']) $(k).classList.add('hidden'); if (askDone) askDone(false); updatePrayDot();
+}
+// 기도 길잡이 한 줄: 20초마다 다음 줄로
+function showGuide(force) {
+  const W = PRAY_WAYS[PA.way], i = Math.floor((PA.elapsed - (PA.wayAt || 0)) / 20000) % W[2].length; if (!force && i === PA.step) return; PA.step = i;
+  const paint = () => { $('pgT').textContent = W[2][PA.step]; $('pgV').textContent = `${SEAT_VERSES[W[1]][0]} · ${SEAT_VERSES[W[1]][1]}`; $('pgbox').classList.remove('fade'); };
+  if (force) paint(); else { $('pgbox').classList.add('fade'); setTimeout(paint, 400); }
+}
+function setWay(i) { PA.way = i; PA.wayAt = PA.elapsed; [...$('pways').children].forEach((b, k) => b.classList.toggle('on', k === i)); showGuide(true); }
+function prayMusicUI() { $('pMusic').textContent = PA.music ? '♪ 찬송 끄기' : '♪ 찬송 켜기'; }
+// 기도 마침: 얼마나 기도했는지 + 기도 노트 한 줄
+function endPray() {
+  const s = Math.floor(PA.elapsed / 1000); if (s < 5) { closePrayApp(); return; }
+  clearInterval(PA.timer); PA.timer = null; const m = Math.floor(s / 60), n = PA.most;
+  $('amenMsg').textContent = `${m ? `${m}분 ` : ''}${s % 60 || !m ? `${s % 60}초 ` : ''}동안 기도했어요.\n` + (n > 1 ? `${n}명이 함께 기도했어요.` : '당신의 기도가 첫 불빛이 되었어요.'); $('amenMsg').style.whiteSpace = 'pre-line';
+  $('amenIn').value = ''; $('amenPanel').classList.remove('hidden'); sfx('heart', 0.7);
+}
+function finishPray() {
+  const wrote = PRAYS.write(PRAY_ME, $('amenIn').value, Date.now()); closePrayApp();
+  if (cam.mode === 3 && !player.seat) { sayNow('아멘', 3.5); setExpr('happy', 2); } const p = ch.g.position; puff(1, p.x, p.y + 0.8, p.z, 14, { c: [0xffe6a0, 0xffffff], r: 0.5, sp: 0.5, up: 0.9, g: 0.3, s: 0.2, life: 1.4 });
+  toast(wrote ? '기도 노트에 적어 두었어요. 나의 기도실에서 볼 수 있어요' : '기도를 마쳤어요. 평안한 하루 되세요');
 }
 function showPrayTab(t) {
   if (PA.tab === 'pray' && t !== 'pray') leavePrayTab();
@@ -6646,17 +6966,22 @@ function showPrayTab(t) {
 }
 function enterPrayTab() {
   if (PA.timer) return;
-  PA.elapsed = 0; PA.last = Date.now(); PA.counted = false; PA.solo = null;
+  PA.elapsed = 0; PA.last = Date.now(); PA.counted = false; PA.solo = null; PA.most = 1; PA.logged = 0; PA.wayAt = 0; setWay(PA.way); prayMusicUI(); $('amenPanel').classList.add('hidden');
   renderMiniCup(); $('pdropMsg').textContent = `오늘 ${todayDrops()} / ${DROPS_PER_DAY}방울`;
   PRESENCE.join(setTogether);
   PA.timer = setInterval(prayTick, 1000); prayTick();
 }
-function leavePrayTab() { clearInterval(PA.timer); PA.timer = null; PRESENCE.leave(); }
+function leavePrayTab() {
+  clearInterval(PA.timer); PA.timer = null; PRESENCE.leave(); if (ch.expr && ch.expr.kind === 'pray' && !(meet.prayUntil > performance.now())) ch.expr = null;
+  const s = PA.elapsed / 1000 - PA.logged; if (s >= 10) { PRAYS.addTime(PRAY_ME, s, Date.now()); PA.logged += s; }   // 기도 달력에 남김 (10초 넘게 머문 때만)
+}
 function prayTick() {
   const now = Date.now();
   if (document.visibilityState === 'visible') PA.elapsed += Math.min(now - PA.last, 3000);   // 화면을 껐다 켠 사이(멈춰 있던 시간)는 세지 않음
   PA.last = now;
   const s = Math.floor(PA.elapsed / 1000); $('ptimer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  $('pring').style.strokeDashoffset = (339.3 * (1 - Math.min(1, PA.elapsed / PRAY_MIN_MS))).toFixed(1); $('pmin').textContent = PA.elapsed < PRAY_MIN_MS ? '고리가 다 차면 기도의 잔에 한 방울' : '기도의 불이 환하게 켜졌어요';
+  showGuide(false); setExpr('pray', 2.6);   // 밖에서 보면 내 캐릭터도 두 손을 모으고 기도함 (다른 사람에게도 그렇게 보임)
   if (!PA.counted && PA.elapsed >= PRAY_MIN_MS) { PA.counted = true; giveDrop(now); }
 }
 function todayDrops() { const c = PRAYS.cup(PRAY_ME); return c.day === dayKey(Date.now()) ? c.today : 0; }
@@ -6673,7 +6998,7 @@ function giveDrop(now) {
 }
 // 사람 수만큼 작은 빛, 숫자는 부드럽게
 function setTogether(n) {
-  const msg = $('ptogMsg'), solo = n <= 1;
+  const msg = $('ptogMsg'), solo = n <= 1; PA.most = Math.max(PA.most, n);
   if (PA.solo !== solo) {
     const first = PA.solo === null; PA.solo = solo;
     const paint = () => {
@@ -6693,8 +7018,8 @@ function setTogether(n) {
   PA.lights = PA.lights.filter(w => w.isConnected && !w.classList.contains('gone'));
   while (PA.lights.length < want) {
     const i = PA.lights.length, w = pEl('span', 'ltw' + (i === 0 ? ' me' : '')), l = pEl('span', 'lt');
-    const r1 = Math.sin(i * 12.9898 + 1) * 43758.5453, r2 = Math.sin(i * 78.233 + 2) * 12543.1234;
-    w.style.left = (6 + (r1 - Math.floor(r1)) * 88) + '%'; w.style.top = (8 + (r2 - Math.floor(r2)) * 34) + '%';
+    const j = i - 1, side = j % 2, k = j >> 1, row = k % 3, col = Math.floor(k / 3);   // 가운데 큰 초(나) 양옆의 세 줄 촛대에 가운데부터 차례로
+    w.style.left = (side ? 69 + row * 0 + col * 4.6 - (2 - row) * -1.2 : 29.5 - col * 4.6 - (2 - row) * 1.2) + '%'; w.style.top = (66.2 + row * 5.5) + '%';
     l.style.animationDelay = -((i * 0.73) % 3.4) + 's'; w.style.opacity = '0';
     w.append(l); box.append(w); PA.lights.push(w); requestAnimationFrame(() => requestAnimationFrame(() => { w.style.opacity = ''; }));
   }
@@ -6710,10 +7035,10 @@ function periodText(r, now) {
 function cardEl(r, where) {
   const now = Date.now(), mine = r.owner === PRAY_ME, people = PRAYS.people(r);
   const off = where === 'room' && (PRAYS.expired(r, now) || PRAYS.hidden(r));
-  const c = pEl('div', 'pcard' + (r.answered ? ' gold' : '') + (off ? ' off' : ''));
+  const c = pEl('div', 'pcard' + (r.answered ? ' gold' : '') + (off ? ' off' : '')), cat = PRAY_CATS.find(q => q[0] === r.cat) || PRAY_CATS[PRAY_CATS.length - 1]; c.style.setProperty('--c', cat[3]);
   const top = pEl('div', 'top');
-  top.append(pEl('span', '', mine ? (r.anon ? '내 기도 제목 · 익명' : `내 기도 제목 · ${r.name || '이름 공개'}`) : (r.anon ? '익명' : (r.name || '성도'))), pEl('span', '', periodText(r, now)));
-  c.append(top);
+  top.append(pEl('span', '', mine ? (r.anon ? '내 기도 제목 · 익명' : `내 기도 제목 · ${r.name || '이름 공개'}`) : (r.anon ? '익명' : (r.name || '성도')) + ' · ' + agoText(r.created, now)), pEl('span', '', periodText(r, now)));
+  c.append(top); c.append(pEl('span', 'cat', `${cat[2]} ${cat[1]}`));
   if (r.answered) c.append(pEl('span', 'badge', '🙌 응답됐어요'));
   c.append(pEl('h3', '', r.title), pEl('p', '', r.body));
   // 별: 함께 기도할 때마다 하나씩. 축복의 금빛 별은 올린 사람만 봄
@@ -6730,35 +7055,41 @@ function cardEl(r, where) {
     acts.append(pEl('span', 'pmine', people ? `${people}명이 당신을 위해 기도했어요` : '함께 기도할 사람을 기다리고 있어요'));
     if (!r.answered) {
       const b = pEl('button', 'pbtn ghost2', '응답됐어요');
-      b.onclick = () => { if (!confirm('이 기도 제목이 응답되었나요?\n함께 기도한 분들에게 알려 드려요.')) return; PRAYS.answer(PRAY_ME, r.id, Date.now()); rerenderPray(); toast('응답을 함께 기뻐해요 🙌'); };
+      b.onclick = async () => { if (!await askYes('이 기도 제목이 응답되었나요?\n함께 기도한 분들에게 알려 드려요.', '응답됐어요', '아직이에요')) return; PRAYS.answer(PRAY_ME, r.id, Date.now()); rerenderPray(); toast('응답을 함께 기뻐해요 🙌'); };
       acts.append(b);
     }
+    const del = pEl('button', 'rep', '지우기'); del.onclick = async () => { if (!await askYes('이 기도 제목을 지울까요?\n지우면 되돌릴 수 없어요.', '지우기', '그대로 두기')) return; PRAYS.remove(PRAY_ME, r.id); rerenderPray(); toast('기도 제목을 지웠어요'); }; acts.append(del);
   } else {
     const done = PRAYS.prayedToday(r, PRAY_ME, now);
-    const b = pEl('button', 'pbtn pray', r.answered ? `🙌 ${people}명이 함께 기도했어요` : done ? `✓ 오늘 함께 기도했어요 · ${people}명` : `🙏 함께 기도했어요 · ${people}명`);
+    const b = pEl('button', 'pbtn pray', r.answered ? `🙌 ${people}명이 함께 기도했어요` : done ? `✓ 오늘 함께 기도했어요 · ${people}명` : people ? `🙏 함께 기도하기 · 지금까지 ${people}명` : '🙏 첫 기도로 함께하기');
     b.disabled = done || !!r.answered;
-    b.onclick = () => openCheer(c, r);
+    b.onclick = () => openCheer(r);
     const rep = pEl('button', 'rep', r.reports.includes(PRAY_ME) ? '신고함' : '신고'); rep.disabled = r.reports.includes(PRAY_ME);
-    rep.onclick = () => { if (!confirm('이 글을 부적절한 글로 신고할까요?\n신고가 3건 이상 모이면 자동으로 숨겨져요.')) return; PRAYS.report(PRAY_ME, r.id); rerenderPray(); toast('신고했어요'); };
+    rep.onclick = async () => { if (!await askYes('이 글을 부적절한 글로 신고할까요?\n신고가 3건 이상 모이면 자동으로 숨겨져요.', '신고하기', '취소')) return; PRAYS.report(PRAY_ME, r.id); rerenderPray(); toast('신고했어요'); };
     acts.append(b, rep);
   }
   c.append(acts);
   return c;
 }
-function openCheer(card, r) {
-  if (card.querySelector('.cheerbox')) return;
-  const box = pEl('div', 'cheerbox'), inp = pEl('input'); inp.type = 'text'; inp.maxLength = 50; inp.placeholder = '응원 한마디 (선택 · 50자)';
-  const row = pEl('div', 'row2'), no = pEl('button', 'pbtn ghost2', '취소'), ok = pEl('button', 'pbtn', '🙏 함께 기도하기');
-  no.style.flex = '1'; ok.style.flex = '2';
-  no.onclick = () => box.remove();
-  ok.onclick = () => { if (PRAYS.pray(PRAY_ME, r.id, inp.value, Date.now())) { PA.newStar[r.id] = 1; rerenderPray(); PA.newStar = {}; toast('함께 기도했어요 🙏'); } };
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) ok.onclick(); });
-  row.append(no, ok); box.append(inp, row); card.append(box); inp.focus();
+// 함께 기도하는 시간: 제목을 보며 20초쯤 기도하고(고리가 참) 아멘. 고리를 다 기다리지 않아도 됨
+function openCheer(r) {
+  PA.rp = r.id; $('rpT').textContent = r.title; $('rpB').textContent = r.body; $('rpIn').value = ''; const n = PRAYS.people(r);
+  $('rpMsg').textContent = n ? `지금까지 ${n}명이 함께 기도했어요` : '이 제목의 첫 기도를 시작해요'; $('rpPanel').classList.remove('hidden');
+  const c = $('rpc'); c.classList.remove('go'); void c.offsetWidth; c.classList.add('go');
 }
+function sendCheer() {
+  if (!PA.rp || !PRAYS.pray(PRAY_ME, PA.rp, $('rpIn').value, Date.now())) { toast('오늘은 이미 함께 기도했어요'); $('rpPanel').classList.add('hidden'); return; }
+  $('rpPanel').classList.add('hidden'); PA.newStar[PA.rp] = 1; rerenderPray(); PA.newStar = {}; PA.rp = null; sfx('heart', 0.8); toast('함께 기도했어요 🙏');
+}
+function agoText(t, now) { const m = Math.floor((now - t) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : m < 43200 ? `${Math.floor(m / 1440)}일 전` : `${new Date(t).getMonth() + 1}월 ${new Date(t).getDate()}일`; }
 function rerenderPray() { if (PA.tab === 'relay') renderRelay(); else if (PA.tab === 'room') renderRoom(); updatePrayDot(); }
 function renderRelay() {
-  const list = PRAYS.list(Date.now()), box = $('plist'); box.textContent = '';
-  if (!list.length) box.append(pEl('div', 'pempty', '아직 올라온 기도 제목이 없어요.\n첫 기도 제목을 올려 함께 기도해 보세요.'));
+  const all = PRAYS.list(Date.now()), box = $('plist'), fb = $('pflt'); box.textContent = ''; fb.textContent = '';
+  const F = [['all', '전체', () => true], ['did', '함께 기도한 제목', r => r.prayers.some(p => p.by === PRAY_ME)], ['ans', '🙌 응답된 제목', r => !!r.answered], ...PRAY_CATS.filter(q => all.some(r => (r.cat || 'etc') === q[0])).map(q => [q[0], `${q[2]} ${q[1]}`, r => (r.cat || 'etc') === q[0]])];
+  const cur = F.find(f => f[0] === PA.flt) || F[0], list = all.filter(cur[2]); fb.hidden = !all.length;
+  for (const f of F) { const b = pEl('button', f === cur ? 'on' : '', f[1]); b.type = 'button'; b.onclick = () => { PA.flt = f[0]; renderRelay(); }; fb.append(b); }
+  if (!all.length) box.append(pEl('div', 'pempty', '아직 올라온 기도 제목이 없어요.\n첫 기도 제목을 올려 함께 기도해 보세요.'));
+  else if (!list.length) box.append(pEl('div', 'pempty', '여기에 해당하는 기도 제목이 아직 없어요.'));
   list.forEach(r => box.append(cardEl(r, 'list')));
 }
 function renderRoom() {
@@ -6774,6 +7105,9 @@ function renderRoom() {
     const [y, m, d] = e.date.split('-').map(Number);
     it.append(w, pEl('b', '', `${y}. ${m}. ${d}.`), pEl('div', '', CUP_STYLE[e.season].name)); sh.append(it);
   });
+  renderPrayCal(now, c.log || {});
+  const db = $('rdiary'), dl = PRAYS.diary(PRAY_ME); db.textContent = ''; if (!dl.length) db.append(pEl('div', 'pempty', '기도를 마칠 때 한 줄씩 적어 두면 여기에 모여요'));
+  dl.slice(0, 20).forEach(q => { const d = new Date(q.at), it = pEl('div', 'pnote'), x = pEl('button', 'nx', '지우기'); x.onclick = async () => { if (await askYes('이 기도 노트를 지울까요?\n지우면 되돌릴 수 없어요.', '지우기', '그대로 두기')) { PRAYS.erase(PRAY_ME, q.at); renderRoom(); } }; it.append(x, q.text, pEl('small', '', `${d.getMonth() + 1}월 ${d.getDate()}일`)); db.append(it); });
   const nb = $('rnotes'); nb.textContent = '';
   const notes = PRAYS.notes(PRAY_ME).slice(0, 10);
   if (!notes.length) nb.append(pEl('div', 'pempty', '아직 알림이 없어요'));
@@ -6784,6 +7118,14 @@ function renderRoom() {
   if (!mine.length) mb.append(pEl('div', 'pempty', '아직 올린 기도 제목이 없어요'));
   mine.forEach(r => mb.append(cardEl(r, 'room')));
   updatePrayDot();
+}
+// 이번 달 기도 달력: 기도한 날은 금빛, 오래 머문 날일수록 진하게 (나만 봄, 비교 없음)
+function renderPrayCal(now, log) {
+  const box = $('rcal'), d = new Date(now), y = d.getFullYear(), m = d.getMonth(), first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), today = d.getDate(); box.textContent = '';
+  const key = i => dayKey(new Date(y, m, i).getTime()); let n = 0, sum = 0; for (let i = 1; i <= days; i++) if (log[key(i)]) { n++; sum += log[key(i)]; }
+  const t = pEl('div', 'ct'), min = Math.round(sum / 60); t.append(pEl('b', '', `${m + 1}월`), pEl('span', '', n ? `기도한 날 ${n}일 · ${min >= 60 ? `${Math.floor(min / 60)}시간 ` : ''}${min >= 60 ? min % 60 : Math.max(1, min)}분` : '기도한 날이 금빛으로 채워져요'));
+  const g = pEl('div', 'cg'); for (const w of '일월화수목금토') g.append(pEl('i', '', w)); for (let i = 0; i < first; i++) g.append(pEl('span', 'no'));
+  for (let i = 1; i <= days; i++) { const s = log[key(i)] || 0; g.append(pEl('span', (s ? s < 180 ? 'p1' : s < 600 ? 'p2' : 'p3' : '') + (i === today ? ' today' : ''), String(i))); } box.append(t, g);
 }
 function showOverflow(entry) {
   const o = $('cupOver'); $('ocup').innerHTML = cupSVG(entry.season, 1, true);
@@ -6813,13 +7155,22 @@ function sendBless() {
 function updatePrayDot() { $('btnPrayApp').classList.toggle('dot', PRAYS.unread(PRAY_ME) > 0); }
 function submitPrayForm(e) {
   e.preventDefault();
-  const anon = $('pfAnon').checked, r = PRAYS.post(PRAY_ME, { title: $('pfTitle').value, body: $('pfBody').value, anon, name: $('pfName').value, period: PA.period }, Date.now());
+  const anon = $('pfAnon').checked, r = PRAYS.post(PRAY_ME, { title: $('pfTitle').value, body: $('pfBody').value, cat: PA.cat, anon, name: $('pfName').value, period: PA.period }, Date.now());
   if (!r) { toast('제목과 내용을 적어 주세요'); return; }
-  $('pform').reset(); $('pform').hidden = true; $('pNew').hidden = false; $('pfNameRow').hidden = true; setPeriod('7'); countPF();
+  $('pform').reset(); $('pform').hidden = true; $('pNew').hidden = false; $('pfNameRow').hidden = true; setPeriod('7'); setCat('etc'); PA.flt = 'all'; countPF();
   renderRelay(); toast('기도 제목을 올렸어요. 함께 기도할게요 🙏');
 }
 function setPeriod(v) { PA.period = v; document.querySelectorAll('#pfPeriod button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
 function countPF() { $('pfTitleN').textContent = `${$('pfTitle').value.length} / 30`; $('pfBodyN').textContent = `${$('pfBody').value.length} / 300`; }
+function setCat(v) { PA.cat = v; for (const b of $('pfCat').children) b.classList.toggle('on', b.dataset.v === v); }
+for (const [v, nm, ic, col] of PRAY_CATS) { const b = pEl('button', '', `${ic} ${nm}`); b.type = 'button'; b.dataset.v = v; b.style.setProperty('--c', col); b.onclick = () => setCat(v); $('pfCat').append(b); }
+setCat('etc');
+PRAY_WAYS.forEach(([nm], i) => { const b = pEl('button', '', nm); b.type = 'button'; b.onclick = () => setWay(i); $('pways').append(b); });
+for (const q of ['함께 기도할게요', '힘내세요!', '평안이 함께하길 기도해요', '잘될 거예요', '주님이 함께하세요']) { const b = pEl('button', '', q); b.type = 'button'; b.onclick = () => { $('rpIn').value = q; }; $('rpQ').append(b); }
+$('pAmen').onclick = endPray; $('amenOk').onclick = finishPray;
+$('amenMore').onclick = () => { $('amenPanel').classList.add('hidden'); PA.last = Date.now(); if (!PA.timer) PA.timer = setInterval(prayTick, 1000); };
+$('rpX').onclick = () => $('rpPanel').classList.add('hidden'); $('rpOk').onclick = sendCheer; $('rpIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) sendCheer(); });
+$('pMusic').onclick = () => { PA.music = !PA.music; try { localStorage.setItem('oryun-pray-music', PA.music ? '1' : '0'); } catch (e) { } prayMusicUI(); if (PA.music) { if (!audio.on) $('btnMute').click(); else initAudio(); } updateMusic(); };
 $('btnPrayApp').onclick = () => openPrayApp('pray');
 $('pClose').onclick = closePrayApp;
 document.querySelectorAll('#ptabs button').forEach(b => b.onclick = () => showPrayTab(b.dataset.pt));
@@ -7643,7 +7994,7 @@ function renderStory() {
     const m = document.createElement('div'); m.className = 'm';
     const who = document.createElement('span'); who.textContent = `${maskName(p.name)} · ${storyDate(p.at)}`; m.appendChild(who);
     const right = document.createElement('span'); right.style.cssText = 'display:flex;gap:10px;align-items:center';
-    if (p.mine) { const del = document.createElement('button'); del.className = 'linkbtn'; del.textContent = '내 글 지우기'; del.onclick = () => { if (confirm('이 글을 지울까요? 지우면 되돌릴 수 없어요.') && deleteStory(p.id)) { toast('내 글을 지웠어요'); renderStory(); } }; right.appendChild(del); }
+    if (p.mine) { const del = document.createElement('button'); del.className = 'linkbtn'; del.textContent = '내 글 지우기'; del.onclick = async () => { if (await askYes('이 글을 지울까요?\n지우면 되돌릴 수 없어요.', '지우기', '그대로 두기') && deleteStory(p.id)) { toast('내 글을 지웠어요'); renderStory(); } }; right.appendChild(del); }
     const am = document.createElement('button'), done = s.amened.includes(p.id); am.className = 'amen' + (done ? ' on' : ''); am.textContent = `🙏 아멘${p.amen ? ' ' + p.amen : ''}`;
     am.onclick = () => { if (amenStory(p.id)) renderStory(); }; right.appendChild(am);
     m.appendChild(right); el.appendChild(m); box.appendChild(el);
@@ -7742,7 +8093,7 @@ $('pilsaClose').onclick = () => standUp();
    공개 서버라 누구나 볼 수 있는 정보만 다룸. 서버에 못 붙으면 혼자 둘러보기로 그대로 동작 */
 var TG = { NS: 'oryunvr-together/v1/world', max: 60,
   brokers: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'] };
-var tg = { on: false, tried: false, client: null, clients: [], id: Math.random().toString(36).slice(2, 10), last: 0, lastKey: '', seq: 0, remotes: new Map(), got: new Set(), gotQ: [] };
+var tg = { on: false, tried: false, client: null, clients: [], id: Math.random().toString(36).slice(2, 10), last: 0, lastKey: '', seq: 0, mute: new Set(), remotes: new Map(), got: new Set(), gotQ: [] };
 const TG_FACE = ['eyeClosed', 'eyeHappy', 'eyeWink', 'eyeWow', 'eyeSad', 'eyeExcite', 'mouthO', 'mouthOpen', 'mouthSad'];
 function tgLook() { const o = { nick: (look.nick || '').trim().slice(0, 10) }; for (const k of Object.keys(LOOK_OPTS)) o[k] = look[k] | 0; return o; }
 function tgCleanLook(v) {
@@ -7793,13 +8144,14 @@ function tgDup(m) {
 function tgSend(force) {
   if (!tg.on || !tg.client) return;
   const now = performance.now(), p = player, th = (thought || '').slice(0, 40);
-  const ex = ch.expr && ch.expr.until > now / 1000 ? ch.expr.kind : '';   // 표정·자세 (기도·손 흔들기 등)도 함께
+  const ex = ch.praying ? 'pray' : ch.expr && ch.expr.until > now / 1000 ? ch.expr.kind : !$('chatBar').hidden && $('chatIn').value.trim() ? 'type' : '', bs = th ? thinkCode() : 0;   // 표정·자세 (기도·손 흔들기 등)도 함께. type: 대화를 쓰는 중 (글은 보내지 않음)
   const eg = meInEden() ? { r: eden.ready && eden.phase === 'lobby' ? 1 : 0, f: eden.frozen ? 1 : 0, rd: eden.rd, x: edenFxFlags(now) } : null; if (eg && eden.frozen && eden.by) eg.b = eden.by;   // b: 나를 얼린 사람   // '준비'는 대기실에 있을 때만 (판 중인 사람이 준비된 걸로 보이지 않게)   // 에덴동산: 준비·얼음 상태
-  const key = `${p.lv}|${p.x.toFixed(2)}|${p.z.toFixed(2)}|${ch.yaw.toFixed(2)}|${p.seat ? 1 : 0}|${th}|${look.nick}|${ex}|${eg ? eg.r + eg.f + eg.rd + eg.x : ''}|${player.prone ? 1 : 0}|${inWell(p.x, p.z) ? p.sf : 0}`;
+  const key = `${p.lv}|${p.x.toFixed(2)}|${p.z.toFixed(2)}|${ch.yaw.toFixed(2)}|${p.seat ? 1 : 0}|${th}|${bs}|${look.nick}|${ex}|${eg ? eg.r + eg.f + eg.rd + eg.x : ''}|${player.prone ? 1 : 0}|${inWell(p.x, p.z) ? p.sf : 0}`;
   const changed = key !== tg.lastKey;
   if (!force && now - tg.last < (changed ? 200 : 2500)) return;   // 움직일 땐 1초에 5번, 가만히 있으면 2.5초마다 (50명이 모여도 가볍게)
   tg.last = now; tg.lastKey = key; tg.seq++;
   const msg = { q: tg.seq, lv: p.lv, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +ch.yaw.toFixed(2), s: p.seat ? 1 : 0, t: th, n: (look.nick || '').trim().slice(0, 10), e: ex };   // q: 소식 번호 (여러 서버로 겹쳐 온 같은 소식·늦게 온 옛 소식을 가려냄)
+  if (bs > 0) msg.b = bs;   // 말풍선 모양·색 번호
   if (eg) msg.g = eg;
   if (player.prone) msg.p = 1;   // 엎드림
   if (inWell(p.x, p.z)) msg.w = p.sf;   // 계단실: 몇 번째 층계참인지 (높이를 맞게 그리려고)
@@ -7824,12 +8176,13 @@ function tgMessage(topic, buf) {
   if (![m.lv, m.x, m.z].every(Number.isFinite) || LEVEL_Y[m.lv] === undefined || (Math.abs(m.x) > 400 && !(m.lv === 1 && inEden(m.x, m.z))) || Math.abs(m.z) > 400) return;   // 에덴동산(x 1000)은 멀리 있어도 받음
   if (!R) {
     if (tg.remotes.size >= TG.max) return;
-    R = { c: makeCharacter(), x: m.x, z: m.z, r: Number.isFinite(+m.r) ? +m.r : 0, built: '', nick: '', t: '', phase: 0, spd: 0, tagDirty: true };
+    R = { id, c: makeCharacter(), x: m.x, z: m.z, r: Number.isFinite(+m.r) ? +m.r : 0, built: '', nick: '', t: '', phase: 0, spd: 0, tagDirty: true };
     R.c.tag.material.depthTest = true; R.c.tagC.height = 256; tgBuild(R, DEFAULT_LOOK); tg.remotes.set(id, R);
   }
   Object.assign(R, { tx: m.x, tz: m.z, tr: Number.isFinite(+m.r) ? +m.r : R.r, lv: m.lv, sf: Number.isInteger(m.w) && m.w >= 1 && m.w <= TOP_STOP ? m.w : 0, s: !!m.s, p: !!m.p && !m.s, seen: performance.now() });
   const nick = String(m.n || '').slice(0, 10), t = String(m.t || '').slice(0, 40);
-  R.e = ['pray', 'happy', 'wow', 'sad', 'excite', 'wink'].includes(m.e) ? m.e : '';
+  const wasT = R.e === 'type'; R.e = ['pray', 'happy', 'wow', 'sad', 'excite', 'wink', 'type'].includes(m.e) ? m.e : ''; if (wasT !== (R.e === 'type')) R.tagDirty = true;
+  const bs = Number.isInteger(m.b) && m.b > 0 ? m.b : 0; if (bs !== (R.bs || 0)) { R.bs = bs; R.tagDirty = true; }
   R.g = m.g && typeof m.g === 'object' ? { r: !!m.g.r, f: !!m.g.f, rd: String(m.g.rd || '').slice(0, 12), x: String(m.g.x || '').slice(0, 4), b: String(m.g.b || '').slice(0, 24) } : null;   // x: 방패(s)·망토(c)·들킴(n)
   if (m.k) { const lk = tgCleanLook(m.k), key = JSON.stringify(lk); if (key !== R.built) { tgBuild(R, lk); R.built = key; } }
   if (nick !== R.nick || t !== R.t) { R.nick = nick; R.t = t; R.tagDirty = true; }
@@ -7844,21 +8197,31 @@ function tgRemove(id) {
   const R = tg.remotes.get(id); if (!R) return; scene.remove(R.c.g); disposeTree(R.c.g); tg.remotes.delete(id); tgStatus();
   if (typeof meet !== 'undefined' && meet.near === id) { meet.near = null; meetShow(); }
 }
-// 머리 위: 말풍선 글(있으면) + 별명
+// 머리 위: 말풍선 글(있으면, 고른 모양과 색으로) + 별명. 글 길이에 맞춰 그림 높이를 바꿔 긴 말도 잘리지 않고, 말이 없으면 이름표만큼만 씀
 function tgDrawTag(R) {
-  const C = R.c, g = C.tagC.getContext('2d'), W = 512, H = 256; g.clearRect(0, 0, W, H);
-  const nick = R.nick || '손님', say = R.chatUntil > performance.now() ? R.chat : R.t;   // 방금 한 말이 있으면 잠시 그 말을, 아니면 말풍선 글
+  const C = R.c, W = 512, nick = R.nick || '손님', now = performance.now(), chatOn = R.chatUntil > now, dots = R.e === 'type' && !chatOn, quiet = R.id && tg.mute.has(R.id);
+  const say = quiet ? '' : dots ? '· · ·' : chatOn ? R.chat : R.t || '', bs = dots || chatOn ? 16 + ((R.bs || 0) & 15) : R.bs || 0, sh = (THINK_SHAPES[bs >> 4] || THINK_SHAPES[0])[0], bc = (THINK_COLORS[bs & 15] || THINK_COLORS[0])[1];
+  let g = C.tagC.getContext('2d'), fs = 40, lines = [];
+  if (say) for (const [f, n] of [[40, 2], [35, 3], [31, 4]]) { fs = f; g.font = `700 ${f}px ${FONT}`; lines = wrapPrayer(g, say, W - 92); if (lines.length <= n) break; }
+  if (lines.length > 4) { lines.length = 4; lines[3] = [...lines[3]].slice(0, -2).join('') + '…'; }
+  const lh = Math.round(fs * 1.3), top = sh === 'pray' ? 34 : sh === 'heart' || sh === 'sing' ? 22 : 8, bh = lines.length * lh + 34, H = Math.ceil(((say ? top + bh + 26 : 0) + 80) / 8) * 8;
+  if (C.tagC.height !== H) { C.tagT.dispose(); C.tagC.height = H; } else g.clearRect(0, 0, W, H);
   if (say) {
-    g.font = `600 34px ${FONT}`; const lines = wrapPrayer(g, say, 440).slice(0, 2), w = Math.min(W - 8, Math.max(...lines.map(l => g.measureText(l).width)) + 48), h = lines.length * 42 + 30;
-    g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.roundRect((W - w) / 2, 8, w, h, 26); g.fill();
-    g.beginPath(); g.moveTo(W / 2 - 12, 8 + h); g.lineTo(W / 2 + 12, 8 + h); g.lineTo(W / 2, 8 + h + 14); g.fill();
-    g.fillStyle = '#1c2230'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, W / 2, 8 + 36 + i * 42));
+    g.font = `700 ${fs}px ${FONT}`; const w = Math.min(W - 44, Math.max(...lines.map(l => g.measureText(l).width)) + 56), x = (W - w) / 2, by = top + bh, line = { shout: '#17345c', whisper: 'rgba(23,52,92,.5)', heart: '#ff8fb3', pray: '#e2b13e' }[sh];
+    g.fillStyle = bc; g.strokeStyle = line || 'rgba(20,30,50,.16)'; g.lineWidth = line ? 6 : 2.5; g.lineJoin = 'round'; if (sh === 'whisper') g.setLineDash([14, 10]);
+    if (sh === 'pray') { g.shadowColor = 'rgba(255,210,110,.9)'; g.shadowBlur = 16; }
+    g.beginPath(); g.roundRect(x, top, w, bh, sh === 'shout' ? 14 : Math.min(34, bh / 2)); g.fill(); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
+    if (sh === 'think') { for (const [cx, cy, r] of [[W / 2 + 4, by + 8, 8], [W / 2, by + 20, 4.5]]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.stroke(); } }
+    else { g.beginPath(); g.moveTo(W / 2 - 13, by - 4); g.lineTo(W / 2, by + 17); g.lineTo(W / 2 + 13, by - 4); g.stroke(); g.fill(); }
+    g.fillStyle = inkOn(bc); g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, W / 2, top + 18 + lh * (i + 0.5)));
+    const em = (t, ex, ey, s) => { g.font = `${s}px ${FONT}`; g.fillText(t, ex, ey); }; if (sh === 'heart') { em('💗', x + 4, top + 4, 36); em('💕', x + w - 4, by - 2, 32); } if (sh === 'pray') em('🙏', W / 2, top - 4, 44); if (sh === 'sing') { em('🎵', x + 2, top + 6, 38); em('🎶', x + w - 2, top + 2, 40); }
   }
   g.font = `700 44px ${FONT}`; const w2 = Math.min(W - 8, g.measureText(nick).width + 56);
-  g.fillStyle = 'rgba(248,245,239,.92)'; g.beginPath(); g.roundRect((W - w2) / 2, H - 76, w2, 68, 34); g.fill();
-  g.fillStyle = '#17345c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nick, W / 2, H - 42);
-  C.tagT.needsUpdate = true; C.tag.scale.set(1.8, 0.9, 1); C.tag.position.y = (C.topY || 1.4) + 0.7; C.tag.visible = true;
+  g.fillStyle = 'rgba(248,245,239,.94)'; g.beginPath(); g.roundRect((W - w2) / 2, H - 74, w2, 66, 33); g.fill();
+  g.fillStyle = '#17345c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nick, W / 2, H - 40);
+  C.tagT.needsUpdate = true; C.tagH = H / W; tagPlace(C); C.tag.visible = true;
 }
+function tagPlace(C) { const w = 1.8 * (C.tagK || 1), h = w * (C.tagH || 0.5); C.tag.scale.set(w, h, 1); C.tag.position.y = (C.topY || 1.4) + 0.2 + h / 2; }
 function updateTogether(dt) {
   if (!started || location.hash.includes('selftest')) return;
   if (!tg.tried) togetherStart();
@@ -7880,11 +8243,12 @@ function updateTogether(dt) {
       else { C.legL.rotation.set(sw, 0, 0); C.legR.rotation.set(-sw, 0, 0); C.armL.rotation.set(-sw * 0.9, 0, -0.5); C.armR.rotation.set(sw * 0.9, 0, 0.5); }
       if (R.spd < 0.15) {   // 가만히 있을 때 자세: 기도(두 손 모음)·인사(손 흔들기)
         const w = Math.sin(now / 1000 * 8);
-        if (R.e === 'pray' || R.e === 'excite') { C.armL.rotation.set(1.3, 0, 0.32); C.armR.rotation.set(1.3, 0, -0.32); }
-        else if (R.e === 'happy' || R.waveUntil > now) C.armR.rotation.set(0, 0, 2.4 + w * 0.3);
+        if (R.e && R.e !== 'type') emotePose(C, R.e, now / 1000); else if (R.waveUntil > now) C.armR.rotation.set(0, 0, 2.4 + w * 0.3);
       }
-      const F = C.F; if (F) { const pr = R.e === 'pray'; F.eyeBase.visible = !pr && R.e !== 'happy'; F.eyeClosed.visible = pr; F.eyeHappy.visible = R.e === 'happy'; }
+      const F = C.F, fx = R.e === 'type' ? '' : R.e || (R.waveUntil > now ? 'happy' : ''); if (F) { showFace(F, fx); if (!fx && R.talkUntil > now) talkMouth(F, now / 1000); }
+      prayGlow(C, R.e === 'pray', dt, now / 1000);
     }
+    { const far = player.x < 700 ? Math.min(2.3, Math.max(1, C.g.position.distanceTo(camera.position) / 6.5)) : 1; if (Math.abs(far - (C.tagK || 1)) > 0.03) { C.tagK = far; tagPlace(C); } }   // 멀리 있어도 글을 읽을 수 있게 조금 키움
     C.body.rotation.x = 0; if (R.p) poseProne(C, R.spd, R.phase); else if (C.thrAt) edenPose(C, now);   // 엎드린 사람, 하트를 던지는 사람
     setIce(C, !!(R.g && R.g.f && R.g.rd && (eden.phase === 'lobby' || R.g.rd === eden.rd)));   // 하트 서바이벌에서 얼음 (대기실에서 구경하는 사람에게도 보임)
     const gx = R.g && R.g.rd && !R.g.f && (eden.phase === 'lobby' || R.g.rd === eden.rd) ? R.g.x || '' : '';   // 열매 효과: 방패는 빛 공, 망토는 반투명
@@ -7934,40 +8298,49 @@ function openTgList() {
     const tx = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
     b.textContent = R.nick || '손님'; s.textContent = tgWhere(R) + (R.lv === player.lv ? '' : ' · 다른 층'); tx.append(b, s);
     const go = document.createElement('button'); go.textContent = '만나러 가기'; go.onclick = () => tgMeet(id);
-    row.append(tx, go); box.appendChild(row);
+    // 가리기: 그 사람의 대화·말풍선·요청이 내 화면에만 안 보임 (접속해 있는 동안)
+    const mu = document.createElement('button'), off = tg.mute.has(id); mu.textContent = off ? '보이기' : '가리기'; mu.className = 'mute'; mu.onclick = () => { if (off) tg.mute.delete(id); else { tg.mute.add(id); meet.dm.delete(id); chat.log = chat.log.filter(m => m.id !== id); renderChat(); if (meet.near === id) { meet.near = null; meetShow(); } } R.tagDirty = true; openTgList(); toast(off ? '다시 보여요' : '이 사람의 말이 내 화면에 보이지 않아요', 2200); };
+    const bs = document.createElement('div'); bs.className = 'tgb'; bs.append(mu, go); row.append(tx, bs); box.appendChild(row);
   }
   $('tgList').classList.remove('hidden');
 }
 $('together').onclick = openTgList;
 // 대화: 함께 접속한 모두에게 보내는 짧은 말 (120자). 왼쪽 아래에 쌓이고, 보낸 사람 머리 위에 6초 동안 뜸
-var chat = { log: [], lastSend: 0 };
-function chatAdd(name, text, lv, mine) { chat.log.push({ name, text, lv, mine, at: performance.now() }); chat.log = chat.log.slice(-8); renderChat(); }
-function renderChat() {
-  const box = $('chatLog'), now = performance.now(); box.innerHTML = '';
-  for (const m of chat.log) {
-    if (now - m.at > 90000) continue;   // 1분 반 지나면 사라짐
+var chat = { log: [], lastSend: 0, unread: 0 }, CHAT_QUICK = ['안녕하세요!', '반가워요 😊', '같이 기도해요 🙏', '축복해요 💕', '감사해요', '어디 계세요?', '본당에서 만나요', '또 만나요 👋'];
+function chatAdd(name, text, lv, mine, id) { chat.log.push({ name, text, lv, mine, id, at: performance.now(), hm: new Date() }); chat.log = chat.log.slice(-60); if (!mine && $('chatBar').hidden) chatBadge(chat.unread + 1); renderChat(true); }
+function chatBadge(n) { chat.unread = n; for (const k of ['btnChat', 'btnFold']) if (n && (k === 'btnChat' || document.body.classList.contains('menufold'))) $(k).dataset.n = n > 9 ? '9+' : n; else delete $(k).dataset.n; }
+const NAME_COL = ['#ffd98a', '#ffb3c7', '#a8d8ff', '#c9b8ff', '#ffc59a', '#a9ecd9'];
+// 평소에는 최근 다섯 마디가 1분 반 동안 보이고, 대화 칸을 열면 지난 말까지 넘겨 봄
+function renderChat(down) {
+  const box = $('chatLog'), now = performance.now(), open = !$('chatBar').hidden, keep = box.scrollTop, low = box.scrollHeight - box.scrollTop - box.clientHeight < 30; box.innerHTML = '';
+  for (const m of open ? chat.log : chat.log.filter(m => now - m.at < 90000).slice(-5)) {
     const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
     d.className = 'cl' + (m.mine ? ' me' : ''); b.textContent = m.name + (m.lv !== player.lv ? ` · ${m.lv}층` : ''); s.textContent = m.text;
-    d.append(b, s); box.appendChild(d);
+    if (!m.mine) b.style.setProperty('--nc', NAME_COL[[...m.name].reduce((a, c) => a + c.charCodeAt(0), 0) % NAME_COL.length]);
+    d.append(b, s); if (open) { const t = document.createElement('small'); t.textContent = `${m.hm.getHours()}:${String(m.hm.getMinutes()).padStart(2, '0')}`; d.append(t); } box.appendChild(d);
   }
+  if (open && !chat.log.length) { const d = document.createElement('div'); d.className = 'cempty'; d.textContent = tg.on ? tg.remotes.size ? '아직 나눈 말이 없어요. 먼저 인사해 보세요!' : '지금은 혼자예요. 누군가 들어오면 여기서 함께 이야기해요.' : '함께 접속 서버에 연결하고 있어요.'; box.appendChild(d); }
+  if (open) box.scrollTop = down || low ? box.scrollHeight : keep;
   box.classList.toggle('show', started && box.children.length > 0);
 }
 setInterval(renderChat, 5000);
 function tgChatIn(m) {
-  const id = String(m.id || ''), t = String(m.t || '').trim().slice(0, 120); if (!t || id === tg.id) return;
+  const id = String(m.id || ''), t = String(m.t || '').trim().slice(0, 120); if (!t || id === tg.id || tg.mute.has(id)) return;
   const lv = Number.isFinite(+m.lv) ? +m.lv : 1, nick = String(m.n || '').slice(0, 10) || '손님';
-  chatAdd(nick, t, lv, false);
-  const R = tg.remotes.get(id); if (R) { R.chat = t; R.chatUntil = performance.now() + 6000; R.tagDirty = true; }
+  chatAdd(nick, t, lv, false, id); sfx('pop', 0.3);
+  const R = tg.remotes.get(id); if (R) { const now = performance.now(); R.chat = t; R.chatUntil = now + sayMs(t); R.talkUntil = now + talkMs(t); R.tagDirty = true; }
 }
-function sendChat() {
-  const t = $('chatIn').value.trim().slice(0, 120); if (!t) return;
+const sayMs = t => Math.min(11000, 5500 + t.length * 60);   // 긴 말은 조금 더 오래 떠 있음
+function sendChat(quick) {
+  const t = (typeof quick === 'string' ? quick : $('chatIn').value).trim().slice(0, 120); if (!t) return;
   const now = performance.now(); if (now - chat.lastSend < 800) return; chat.lastSend = now;
-  $('chatIn').value = ''; const nick = (look.nick || '').trim().slice(0, 10);
-  chatAdd(nick || '나', t, player.lv, true);
+  if (typeof quick !== 'string') $('chatIn').value = ''; const nick = (look.nick || '').trim().slice(0, 10);
+  chatAdd(nick || '나', t, player.lv, true); sayNow(t, sayMs(t) / 1000);   // 내 머리 위에도 뜸
   if (!tgPub(`${TG.NS}/c`, { id: tg.id, n: nick, t, lv: player.lv }, true)) toast('함께 접속이 연결되지 않아 나에게만 보여요', 2400);
 }
-function openChat() { closeAll(); $('chatBar').hidden = false; setTimeout(() => $('chatIn').focus(), 30); }
-function closeChat() { $('chatBar').hidden = true; $('chatIn').blur(); }
+function openChat() { closeAll(); if (dressing) closeDress(); $('chatBar').hidden = false; document.body.classList.add('chatting'); chatBadge(0); renderChat(true); if (!isTouch) setTimeout(() => $('chatIn').focus(), 30); }
+function closeChat() { const was = !$('chatBar').hidden; $('chatBar').hidden = true; document.body.classList.remove('chatting'); $('chatIn').blur(); if (was) renderChat(); }
+for (const q of CHAT_QUICK) { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => sendChat(q); $('chatQ').appendChild(b); }
 $('btnChat').onclick = () => $('chatBar').hidden ? openChat() : closeChat();
 $('chatSend').onclick = sendChat;
 $('chatX').onclick = closeChat;
@@ -7996,35 +8369,36 @@ function meetUpdate() {
   if (nid !== meet.near) { if (!nid) meet.dismissed = null; meet.near = nid; meetShow(); }
   if (meet.prayUntil) {   // 함께 기도 중: 남은 시간을 카드 위에 보여 주고, 30초가 지나면 닫고 1:1 창을 되돌림
     const left = Math.ceil((meet.prayUntil - performance.now()) / 1000);
-    if (left <= 0) { meet.prayUntil = 0; $('prayer').classList.remove('show'); meetShow(); }
+    if (left <= 0) { meet.prayUntil = 0; $('prayer').classList.remove('show', 'duo'); meetShow(); setExpr('happy', 2); sayNow('아멘!', 4); const p = ch.g.position; puff(1, p.x, p.y + 0.9, p.z, 16, { c: [0xffe6a0, 0xffffff, 0xffc7da], r: 0.6, sp: 0.6, up: 1, g: 0.3, s: 0.2, life: 1.5 }); toast('30초 동안 함께 기도했어요 🙏', 2600); }
     else { const h = $('prayer').querySelector('.h'), t = `${meet.prayName}과 함께 기도 중 · ${left}초`; if (h.textContent !== t) h.textContent = t; }
   }
 }
 function meetShow() {
   // 창은 한 번에 하나만: 함께 기도 요청 창이 떠 있거나 함께 기도 중이면 1:1 창은 잠시 숨김 (폰에서 창이 겹쳐 뜨던 것)
   const R = meet.near && tg.remotes.get(meet.near), show = !!R && meet.near !== meet.dismissed && $('meetAsk').hidden && !(meet.prayUntil > performance.now());
-  $('meetCard').hidden = !show;
+  $('meetCard').hidden = !show; document.body.classList.toggle('meeting', show);
   if (show) { $('meetName').textContent = R.nick || '손님'; dmRender(); }
 }
 // 1:1 대화: 그 사람에게만 감 (말풍선: 내 말은 오른쪽, 상대 말은 왼쪽)
 function dmRender() {
   const box = $('dmList'), list = meet.dm.get(meet.near) || []; box.innerHTML = '';
-  if (!list.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = '가까이 왔어요. 반갑게 말을 걸어 보세요!'; box.appendChild(h); }
+  $('dmQ').hidden = $('dmQ').style.display = list.length ? 'none' : ''; if (!list.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = '가까이 왔어요. 반갑게 말을 걸어 보세요!'; box.appendChild(h); }
   for (const m of list) { const b = document.createElement('div'); b.className = 'bb' + (m.mine ? ' me' : ''); b.textContent = m.t; box.appendChild(b); }
   box.scrollTop = box.scrollHeight;
 }
 function dmPush(id, t, mine) { const a = meet.dm.get(id) || []; a.push({ t, mine }); meet.dm.set(id, a.slice(-30)); }
-function dmSend() {
-  const t = $('dmIn').value.trim().slice(0, 120), id = meet.near; if (!t || !id) return;
+function dmSend(quick) {
+  const q = typeof quick === 'string', t = (q ? quick : $('dmIn').value).trim().slice(0, 120), id = meet.near, now = performance.now(); if (!t || !id || now - (meet.sent || 0) < 500) return;
   if (!tgAct(id, 'dm', t)) { toast('함께 접속이 연결되지 않았어요', 2000); return; }
-  $('dmIn').value = ''; dmPush(id, t, true); dmRender();
+  meet.sent = now; if (!q) $('dmIn').value = ''; dmPush(id, t, true); dmRender();
 }
+for (const q of ['안녕하세요!', '반가워요 😊', '기도할게요 🙏', '같이 다녀요']) { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => dmSend(q); $('dmQ').appendChild(b); }
 function meetIn(m) {
-  const from = String(m.from || ''), R = tg.remotes.get(from), name = (String(m.n || '').slice(0, 10) || (R && R.nick) || '손님') + '님';
+  const from = String(m.from || ''); if (tg.mute.has(from)) return; const R = tg.remotes.get(from), name = (String(m.n || '').slice(0, 10) || (R && R.nick) || '손님') + '님';
   if (m.k === 'wave') { if (R) R.waveUntil = performance.now() + 2500; setExpr('happy', 1.2); toast(`👋 ${name}이 인사했어요`, 2600); }
   else if (m.k === 'bless') { heartsAt(ch.g.position, 10); setExpr('happy', 1.5); toast(`💝 ${name}이 축복을 보냈어요`, 2800); }
   else if (m.k === 'pray') { meet.askFrom = from; $('meetAskText').textContent = `🙏 ${name}이 함께 기도하자고 해요 (30초 동안 함께 기도해요)`; $('meetAsk').hidden = false; meetShow(); }
-  else if (m.k === 'prayYes') togetherPray(name);
+  else if (m.k === 'prayYes') togetherPray(name, from);
   else if (m.k === 'prayNo') toast(`${name}은 지금은 어렵대요. 다음에 함께해요`, 2600);
   else if (m.k === 'dm') {
     const t = String(m.t || '').trim().slice(0, 120); if (!t || !from) return;
@@ -8034,11 +8408,12 @@ function meetIn(m) {
   }
 }
 // 함께 기도: 두 사람 모두 기도 자세 + 말씀 카드 (30초)
-function togetherPray(name) {
+function togetherPray(name, id) {
+  const R = tg.remotes.get(id); if (R && !player.seat && Math.hypot(R.x - player.x, R.z - player.z) > 0.2) { dest = null; ch.yaw = Math.atan2(player.x - R.x, player.z - R.z); }   // 서로 마주 봄
   setExpr('pray', 30); meet.prayUntil = performance.now() + 30000; meet.prayName = name; $('meetAsk').hidden = true; meetShow();
   const [v, ref] = SEAT_VERSES[Math.floor(Math.random() * SEAT_VERSES.length)], card = $('prayer');
   card.querySelector('.h').textContent = `${name}과 함께 기도 중 · 30초`; card.querySelector('.v').textContent = v; card.querySelector('.r').textContent = ref;
-  card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
+  card.classList.remove('show', 'duo'); void card.offsetWidth; card.classList.add('show', 'duo');
 }
 // 하트가 머리 위로 피어오름
 var hearts = [];
@@ -8061,7 +8436,7 @@ $('meetBless').onclick = () => { const R = tg.remotes.get(meet.near); if (R && t
 $('dmSend').onclick = dmSend;
 $('dmIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); dmSend(); } else if (e.key === 'Escape') $('dmIn').blur(); });
 $('meetX').onclick = () => { meet.dismissed = meet.near; meetShow(); };
-$('meetYes').onclick = () => { $('meetAsk').hidden = true; const R = tg.remotes.get(meet.askFrom); tgAct(meet.askFrom, 'prayYes'); togetherPray(`${(R && R.nick) || '손님'}님`); };
+$('meetYes').onclick = () => { $('meetAsk').hidden = true; const R = tg.remotes.get(meet.askFrom); tgAct(meet.askFrom, 'prayYes'); togetherPray(`${(R && R.nick) || '손님'}님`, meet.askFrom); };
 $('meetNo').onclick = () => { $('meetAsk').hidden = true; tgAct(meet.askFrom, 'prayNo'); meetShow(); };
 
 /* ================= 에덴동산 하트 서바이벌 =================
@@ -9400,7 +9775,7 @@ function musicZone() {
 function showNowPlaying() { $('musicTitle').textContent = `찬송가 · ${HYMNS[audio.idx].title}`; }
 function updateMusic() {
   if (!audio.ctx) return;
-  const z = musicZone(), v = audio.on ? z : 0;
+  const z = PA.music && PA.timer ? Math.max(0.55, musicZone()) : musicZone(), v = audio.on ? z : 0;   // 기도 화면에서 '찬송 켜기'를 누르면 어느 층에서나 잔잔하게
   // 천천히 커지고(페이드 인) 천천히 작아짐(페이드 아웃): 약 3~4초
   if (v !== audio.target) { audio.target = v; audio.master.gain.setTargetAtTime(v * 0.9, audio.ctx.currentTime, 1.2); }
   $('music').hidden = z === 0;
@@ -9816,7 +10191,7 @@ if (window.visualViewport) {
   vv.addEventListener('resize', setKb); vv.addEventListener('scroll', setKb);
 }
 // 폰에는 Enter 키 안내가 맞지 않음
-if (isTouch) { $('chatIn').placeholder = '함께 있는 사람들에게 말하기'; $('dmIn').placeholder = '둘만 보는 말'; }
+if (isTouch) $('dmIn').placeholder = '둘만 보는 말';
 // 느린 기기: 3초마다 화면 빠르기를 보고, 초당 36장이 안 되면 해상도를 한 단계씩 낮춤 (폰 0.75, 컴퓨터 1까지)
 const perf = { t: 0, n: 0, skip: 5, pr: renderer.getPixelRatio(), min: isTouch ? 0.75 : 1 };
 function perfWatch(dt) {
@@ -9914,17 +10289,17 @@ if (location.hash.includes('selftest')) {
   p = walk(1, -20, 0, 0, -1);
   const officeName = placeName();
   check('화장실 옆 통로를 쭉 직진하면 정면 문으로 사무국에 들어가 건의사항 창구 앞에서 멈춤', near(p[1], DESK.z1 + 0.3) && officeName === '1층 · 사무국 · 건의사항 창구', [p, officeName]);
-  { openDesk(); const hello = $('deskSay').textContent === DESK_HELLO && $('deskBtns').children.length === 6;
+  { openDesk(); const hello = $('deskSay').textContent === DESK_HELLO && $('deskBtns').children.length === DESK_FAQ.length + 1;
     $('deskBtns').children[0].click(); const formOpen = !$('deskForm').hidden;
     const saved = localStorage.getItem(SUGGEST_KEY); $('sgText').value = '시험용 건의사항입니다'; $('sgSend').click(); const got = /고마워요/.test($('deskSay').textContent) && JSON.parse(localStorage.getItem(SUGGEST_KEY)).slice(-1)[0].text === '시험용 건의사항입니다';
     if (saved === null) localStorage.removeItem(SUGGEST_KEY); else localStorage.setItem(SUGGEST_KEY, saved);
-    $('deskBtns').children[5].click(); const faq = /02-485-4004/.test($('deskSay').textContent); closeAll();
+    [...$('deskBtns').children].find(b => b.textContent === '사무국 연락처').click(); const faq = /02-485-4004/.test($('deskSay').textContent); closeAll();
     animateStaff(1); const wave = staff.armR.rotation.z > 1.5 && staff.F.eyeHappy.visible;
     const faceOk = Math.cos(staff.g.rotation.y) < -0.99;   // 얼굴이 창구 앞(+z) 방문자 쪽
     check('사무국 직원: 창구 앞 방문자를 바라보고, 가까이 가면 손 흔들고, 건의사항 받기·자주 묻는 질문 답하기', hello && formOpen && got && faq && wave && faceOk, [hello, formOpen, got, faq, wave, faceOk]); }
   { const prevT = thought, prevS = { ...thinkStyle }, prevNick = look.nick, wasStarted = started; started = true;
     look.nick = '시험'; setPlayer(1, 0, 20, 0, 0); ch.yaw = 0; animateCharacter(0.016, false, false);
-    openThink(); const barOpen = !$('thinkBar').hidden && document.body.classList.contains('thinking') && $('thinkQuick').children.length === 8;
+    openThink(); const barOpen = !$('thinkBar').hidden && document.body.classList.contains('thinking') && $('thinkQuick').children.length === THINK_QUICK.length;
     $('thinkQuick').children[0].click(); const quick = $('thinkIn').value === '아멘!' && $('thinkText').textContent === '아멘!';   // 적는 대로 미리 보임
     $('thinkShapes').children[1].click(); $('thinkColors').children[1].click();
     const preview = thinkEl.dataset.shape === 'say' && thinkEl.style.getPropertyValue('--bc') === '#fff1b0';
@@ -10409,6 +10784,23 @@ if (location.hash.includes('selftest')) {
     showPrayTab('room'); const room = !$('pt-room').hidden && !!$('rcup').querySelector('svg') && /\d+ \/ 30/.test($('rcupProg').textContent);
     closePrayApp();
     check('기도 화면: 함께 기도 문구와 빛, 기도하기·중보기도 릴레이·나의 기도실 탭, 닫으면 접속 해제', open1 && rel && room && !prayOpen() && !PRESENCE.on, [open1, rel, room]); }
+  { let mem = null; const P = makePrayStore(() => mem, v => { mem = v; }), T0 = Date.now(), r = P.post('a', { title: '분류 시험', body: 'x', cat: 'health', anon: true, period: '7' }, T0), r2 = P.post('a', { title: '분류 없음', body: 'x', cat: '이상한 값', anon: true, period: '7' }, T0);
+    const cat = r.cat === 'health' && r2.cat === 'etc', del = !P.remove('b', r.id) && P.remove('a', r.id) && P.list(T0).length === 1;
+    P.addTime('a', 70, T0); const tm = P.addTime('a', 50.4, T0) === 120 && P.write('a', '  감사한 하루  ', T0) && !P.write('a', '   ', T0) && P.diary('a')[0].text === '감사한 하루' && P.diary('b').length === 0; P.erase('a', T0); const er = P.diary('a').length === 0;
+    const keep = localStorage.getItem(PRAY_KEY), was = tg.remotes.size; tg.remotes.set('zz_pray', { e: 'pray' }); tg.remotes.set('zz_idle', { e: '' }); const cnt = PRESENCE.others() === 1 && PRESENCE.count() >= 2; tg.remotes.delete('zz_pray'); tg.remotes.delete('zz_idle');
+    openPrayApp('pray'); const ways = $('pways').children.length === PRAY_WAYS.length, g0 = $('pgT').textContent; $('pways').children[2].click(); const way = ways && $('pgT').textContent !== g0 && /데살로니가전서/.test($('pgV').textContent);
+    PA.elapsed = 65000; PA.counted = true; prayTick(); const ring = parseFloat($('pring').style.strokeDashoffset) === 0, pose = ch.expr && ch.expr.kind === 'pray'; $('pAmen').click(); const amen = !$('amenPanel').classList.contains('hidden') && /1분/.test($('amenMsg').textContent); $('amenOk').click(); const fin = !prayOpen() && saying(); said.until = 0; ch.expr = null; renderThink(false);
+    let yes = null; askYes('시험', '지우기').then(v => { yes = v; }); const asked = !$('askBox').hidden && document.activeElement === $('askNo'); $('askNo').click(); const closed = $('askBox').hidden;
+    if (keep === null) localStorage.removeItem(PRAY_KEY); else localStorage.setItem(PRAY_KEY, keep); toastEl.classList.remove('show');
+    check('기도 다듬기: 제목 분류·지우기, 기도한 시간·기도 노트는 나만, 접속한 사람 중 기도하는 사람 수, 길잡이, 1분 고리, 아멘 마침, 물어보는 창', cat && del && tm && er && cnt && tg.remotes.size === was && way && ring && pose && amen && fin && asked && closed, [cat, del, tm, er, cnt, way, ring, pose, amen, fin, asked, closed]); }
+  { const T = `${TG.NS}/s/zz_b`, k = { ...tgLook(), nick: '글벗' }, sec = tg.mute.size; tgMessage(T, JSON.stringify({ lv: 1, x: 2, z: 5, t: '', n: '글벗', k })); const R = tg.remotes.get('zz_b'); tgDrawTag(R); const h0 = R.c.tagC.height;
+    tgMessage(T, JSON.stringify({ lv: 1, x: 2, z: 5, t: '사랑해요', b: 4 * 16 + 5, n: '글벗' })); tgDrawTag(R); const h1 = R.c.tagC.height, code = R.bs === 69; tgMessage(T, JSON.stringify({ lv: 1, x: 2, z: 5, t: '사랑해요', b: 9999, n: '글벗' })); let bad = true; try { tgDrawTag(R); } catch (e) { bad = false; }
+    const log = chat.log, ur = chat.unread; chat.log = []; chat.unread = 0; const long = '오늘 저녁 예배가 끝나고 우리 구역 식구들 모두 일층 로비에서 만나요 시간이 되시는 분들은 꼭 오세요 따뜻한 차를 준비할게요'; tgMessage(`${TG.NS}/c`, JSON.stringify({ id: 'zz_b', n: '글벗', t: long, lv: 1 })); tgDrawTag(R);
+    const h2 = R.c.tagC.height, talk = R.talkUntil > performance.now() && R.chatUntil > performance.now(), un = chat.unread === 1 && $('btnChat').dataset.n === '1', wasS = started; started = true; openChat(); const seen = chat.unread === 0 && !$('btnChat').dataset.n && document.body.classList.contains('chatting') && /구역 식구들/.test($('chatLog').textContent) && $('chatQ').children.length === CHAT_QUICK.length; closeChat();
+    sayNow('안녕하세요!', 5); const mine = $('thinkText').textContent === '안녕하세요!' && thinkEl.dataset.shape === 'say'; said.until = 0; updateThink(); const back = $('thinkText').textContent === thought;
+    tg.mute.add('zz_b'); tgMessage(`${TG.NS}/c`, JSON.stringify({ id: 'zz_b', n: '글벗', t: '가려진 말', lv: 1 })); const mute = chat.log.length === 1; tg.mute.delete('zz_b'); const c0 = thinkStyle; thinkStyle = { s: 'pray', c: '노랑' }; const tc = thinkCode() === 81; thinkStyle = c0;
+    tgMessage(T, '{"bye":1}'); chat.log = log; chatBadge(ur); started = wasS; renderChat(); openDesk(); const n0 = $('deskBtns').children.length; [...$('deskBtns').children].find(b => /본당은/.test(b.textContent)).click(); const desk = n0 === DESK_FAQ.length + 1 && /비전홀이 본당/.test($('deskSay').textContent) && /2층으로 가기/.test($('deskBtns').textContent); closeAll();
+    check('말풍선·대화: 글 길이에 맞춰 커지는 말풍선(긴 말도 안 잘림), 모양과 색 전달, 이상한 번호도 안전, 안 읽은 수, 지난 대화 보기, 내 말도 머리 위에, 가리기, 직원과 묻고 답하기', h0 < h1 && h1 < h2 && code && bad && talk && un && seen && mine && back && mute && tc && desk && tg.mute.size === sec, [h0, h1, h2, code, bad, talk, un, seen, mine, back, mute, tc, desk]); }
   scene.updateMatrixWorld(true);   // 첫 화면을 그리기 전이라 위치 정보를 먼저 갱신
   setPlayer(1, 10, 8.5, 0, 0); updateCamera(0.016);
   check('3인칭 카메라가 로비 유리벽을 뚫지 않음', camera.position.z < 9.95, +camera.position.z.toFixed(2));
@@ -10460,6 +10852,11 @@ if (location.hash.includes('selftest')) {
   openDress(); const dOpen = !$('dress').hidden && cam.dist === 2.8 && $('dressTabs').children.length === 7 && $('presets').children.length === PRESETS.length && $('dressGroups').querySelectorAll('.tile').length === FRIENDS.length;
   $('dressTabs').children[2].click(); const tab2 = $('dressGroups').querySelector('.lab').textContent === GROUP_LABEL.hair;
   $('presets').children[2].click(); const preOk = !!ch.body.getObjectByName('top:knit') && !!ch.body.getObjectByName('bottom:skirt') && look.nick === saved.nick && look.hair === saved.hair;
+  { const kc = localStorage.getItem(CLOSET_KEY); localStorage.removeItem(CLOSET_KEY); $('dUndo').click(); const un = sameLook(look, saved) && !$('dRedo').disabled; $('dRedo').click(); const re = !sameLook(look, saved) && !!ch.body.getObjectByName('top:knit');
+    $('closet').querySelector('.add').click(); const c1 = loadCloset().length === 1; $('closet').querySelector('.add').click(); const c2 = loadCloset().length === 1; setLook({ ...saved }); $('closet').querySelector('.cl-item .preset').click(); const worn = !!ch.body.getObjectByName('top:knit') && look.nick === saved.nick;
+    let shot = false, err = ''; try { photo.pose = 1; photoShoot(); photoDraw(); const d = photo.cut.getContext('2d').getImageData(0, 0, photo.cut.width, photo.cut.height).data; let n = 0; for (let i = 3; i < d.length; i += 400) if (d[i] > 100) n++; shot = photo.cut.width >= 700 && n > 300 && /^data:image\/jpeg/.test($('phImg').src) && TH_N === 112 && !TH.pose; } catch (e) { err = String(e); }
+    if (kc === null) localStorage.removeItem(CLOSET_KEY); else localStorage.setItem(CLOSET_KEY, kc); dressHist.back = []; dressHist.fwd = [];
+    check('꾸미기 다듬기: 되돌리기·다시, 내 옷장에 담기(같은 모습은 한 번만)·갈아입기, 자세와 배경을 고르는 캐릭터 사진', un && re && c1 && c2 && worn && shot, [un, re, c1, c2, worn, shot, err]); }
   closeDress(); applyLook(saved); look = { ...saved }; saveLook();
   dressTab = 0;
   check(`꾸미기 창: 탭 7개(다 꾸며진 캐릭터·상의·하의 따로)·추천 옷차림 ${PRESETS.length}가지, 탭 넘기기, 옷차림 고르기(머리는 그대로), 닫기`, dOpen && tab2 && preOk && $('dress').hidden && cam.dist === 4.6, [dOpen, tab2, preOk]);
